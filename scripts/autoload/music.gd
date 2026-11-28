@@ -16,9 +16,10 @@ const TRACKS := {
 	"mina": "res://assets/audio/musica/mapa/mina.ogg",
 	"cume": "res://assets/audio/musica/mapa/cume.ogg",
 	"caldeira": "res://assets/audio/musica/mapa/caldeira.ogg",
+	"espelho": "res://assets/audio/musica/mapa/espelho.ogg",   # evento Altar de Espelho (tools/music_espelho.py)
 }
 # (+6 dB em relação à versão antiga: a trilha estava baixa mesmo no 100%)
-const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0}
+const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0}
 const SILENT_DB := -60.0
 # Seções de duelo: musica/duelo/<bioma>/ e musica/duelo/chefe_<bioma>/ (os nomes dos
 # arquivos continuam os que tools/music_*.py geram).

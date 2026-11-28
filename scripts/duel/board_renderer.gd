@@ -427,14 +427,19 @@ func _draw_gust_preview(board_offset: Vector2, cell_size: float) -> void:
 func _draw_gust_slide(board: Board, board_offset: Vector2, cell_size: float) -> void:
 	if host == null or host.gust_anim.is_empty():
 		return
+	# a animação pode sobrar só com "k" (o tween ainda escreve depois de a rajada
+	# acabar e o dicionário ser limpo): sem "moves", não há nada para desenhar
+	var gust_moves: Array = host.gust_anim.get("moves", [])
+	if gust_moves.is_empty():
+		return
 	var k: float = clampf(float(host.gust_anim.get("k", 0.0)), 0.0, 1.0)
 	var e: float = 1.0 - pow(1.0 - k, 3.0)
 	var u: float = maxf(2.0, round(cell_size / 22.0))
 	# a rajada varrendo a fileira: faixas de areia correndo no sentido do vento
 	var sandy: bool = bool(host.gust_anim.get("sand", true))
-	if sandy and not host.gust_anim["moves"].is_empty():
+	if sandy:
 		var dir: int = int(host.gust_anim.get("dir", 1))
-		var row: int = host.gust_anim["moves"][0][0].y
+		var row: int = gust_moves[0][0].y
 		var w: float = float(board.cols) * cell_size
 		var y0: float = board_offset.y + float(row) * cell_size
 		var fade: float = sin(k * PI)
@@ -449,7 +454,7 @@ func _draw_gust_slide(board: Board, board_offset: Vector2, cell_size: float) -> 
 			var x2: float = clampf(x + ln, 0.0, w)
 			if x2 > x1:
 				draw_rect(Rect2(Vector2(board_offset.x + x1, ly).round(), Vector2(x2 - x1, u)), Color(1.0, 0.9, 0.65, 0.75 * fade))
-	for mv in host.gust_anim["moves"]:
+	for mv in gust_moves:
 		var from: Vector2i = mv[0]
 		var to: Vector2i = mv[1]
 		var p: BoardPiece = board.grid[to.y][to.x]

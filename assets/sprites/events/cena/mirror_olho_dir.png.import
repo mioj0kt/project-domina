@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dajwttox2qdu8"
-path="res://.godot/imported/domina_promo.png-6f7c113864d9521f1ac830bfded08c3f.ctex"
+uid="uid://b06t4arrmkwaw"
+path="res://.godot/imported/mirror_olho_dir.png-65cc9e94e212c6d7a5ab93c185cbc38b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/domina_promo.png"
-dest_files=["res://.godot/imported/domina_promo.png-6f7c113864d9521f1ac830bfded08c3f.ctex"]
+source_file="res://assets/sprites/events/cena/mirror_olho_dir.png"
+dest_files=["res://.godot/imported/mirror_olho_dir.png-65cc9e94e212c6d7a5ab93c185cbc38b.ctex"]
 
 [params]
 

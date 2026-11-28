@@ -58,7 +58,8 @@ var run_over_tour_seen: bool = false   # mini guia das Coroas (1ª tela de fim d
 var alpha_end_seen: bool = false      # mensagem de fim da alpha (1º Chefe derrotado) já exibida
 var tutorial_warned: bool = false     # jogador escolheu 'jogar mesmo assim' sem o tutorial (aviso não volta)
 var tutorial_done: bool = false       # jogador já concluiu o tutorial até o fim
-var map_drag_seen: bool = false       # jogador já rolou o mapa (a dica "arraste" não volta)
+var map_drag_seen: bool = false
+var seen_events: Array[String] = []   # eventos do mapa já vistos (libera o botão PULAR CENA)       # jogador já rolou o mapa (a dica "arraste" não volta)
 # O Grimório começa BLOQUEADO e abre ao fim da 1ª run (derrota ou vitória).
 var grimorio_unlocked: bool = false
 # Biomas que o jogador já pisou pelo menos uma vez (decide quais ilhas voam no fundo).
@@ -122,6 +123,7 @@ func load_data() -> void:
 	won_rules = _to_str_array(cfg.get_value("meta", "won_rules", []))
 	won_cards = _to_str_array(cfg.get_value("meta", "won_cards", []))
 	defeated_bosses = _to_str_array(cfg.get_value("meta", "defeated_bosses", []))
+	seen_events = _to_str_array(cfg.get_value("meta", "seen_events", []))
 	_sanitize()
 
 func save_data() -> void:
@@ -143,6 +145,7 @@ func save_data() -> void:
 	cfg.set_value("meta", "won_rules", won_rules)
 	cfg.set_value("meta", "won_cards", won_cards)
 	cfg.set_value("meta", "defeated_bosses", defeated_bosses)
+	cfg.set_value("meta", "seen_events", seen_events)
 	cfg.save(SAVE_PATH)
 
 func _to_str_array(v) -> Array[String]:
@@ -186,6 +189,14 @@ func mark_biome_visited(b: String) -> void:
 		visited_biomes.append(b)
 		save_data()
 
+func has_seen_event(id: String) -> bool:
+	return seen_events.has(id)
+
+func mark_event_seen(id: String) -> void:
+	if id != "" and not seen_events.has(id):
+		seen_events.append(id)
+		save_data()
+
 func reset_all() -> void:
 	_coroas = 0
 	unlocked_rules.clear()
@@ -204,6 +215,7 @@ func reset_all() -> void:
 	won_rules.clear()
 	won_cards.clear()
 	defeated_bosses.clear()
+	seen_events.clear()
 	pending_boss_unlock = {}
 	last_summary = {}
 	reset_run_stats()

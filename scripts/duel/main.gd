@@ -281,12 +281,11 @@ func _setup_enemy_side() -> void:
 			random_count -= 1
 
 	var card_count: int = current_duel.get_enemy_card_count()
-	# Emboscada: quem foi pego de surpresa enfrenta um inimigo mais preparado;
-	# quem armou a emboscada, um mais desprevenido.
+	# Emboscada: quem foi pego de surpresa enfrenta um inimigo mais preparado
+	# (1 carta a mais). Quem armou a emboscada começa jogando (ver a moeda em
+	# DuelTurnController.start).
 	if RunManager.ambush_kind == "ambushed":
 		card_count += 1
-	elif RunManager.ambush_kind == "setup":
-		card_count = maxi(1, card_count - 1)
 	_ai_starting_cards = LootTables.get_ai_starting_deck(card_count, _enemy_card_depth())
 
 # Profundidade do duelo na run, para a raridade das cartas da IA (EnemyScaling).
@@ -443,7 +442,7 @@ func _setup_ui() -> void:
 	# Botão "IGNORAR ... EXTRA": aparece embaixo, do lado do jogador (à esquerda
 	# da mão de cartas, longe das pilhas e do descarte do inimigo) enquanto o
 	# jogador tem uma jogada/turno de bônus, para poder abrir mão dela. Dourado,
-	# com brilho pulsando e um selo "!".
+	# com brilho pulsando e um selo "!", para o jogador novo não deixar passar.
 	skip_extra_glow = Control.new()
 	skip_extra_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skip_extra_glow.visible = false

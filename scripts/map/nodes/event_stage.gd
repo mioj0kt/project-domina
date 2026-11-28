@@ -14,6 +14,11 @@ extends Control
 signal advanced()
 signal choice_made(choice_id: String)
 
+# Botão PULAR CENA: evento já visto em outra run pula falas e animações até a escolha.
+var can_skip_intro: bool = false
+var _intro_running: bool = false
+var skip_btn: Button
+
 const CELL: float = 96.0
 const ROWS: int = 26                         # sobra bastante para baixo: o chão nunca acaba antes da tela
 const COLS: int = 30
@@ -86,19 +91,19 @@ const NO_LOOP: Array = ["sphinx", "obelisk", "vein_cristal", "sarcophagus",
 const SCRIPTS: Dictionary = {
 	"chest": {
 		"actors": {"chest": ["chest", Vector2i(1, -1), true]}, "target": "chest", "coins": true,
-		"lines": [["", "Um cofre preso entre as raízes, meio engolido pela terra."], ["", "A tranca está podre de velha. Uma batida boa e ela cede. Se ninguém ouvir."]],
+		"lines": [["", "Um cofre preso entre as raízes, meio engolido pela terra."], ["", "A tranca está podre de velha. Uma batida boa e ela pode ceder."]],
 	},
 	"merchant": {
 		"actors": {"stall": ["merchant_stall", Vector2i(2, -2), false], "lantern": ["lantern", Vector2i(3, -1), false], "goods": ["merchant_goods", Vector2i(1, 0), false, true], "npc": ["merchant", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["MERCADOR", "Psiu. Aqui."], ["MERCADOR", "Quando o mundo rachou, choveu carta de tudo que é ilha. Eu juntei umas."], ["MERCADOR", "Compro e vendo, sem perguntas."]],
+		"lines": [["MERCADOR", "Psiu. Aqui."], ["MERCADOR", "Quando o mundo rachou, cartas de todos os tipos foram espalhadas para todos os lados. Juntei algumas."], ["MERCADOR", "Compro e vendo, sem perguntas."]],
 	},
 	"altar": {
 		"actors": {"runes": ["altar_runes", Vector2i(1, -1), false, true], "altar": ["altar", Vector2i(1, -1), true]}, "target": "altar",
-		"lines": [["", "Um altar de pedra coberto de musgo, com uma runa que pulsa fraca."], ["", "Antes da Rachadura, cada lugar guardava as suas Leis em altares assim. Este ainda tem um pedaço de uma, esperando uma troca."]],
+		"lines": [["", "Um altar de pedra coberto de musgo, com uma runa que pulsa fraca. Tem algo escrito embaixo dela."], ["", "\"Seguindo a ordem natural do universo, as leis devem ser mantidas em seus biomas originais.\""], ["", "Este ainda tem um pedaço de uma, esperando uma troca."]],
 	},
 	"forge": {
 		"actors": {"forge": ["forge", Vector2i(3, -1), false], "anvil": ["anvil", Vector2i(2, -1), true], "hammer": ["hammer", Vector2i(1, 0), false, true], "npc": ["smith", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["FERREIRO", "Fogo bom, bigorna boa."], ["FERREIRO", "Por umas moedas eu bato numa carta sua até ela virar coisa melhor. Ou pisa no fole pra mim, que eu pago."]],
+		"lines": [["FERREIRO", "Fogo bom, bigorna boa."], ["FERREIRO", "Por umas moedas eu bato numa carta sua até ela virar coisa melhor. Ou você pode me ajudar com esse serviço que te pago uns trocados."]],
 	},
 	"library": {
 		# cena em dois atos (ver _library_intro): fachada no meio do mato e depois o salão por dentro
@@ -108,7 +113,7 @@ const SCRIPTS: Dictionary = {
 	},
 	"traveler": {
 		"actors": {"bag": ["traveler_bag", Vector2i(2, -1), false, true], "npc": ["traveler", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["VIAJANTE", "Ei... me ajuda. Uns bandidos me pegaram na trilha."], ["VIAJANTE", "Racharam a minha borda. Umas moedas pro remendo e eu te dou o melhor que tenho na bolsa."]],
+		"lines": [["VIAJANTE", "Ei... me ajuda. Uns bandidos me pegaram na trilha."], ["VIAJANTE", "Racharam a minha borda. Ficaria bastante agradecido se me ajudasse com umas moedas para o curativo; em troca, te dou o melhor que tenho na bolsa."]],
 	},
 	"camp": {
 		# barracas grandes (escala 2: cada uma ocupa umas 2 casas de largura)
@@ -120,49 +125,49 @@ const SCRIPTS: Dictionary = {
 	},
 	"fountain": {
 		"actors": {"fountain": ["fountain", Vector2i(1, -1), true]}, "target": "fountain",
-		"lines": [["", "Uma fonte de pedra no meio do nada, com uma água que brilha por conta própria."], ["", "No fundo, moedas de quem fez pedidos antes. Dizem que às vezes ela atende."]],
+		"lines": [["", "Uma fonte de pedra no meio do nada, com uma água que brilha por conta própria."], ["", "No fundo, moedas de quem fez pedidos antes. Dizem que às vezes ela os realiza."]],
 	},
 	"mushrooms": {
 		"actors": {"ring": ["mushrooms", Vector2i(1, -1), false, true]}, "target": "ring",
-		"lines": [["", "Um círculo perfeito de cogumelos vermelhos."], ["", "Lá de dentro vêm umas risadinhas. Dizem que quem pisa no meio dança até o sol nascer."]],
+		"lines": [["", "Um círculo perfeito de cogumelos vermelhos."], ["", "Você escuta risadinhas na mata ao redor quanto mais se aproxima do círculo."]],
 	},
 	"hunter": {
 		"actors": {"bow": ["bow", Vector2i(2, -2), false], "quiver": ["quiver", Vector2i(3, -1), false], "npc": ["hunter", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["CAÇADOR", "Parado! ...Ah. É só uma peça perdida."], ["CAÇADOR", "Troco uma carta sua por outra, se pagar. Ou a gente resolve no tabuleiro, se tiver coragem."]],
+		"lines": [["CAÇADOR", "Parado! ...Ah. É só uma peça perdida."], ["CAÇADOR", "Posso trocar cartas. Ou a gente resolve no tabuleiro, se tiver coragem."]],
 	},
 	"witch": {
 		"actors": {"pot": ["cauldron", Vector2i(2, -1), true], "npc": ["witch", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["BRUXA", "Chegou na hora. A poção acabou de ficar pronta."], ["BRUXA", "Já tentaram juntar o que não cabe junto. Você sabe o preço, eu sei também. Só nenhum de nós lembra quanto foi."], ["BRUXA", "Enfim. Quer provar? Não garanto nada. Ou leva umas ervas, que são mais seguras e mais sem graça."]],
+		"lines": [["BRUXA", "Chegou na hora. Acabei agorinha minha mais nova poção."], ["BRUXA", "Nesse mundo já tentaram o absurdo, e você sabe o preço que custou. Basta olhar ao redor."], ["BRUXA", "Desde então, tento me conectar mais à natureza e viver em paz com minhas poções."], ["BRUXA", "Enfim. Quer provar? Não garanto nada. Ou leva umas ervas, que são mais seguras e mais sem graça."]],
 	},
 	"monk": {
 		"actors": {"tree": ["monk_tree", Vector2i(1, -2), false], "scroll": ["scroll_roxo", Vector2i(2, 0), false, true], "scroll2": ["scroll_verde", Vector2i(0, -2), false, true],
 			"scroll3": ["scroll_amarelo", Vector2i(3, -1), false, true], "scroll4": ["scroll_vermelho", Vector2i(-1, -1), false, true], "scroll5": ["scroll", Vector2i(2, -3), false, true], "npc": ["monk", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["MONGE", "..."], ["MONGE", "Quem ouviu o que ele disse nunca mais fez a mesma pergunta."], ["MONGE", "Suas Leis podiam ser melhores. Quer que eu reescreva uma? Ou me ajude com o jardim, que as pedras não se arrumam sozinhas."]],
+		"lines": [["MONGE", "..."], ["MONGE", "Nunca vi alguém como você por essas bandas."], ["MONGE", "Quem se recusou a escutar as promessas dele costuma viver aqui, depois da Rachadura."], ["MONGE", "Todos insatisfeitos com o mundo..."], ["MONGE", "Você também está insatisfeito? Posso reescrever uma das suas Leis. Ou me ajude com o jardim: as pedras não se arrumam sozinhas."]],
 	},
 	# ------------------------------------------------------------- deserto
 	"mirage": {
 		"actors": {"pond": ["mirage_lagoa", Vector2i(1, -2), false, true, 1.5], "palm": ["mirage_palmeira", Vector2i(3, -2), false, false, 1.3],
 			"ruin": ["mirage_ruina", Vector2i(-1, -3), false, false, 1.3], "bones": ["mirage_ossos", Vector2i(2, 0), false, true], "hole": ["mirage_buraco", Vector2i(3, -1), false, true]},
 		"target": "pond",
-		"lines": [["", "Uma lagoa tremendo lá no horizonte, bonita demais pra ser real."], ["", "Onde o ar treme, a areia parece mais fofa. Talvez a miragem esteja escondendo alguma coisa."]],
+		"lines": [["", "Uma lagoa tremendo no horizonte, bonita demais pra ser real."], ["", "Onde o ar treme, a areia parece mais fofa. Talvez a miragem esteja escondendo alguma coisa."]],
 	},
 	"sarcophagus": {
 		"actors": {"sarc": ["sarcophagus", Vector2i(1, -1), false, false, 1.5], "cold": ["sarcophagus_frio", Vector2i(1, -1), false, true],
 			"vases": ["vasos_oferenda", Vector2i(3, -1), false, false, 1.2], "dune": ["duna_pequena", Vector2i(-2, -2), false, false, 1.5]},
 		"target": "sarc",
-		"lines": [["", "Um sarcófago de pedra meio enterrado, com a tampa torta."], ["", "Sai um friozinho da fresta. As oferendas ainda estão nos vasos, e tem ouro brilhando lá dentro."]],
+		"lines": [["", "Um sarcófago de pedra meio enterrado, com a tampa torta."], ["", "Sai um friozinho da fresta. E tem ouro brilhando lá dentro."]],
 	},
 	"caravan": {
 		"actors": {"tent": ["caravan_tenda", Vector2i(3, -2), false, false, 1.6], "camel": ["camelo_deitado", Vector2i(-1, -2), false, false, 1.5],
 			"camel2": ["camelo_em_pe", Vector2i(5, 0), false, false, 1.5], "chests": ["caravan_baus", Vector2i(2, 0), false, false, 1.2],
 			"cards": ["caravan_cartas", Vector2i(1, 0), false, true], "npc": ["caravan_npc", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["CARAVANEIRO", "Ô de casa! Chega mais, que a sombra é de graça."], ["CARAVANEIRO", "Na frente, o maço barato. No baú do fundo, as boas. E não, não são roubadas."]],
+		"lines": [["CARAVANEIRO", "Ô de casa! Chega mais, que a sombra é de graça."], ["CARAVANEIRO", "Na frente, o maço barato. No baú do fundo, as boas. E não, elas não são roubadas."]],
 	},
 	"sphinx": {
 		"actors": {"sphinx": ["sphinx", Vector2i(1, -2), false, false, 1.5], "signs": ["sphinx_simbolos", Vector2i(1, 0), false, true, 1.2]},
 		"target": "sphinx", "cam": Vector2(0, -90),
-		"lines": [["", "Uma esfinge de olho vazio fecha o caminho. Na frente dela, três placas: uma ampulheta, uma sombra, uma boca fechada."], ["", "\"Eu pergunto: o que foi feito com tudo que foi guardado? Ninguém responde. Ele também nunca respondeu.\""], ["", "\"Você também não vai responder. Então pise numa placa e pague o preço dela.\""]],
+		"lines": [["", "Uma esfinge de olho vazio fecha o caminho. Na frente dela, três placas: uma ampulheta, uma sombra, uma boca fechada."], ["", "\"De onde as visões vieram? Ninguém responde. Ele também nunca respondeu.\""], ["", "\"Você também não vai responder. Então pise numa placa e pague o preço dela.\""]],
 	},
 	"sandstorm": {
 		"actors": {"tower": ["torre_ruina", Vector2i(2, -2), false, false, 1.5], "dune": ["duna_pequena", Vector2i(-2, -1), false, false, 1.5],
@@ -174,13 +179,13 @@ const SCRIPTS: Dictionary = {
 		"actors": {"rug": ["nomad_tapete", Vector2i(2, 0), false, true, 1.2], "fire": ["nomad_fogueira", Vector2i(3, -1), false],
 			"camel": ["camelo_deitado", Vector2i(0, -3), false, false, 1.5], "coin": ["nomad_moeda", Vector2i(2, -2), false], "npc": ["nomad", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["NÔMADE", "..."], ["NÔMADE", "Troco carta por um preço bom."], ["NÔMADE", "Mas respeito, só no tabuleiro. O tapete está estendido, se quiser."]],
+		"lines": [["NÔMADE", "..."], ["NÔMADE", "Sempre gostei de colecionar cartas. Mas quando ele chegou com seu sonho profético, todo mundo quis tomar as minhas."], ["NÔMADE", "Veja o preço que todos pagaram por essa ideia maluca. Além de perder minha coleção, dificilmente consigo voltar pra casa."], ["NÔMADE", "Enfim. Tenho umas cartas que ando juntando. Posso trocar uma, ou podemos duelar."]],
 	},
 	"relics": {
 		"actors": {"stall": ["relics_toldo", Vector2i(2, -2), false, false, 1.5], "amulets": ["relics_amuletos", Vector2i(1, 0), false, true, 1.2],
 			"urn": ["relics_urna", Vector2i(3, -1), false, false, 1.3], "npc": ["relics_npc", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["ANTIQUÁRIO", "Hm? Um cliente. Faz tempo."], ["ANTIQUÁRIO", "Amuleto, carta de tumba... Compro o que você tiver também. Não pergunto de onde veio."]],
+		"lines": [["ANTIQUÁRIO", "Hm? Um cliente. Faz tempo."], ["ANTIQUÁRIO", "Vejo que você tem algumas cartas... Compro o que você tiver. Não pergunto de onde veio."]],
 	},
 	"obelisk": {
 		"actors": {"obelisk": ["obelisk", Vector2i(1, -2), false, false, 1.2], "base": ["obelisk_base", Vector2i(1, -1), false, false, 1.2]},
@@ -192,7 +197,7 @@ const SCRIPTS: Dictionary = {
 			"p1": ["papiro_1", Vector2i(0, -1), false, true], "p2": ["papiro_2", Vector2i(3, 0), false, true], "p3": ["papiro_3", Vector2i(1, 0), false, true],
 			"npc": ["scribe", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["ESCRIBA", "Suas Leis foram escritas com pressa. Dá pra ver daqui."], ["ESCRIBA", "Eu anotava tudo certinho, sabe. Antes de ele pedir pra eu parar de anotar."], ["ESCRIBA", "Reescrevo uma das suas, se o preço for justo. Ou me ajude a arrumar esses papiros."]],
+		"lines": [["ESCRIBA", "Suas Leis foram escritas com pressa. Dá pra ver daqui."], ["", "Se forem usadas do jeito errado, podem fazer um estrago..."], ["ESCRIBA", "Eu anotava tudo certinho, sabe. Antes de o mundo virar isso."], ["ESCRIBA", "Reescrevo uma das suas de graça. Ou me ajude a arrumar esses papiros."]],
 	},
 	"oasis": {
 		"actors": {"pond": ["oasis_lagoa", Vector2i(1, -1), false, true, 1.4], "palm": ["palmeira_1", Vector2i(-1, -2), false, false, 1.3],
@@ -205,83 +210,70 @@ const SCRIPTS: Dictionary = {
 			"camel": ["camelo_amarrado", Vector2i(4, -1), false, false, 1.5], "bags": ["bandits_sacos", Vector2i(2, 0), false, false, 1.2],
 			"sword": ["cimitarra", Vector2i(3, -2), false]},
 		"target": "tent", "cam": Vector2(0, -60),
-		"lines": [["", "Tenda rasgada, fogueira apagada, camelo amarrado."], ["", "Os donos saíram agorinha e deixaram os sacos abertos."]],
+		"lines": [["", "Tenda rasgada, fogueira apagada, camelo amarrado."], ["", "Sinais claros de que os donos saíram há pouco tempo e estão por perto."], ["", "Você percebe que deixaram os sacos abertos."]],
 	},
 	# ---------------------------------------------------------------- mina
 	"crystal_vein": {
 		"actors": {"vein": ["vein_cristal", Vector2i(1, -2), false, false, 1.5], "chips": ["vein_lascas", Vector2i(0, -1), false, true],
 			"pick": ["picareta", Vector2i(2, 0), false, true], "rubble": ["desabamento", Vector2i(2, -1), false, false, 1.4]},
 		"target": "vein", "cam": Vector2(0, -80),
-		"lines": [["", "Um cristal do tamanho de uma porta cresce da parede, brilhando em violeta."], ["", "Dá pra ouvir ele estalando por dentro. Vale uma fortuna. Ou vale o teto."]],
+		"lines": [["", "Um cristal do tamanho de uma porta cresce da parede, brilhando em violeta."], ["", "Dá pra ouvir ele estalando por dentro. Vale uma fortuna. Ou vale o teto caindo sobre sua cabeça."]],
 	},
 	"mirror_shard": {
 		"actors": {"mirror": ["mirror_shard", Vector2i(1, -1), false, false, 1.5], "shards": ["cacos", Vector2i(2, 0), false, true]},
 		"target": "mirror",
-		"lines": [["", "Um espelho de cristal rachado de ponta a ponta."], ["", "O seu reflexo se mexe um instante depois de você. Como se estivesse pensando."]],
+		"lines": [["", "Um espelho de cristal rachado de ponta a ponta."], ["", "O seu reflexo se mexe um instante depois de você. Como se houvesse um atraso."]],
 	},
 	"echo_miner": {
 		"actors": {"stall": ["miner_banca", Vector2i(2, 0), false, true, 1.2], "lamp": ["lanterna_mina", Vector2i(0, -1), false],
 			"pick": ["picareta", Vector2i(3, -1), false, true], "npc": ["miner", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["MINEIRO", "Eu vi você chegando."], ["MINEIRO", "Duas vezes. Aqui embaixo o eco chega antes da gente."], ["MINEIRO", "Quer trocar uma carta? Estão todas viradas, é mais justo assim. Ou escuta a parede comigo."]],
+		"lines": [["MINEIRO", "Eu escutei você chegando."], ["MINEIRO", "Aqui embaixo o eco chega bem antes da gente."], ["MINEIRO", "Quer trocar uma carta? Estão todas viradas, é mais justo assim. Ou vem escutar a parede comigo: ela fala muita coisa."]],
 	},
 	"ore_cart": {
 		"actors": {"cart": ["carrinho", Vector2i(2, -1), false, false, 1.4], "lever": ["alavanca", Vector2i(0, -2), false, false, 1.3],
 			"ore": ["minerio_espalhado", Vector2i(3, 0), false, true]},
 		"target": "cart", "rails": true,
-		"lines": [["", "Um carrinho de minério cheio de ouro, descendo o trilho sozinho."], ["", "Do lado do trilho, uma alavanca de freio. Nenhum mineiro por perto."]],
+		"lines": [["", "Um carrinho de minério cheio de ouro, descendo o trilho sozinho."], ["", "Do lado do trilho, uma alavanca de freio. Nenhum sinal de alguém por perto."]],
 	},
 	"echo_chamber": {
 		"actors": {"wave": ["onda_eco", Vector2i(1, -1), false, true, 2.0], "stone": ["echo_pedra", Vector2i(1, -1), false, false, 1.5],
 			"c1": ["cristal_espelho_3", Vector2i(-2, -2), false, false, 1.3], "c2": ["cristal_espelho_2", Vector2i(4, -2), false, false, 1.3],
 			"c3": ["cristal_espelho_1", Vector2i(-3, 1), false], "c4": ["cristal_espelho_2", Vector2i(4, 1), false], "c5": ["cristal_espelho_1", Vector2i(1, -4), false, false, 1.3]},
 		"target": "stone", "cam": Vector2(0, -60),
-		"lines": [["", "Uma caverna redonda de paredes espelhadas. Todo som volta duas vezes, de lugares diferentes."], ["", "No centro, uma pedra com uma fenda. Lá de dentro vem o eco de uma batida que ninguém deu."]],
+		"lines": [["", "Uma rocha grande e redonda, com uma fenda por onde se enxergam paredes espelhadas lá dentro. Todo som volta duas vezes, de lugares diferentes."], ["", "No centro, uma pedra brilhante. Dela vem o eco de uma batida que ninguém deu."]],
 	},
 	"prospectors": {
 		"actors": {"tarp": ["prosp_lona", Vector2i(1, -2), false, false, 1.5], "lamp": ["prosp_lanterna", Vector2i(-1, -1), false],
 			"pot": ["prosp_panela", Vector2i(3, -1), false, false, 1.2], "picks": ["prosp_picaretas", Vector2i(4, -2), false, false, 1.2],
 			"bags": ["prosp_sacos", Vector2i(2, 0), false, false, 1.2], "sh1": ["sombra_gente_1", Vector2i(-3, -3), false, false, 1.4], "sh2": ["sombra_gente_2", Vector2i(6, -3), false, false, 1.4]},
 		"target": "bags", "cam": Vector2(0, -60),
-		"lines": [["", "Lanterna acesa, picaretas encostadas, uma panela de sopa quente."], ["", "Nenhum garimpeiro por perto. Só umas sombras paradas no fundo da galeria."]],
+		"lines": [["", "Lanterna acesa, picaretas encostadas, uma panela de sopa quente."], ["", "Nenhum garimpeiro por perto."]],
 	},
 	"mirror_altar": {
 		"actors": {"altar": ["mirror_altar", Vector2i(1, -2), false, false, 1.5], "hand": ["mirror_mao", Vector2i(1, -1), false],
 			"v1": ["vela_cristal", Vector2i(-1, -1), false, false, 1.2], "v2": ["vela_cristal", Vector2i(3, -1), false, false, 1.2]},
 		"target": "altar", "cam": Vector2(0, -80),
-		"lines": [["", "Um altar de cristal com uma face espelhada. Nela, uma versão sua mais velha, gasta, com a borda rachada."], ["", "Uma mão de cristal sai do espelho e se abre, pedindo uma carta. Em troca, promete uma Lei."]],
+		"lines": [["", "Um altar de cristal com uma face espelhada. Nela, uma figura macabra te encara."], ["", "Deixando a aparência macabra de lado, ela parece ser amigável, até familiar."], ["", "Uma mão escura sai do espelho e se abre, pedindo uma carta. Em troca, promete uma Lei."]],
 	},
 	# ---------------------------------------------------------------- mina (novos)
 	"map_wall": {
 		"actors": {"wall": ["mapwall_parede", Vector2i(1, -2), false, false, 1.3], "paints": ["mapwall_tintas", Vector2i(3, 0), false, true],
 			"c1": ["cristal_espelho_1", Vector2i(-2, -2), false], "c2": ["cristal_espelho_2", Vector2i(4, -2), false]},
 		"target": "wall", "cam": Vector2(0, -80),
-		"lines": [["", "Uma parede lisa com o mundo inteiro pintado em tinta de cristal. Floresta, areia, mina, gelo e fogo, tudo colado um no outro."], ["", "Bem no meio, alguém passou a mão e borrou o que tinha ali. Do lado, potes de tinta ainda molhados."]],
+		"lines": [["", "Uma parede lisa com o mundo inteiro pintado em tinta de cristal. Floresta, areia, mina, gelo e fogo, tudo colado um no outro."], ["", "Bem no meio, alguém borrou o que tinha ali. Do lado, potes de tinta ainda molhados."]],
 	},
 	"cave_canteen": {
 		"actors": {"pot": ["cantina_panela", Vector2i(3, -1), false, false, 1.2], "table": ["cantina_mesa", Vector2i(-2, -2), false, false, 1.2],
 			"sign": ["cantina_placa", Vector2i(-1, -3), false], "npc": ["cozinheiro", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["COZINHEIRO", "Senta, senta! Hoje tem sopa de cristal. Ontem também. Amanhã também."], ["COZINHEIRO", "Eu cozinhava pra ele, sabia? Lá em cima. Agora cozinho pra quem passa."], ["COZINHEIRO", "O prato misturado é a especialidade da casa. Ele proibia. Eu acho o melhor."]],
+		"lines": [["COZINHEIRO", "Opa, um rosto novo! Vem, senta! Hoje tem sopa de cristal. Ontem também tinha. Amanhã também vai ter."], ["COZINHEIRO", "Comer cristal, você me pergunta? Sim, é comum nessa região. Eles podem ser bem nutritivos."], ["COZINHEIRO", "Pode confiar nas mãos do chef aqui. Antes de ele aparecer, eu era o maior cozinheiro dessas terras."], ["COZINHEIRO", "O prato misturado é a especialidade da casa. Eu acho o melhor."]],
 	},
 	"notice_board": {
 		"actors": {"board": ["quadro_avisos", Vector2i(1, -2), false, false, 1.3], "lamp": ["quadro_lampada", Vector2i(3, -2), false, false, 1.2],
 			"ore": ["minerios_juntos", Vector2i(0, -1), false, true]},
 		"target": "board", "cam": Vector2(0, -60),
 		"lines": [["", "Um quadro de cortiça com avisos: \"NÃO JUNTE MINÉRIO DE VEIOS DIFERENTES\". \"NÃO RASGUE ESTE QUADRO\". \"NÃO OLHE PARA A LÂMPADA\"."], ["", "Metade está riscada por cima. A lâmpada do lado pisca sozinha, sem ninguém tocar."]],
-	},
-	"crystal_bats": {
-		"actors": {"stal": ["estalactites", Vector2i(1, -3), false, false, 1.4], "chips": ["lascas_chao", Vector2i(1, -1), false, true, 1.2],
-			"b1": ["morcego_1", Vector2i(0, -2), false], "b2": ["morcego_1", Vector2i(1, -2), false], "b3": ["morcego_1", Vector2i(2, -2), false],
-			"b4": ["morcego_1", Vector2i(3, -3), false]},
-		"target": "b2", "cam": Vector2(0, -100),
-		"lines": [["", "Um bando de morcegos pendurado no teto, de asas de cristal. Elas tilintam baixinho cada vez que eles respiram."], ["", "Embaixo deles, o chão é só lasca brilhante. Qualquer luz acordaria todo mundo."]],
-	},
-	"mine_lift": {
-		"actors": {"well": ["poco_boca", Vector2i(1, -2), false, false, 1.3], "cage": ["elevador_gaiola", Vector2i(1, -2), false, false, 1.2],
-			"bell": ["elevador_sino", Vector2i(3, -1), false, false, 1.2], "crank": ["manivela", Vector2i(-1, -2), false, false, 1.2]},
-		"target": "cage", "cam": Vector2(0, -100),
-		"lines": [["", "Uma gaiola de madeira pendurada em cima de um poço que não tem fundo. Do lado, uma manivela e um sino."], ["VOZ DO POÇO", "Quem está subindo?"], ["", "Ninguém está subindo. A voz espera um pouco e pergunta de novo, mais baixo."]],
 	},
 	# ---------------------------------------------------------------- cume congelado
 	"expedition_camp": {
@@ -294,30 +286,24 @@ const SCRIPTS: Dictionary = {
 		"actors": {"ice": ["disco_gelo", Vector2i(1, -2), false, false, 1.3], "puddle": ["poca_gelo", Vector2i(1, -1), false, true, 1.2],
 			"shard": ["gelo/gelo_6_meio_derretido_clara", Vector2i(3, -1), false]},
 		"target": "ice", "cam": Vector2(0, -60),
-		"lines": [["", "Um bloco de gelo do tamanho de uma porta. Dentro dele, um disco liso, sem rosto, parado do jeito que congelou."], ["", "Parece que estava subindo. Parece que desistiu bem aqui."]],
+		"lines": [["", "Um bloco de gelo do tamanho de uma porta. Dentro dele, uma peça lisa, sem rosto, parada do jeito que congelou."], ["", "Parece que estava subindo. Parece que desistiu bem aqui."]],
 	},
 	"safety_rope": {
 		"actors": {"post": ["corda_poste", Vector2i(1, -1), false, false, 1.2], "sil": ["silhueta_alto", Vector2i(1, -6), false]},
 		"target": "post", "cam": Vector2(0, -120),
-		"lines": [["", "Uma corda congelada amarrada num poste. Ela sobe a encosta e some na neve, lá no alto."], ["VOZ DE CIMA", "Quem está puxando? Se for subir, avisa antes!"], ["", "A voz vem de muito longe. Mais longe do que uma corda alcança."]],
+		"lines": [["", "Uma corda congelada amarrada num poste. Ela sobe a encosta e some na neve, lá no alto."], ["", "Você dá um leve puxão."], ["VOZ DE CIMA", "Quem está puxando? Se for subir, avisa antes!"], ["", "A voz vem de muito longe. Mais longe do que a corda parece alcançar."]],
 	},
 	"hot_spring": {
 		"actors": {"pond": ["termas_lagoa", Vector2i(1, -2), false, true, 1.7], "towels": ["termas_toalhas", Vector2i(3, 0), false, true],
 			"kettle": ["chaleira", Vector2i(-1, -1), false, false, 1.2], "npc": ["velha_1", Vector2i(0, -2), true], "npc2": ["velha_2", Vector2i(2, -2), true]},
 		"target": "npc",
-		"lines": [["VELHA1", "Olha, mais um subindo. Que bonitinho."], ["VELHA2", "Esse também vai lá pro topo? Todos vão. Nenhum desce."], ["VELHA1", "Entra, querido, a água esquenta até a borda. Ou joga uma moeda no vapor, que dá sorte."]],
-	},
-	"big_footprints": {
-		"actors": {"cave": ["gruta_gelo", Vector2i(1, -3), false, false, 1.3], "p1": ["pegada_gigante", Vector2i(2, 0), false, true],
-			"p2": ["pegada_gigante", Vector2i(1, -1), false, true], "p3": ["pegada_gigante", Vector2i(2, -2), false, true], "ball": ["bola_neve", Vector2i(-2, -2), false]},
-		"target": "cave", "cam": Vector2(0, -80),
-		"lines": [["", "Pegadas do tamanho de uma casa do tabuleiro, fundas na neve, ainda frescas."], ["", "Elas levam direto pra uma gruta de gelo. Ninguém sabe de quê."]],
+		"lines": [["VELHA1", "Olha, mais um subindo. Que bonitinho."], ["VELHA2", "Esse também vai lá pro topo? Todos vão. Nenhum desce."], ["VELHA1", "Entra, querido, a água está tão relaxante. Ou joga uma moeda no vapor, que dá sorte."], ["VELHA2", "Estamos curtindo a vida nesse mundo quebrado."]],
 	},
 	"ice_hermit": {
 		"actors": {"igloo": ["iglu", Vector2i(2, -2), false, false, 1.3], "blocks": ["blocos_gelo", Vector2i(4, 0), false],
 			"npc": ["eremita", Vector2i(0, -1), true]},
 		"target": "npc",
-		"lines": [["EREMITA", "Senta. O chá esfria rápido aqui em cima. As Leis esfriam mais devagar."], ["EREMITA", "Eu escrevo com a caligrafia do frio. O que eu escrevo, fica."], ["EREMITA", "Umas moedas e eu reescrevo uma das suas. Ou me ajuda com o gelo, que o iglu não sobe sozinho."]],
+		"lines": [["EREMITA", "Senta. O chá esfria rápido aqui em cima. As Leis esfriam mais devagar."], ["EREMITA", "Eu escrevo com a caligrafia do frio. O que eu escrevo, fica."], ["EREMITA", "Posso reescrever uma das suas. Ou você pode me ajudar com o gelo, que o iglu não se mantém sozinho."]],
 	},
 	"cable_car": {
 		"actors": {"station": ["teleferico_estacao", Vector2i(-2, -2), false, false, 1.3], "cabin": ["teleferico_cabine", Vector2i(2, -2), false, false, 1.2]},
@@ -328,7 +314,7 @@ const SCRIPTS: Dictionary = {
 		"actors": {"arch": ["sino_arco", Vector2i(1, -2), false, false, 1.3], "snow1": ["props/prop_09_monte_neve", Vector2i(-1, -1), false],
 			"snow2": ["props/prop_10_monte_neve_vento", Vector2i(3, -1), false]},
 		"target": "arch", "cam": Vector2(0, -100),
-		"lines": [["", "Um sino de bronze pendurado num arco de pedra coberto de gelo."], ["", "Dizem que ele chama a neve. A neve, em volta dele, está quieta demais."]],
+		"lines": [["", "Um sino de bronze pendurado num arco de pedra coberto de gelo."], ["", "Dizem que ele chama a neve. Tudo ao redor está quieto demais."]],
 	},
 	"fur_trader": {
 		"actors": {"sled": ["treno", Vector2i(3, -2), false, false, 1.2], "furs": ["peles_expostas", Vector2i(2, 0), false, true],
@@ -353,19 +339,13 @@ const SCRIPTS: Dictionary = {
 		"actors": {"bench": ["aprendiz_banca", Vector2i(3, -1), false, false, 1.2], "bucket": ["aprendiz_balde", Vector2i(-1, -2), false, false, 1.2],
 			"npc": ["aprendiz", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["APRENDIZ", "N-não olha pra bancada! Quer dizer... oi."], ["APRENDIZ", "A mestra me mandou fazer coroas. Saíram todas tortas. Todas."], ["APRENDIZ", "Vendo baratinho, se quiser. Ou me ajuda a sumir com elas. Só não conta pra ela."]],
+		"lines": [["APRENDIZ", "N-não olha pra bancada! Quer dizer... oi."], ["APRENDIZ", "A mestra me mandou fazer cartas. Saíram todas tortas. Todas."], ["APRENDIZ", "Vendo baratinho, se quiser. Ou me ajuda a sumir com elas. Só não conta pra ela."]],
 	},
 	"lava_stones": {
 		"actors": {"s1": ["pedra_boiando", Vector2i(0, -1), false, true, 1.6], "s2": ["pedra_boiando", Vector2i(1, -2), false, true, 1.6],
 			"chest": ["bau_obsidiana", Vector2i(2, -3), false, false, 1.5]},
 		"target": "chest", "cam": Vector2(0, -90), "lava": [-2, -1],
 		"lines": [["", "Um rio de lava atravessa a galeria. Umas pedras chatas boiam nele, subindo e descendo devagar."], ["", "Do outro lado, um baú de obsidiana com a tampa entreaberta. Dá pra ver o brilho lá dentro."]],
-	},
-	"salamander_nest": {
-		"actors": {"nest": ["ninho_ovos", Vector2i(1, -1), false, false, 1.2], "sal1": ["salamandra", Vector2i(0, -2), false],
-			"sal2": ["salamandra", Vector2i(2, -2), false], "sal3": ["salamandra", Vector2i(3, 0), false], "coal": ["carvao", Vector2i(-1, -2), false]},
-		"target": "nest",
-		"lines": [["", "Salamandras de fogo dormindo enroladas em volta de um ninho."], ["", "Os ovos brilham por dentro, como brasa. Uma delas ronca soltando fumaça."]],
 	},
 	"crown_mold": {
 		"actors": {"mold": ["molde_coroa", Vector2i(1, -1), false, false, 1.2], "chute": ["calha_ouro", Vector2i(3, -2), false, false, 1.2]},
@@ -406,8 +386,11 @@ const SCRIPTS: Dictionary = {
 # Frase curta que acompanha a ação de cada escolha (evento.escolha). Sem entrada = sem frase.
 const BEATS: Dictionary = {
 	"chest.pry": "Você pula em cima da tranca...",
+	"chest.scavenge": "Em volta do cofre, uma carta é encontrada como se o dono tivesse deixado cair. Qual é a carta?",
+	"merchant.buy": "\"Não vai se arrepender.\"",
+	"merchant.sell": "\"Vamos ver o que você tem de bom.\"",
 	"library.tome": "Você empurra o tomo. As correntes rangem...",
-	"library.read": "Você vira as páginas que ainda dá pra ler, uma por uma.",
+	"library.read": "Ao folhear um pouco as páginas, você encontra uma carta no meio do tomo. Qual carta é essa?",
 	"traveler.rob": "Você mexe na bolsa dele enquanto ele geme...",
 	"traveler.help": "Você deixa as moedas do lado dele.",
 	"camp.search": "Você revira as mochilas...",
@@ -415,18 +398,17 @@ const BEATS: Dictionary = {
 	"fountain.drink": "Você pula na água...",
 	"fountain.wish": "Você empurra uma moeda pra dentro da fonte...",
 	"mushrooms.eat": "Você pula pro meio do círculo...",
-	"mushrooms.pick": "Você colhe os cogumelos da borda, sem pisar no círculo.",
 	"witch.potion": "A bruxa derrama uma concha da poção em cima de você...",
 	"altar.offer": "Você deixa uma carta sobre a pedra.",
 	"altar.pray": "Você descansa ao pé do altar até a runa se apagar.",
 	"forge.forge": "O martelo desce três vezes.",
 	"forge.help": "Você pula no fole, uma vez, duas, cem...",
 	"hunter.challenge": "O caçador sorri e arma o tabuleiro.",
+	"monk.swap": "\"Será rápido.\"",
 	"monk.alms": "Você empurra as pedras do jardim de volta pro lugar.",
 	"mirage.run": "Você corre até a lagoa...",
 	"mirage.dig": "Você cava onde o ar treme.",
 	"sarcophagus.open": "Você empurra a tampa...",
-	"sarcophagus.loot": "Você recolhe as oferendas, sem encostar na tampa.",
 	"sphinx.time": "Você pula na placa da ampulheta. A areia para de correr...",
 	"sphinx.shadow": "Você pula na placa da sombra. Os olhos da esfinge se acendem...",
 	"sphinx.silence": "Você pula na placa da boca fechada e espera.",
@@ -441,46 +423,37 @@ const BEATS: Dictionary = {
 	"bandits.search": "Você revira os sacos...",
 	"bandits.setup": "Você se esconde atrás da duna e espera.",
 	"crystal_vein.pry": "Você bate no cristal com toda a força...",
-	"crystal_vein.chip": "Você junta as lascas do chão.",
+	"crystal_vein.chip": "Você prefere agir com cautela e só junta as lascas do chão.",
 	"mirror_shard.gaze": "Você encara o reflexo. Ele para de te imitar...",
 	"mirror_shard.cover": "Você puxa um pano velho por cima do espelho.",
 	"echo_miner.listen": "Você encosta na parede com ele e escuta.",
 	"ore_cart.brake": "Você pula na alavanca...",
-	"ore_cart.sift": "Você pula na carga enquanto ela passa...",
 	"echo_chamber.shout": "Você bate na pedra. O som vai e volta de dois lados...",
 	"echo_chamber.whisper": "Você empurra uma pedrinha pra dentro da fenda...",
-	"echo_chamber.silence": "Você não se mexe. O eco também não.",
 	"prospectors.search": "Você revira os sacos...",
 	"prospectors.setup": "Você apaga a lanterna e espera no escuro.",
 	"mirror_altar.offer": "Você empurra uma carta até a mão de cristal...",
-	"mirror_altar.gaze": "Você só olha. Ela olha de volta.",
+	"mirror_altar.gaze": "Você só olha. Ela olha de volta. Um sentimento de que vocês se encontrarão novamente te assombra.",
 	"map_wall.paint": "Você mergulha a borda na tinta e pinta por cima do borrão...",
 	"map_wall.copy": "Você copia o mapa no verso de uma carta velha.",
 	"map_wall.tear": "Você puxa o pedaço borrado com toda a força...",
 	"cave_canteen.mixed": "\"Um misturado saindo!\"",
 	"cave_canteen.soup": "\"Uma normal, pra já.\"",
 	"cave_canteen.ask": "Você espera ele parar de mexer a panela.",
-	"notice_board.obey": "Você lê tudo direitinho e não encosta em nada.",
 	"notice_board.mix": "Você empurra um minério pra perto do outro...",
 	"notice_board.tear": "Você arranca os avisos da cortiça...",
-	"crystal_bats.chip": "Você junta as lascas devagarinho...",
-	"crystal_bats.light": "Você acende a lanterna...",
-	"mine_lift.descend": "Você pula pra dentro da gaiola. A corda range...",
-	"mine_lift.bell": "Você toca o sino. O som cai poço abaixo.",
 	"expedition_camp.lamp": "Você encosta no lampião...",
 	"expedition_camp.pack": "Você puxa a mochila de dentro da neve...",
 	"expedition_camp.read": "Você vira as páginas até a última.",
 	"frozen_disc.melt": "Você se encosta no gelo e espera ele ceder...",
 	"frozen_disc.touch": "Você encosta no gelo, só um pouco.",
 	"frozen_disc.hit": "Você pula com tudo em cima do bloco...",
-	"safety_rope.promise": "Você puxa a corda duas vezes: \"eu aviso\".",
+	"safety_rope.promise": "Você puxa a corda duas vezes: \"vou subir\".",
 	"safety_rope.deny": "Você solta a corda. Ela fica parada.",
 	"safety_rope.pull": "Você puxa a corda com força...",
 	"hot_spring.soak": "Você entra devagar na água quente...",
 	"hot_spring.wish": "Você joga uma moeda no vapor...",
-	"big_footprints.follow": "Você segue as pegadas até a boca da gruta...",
-	"big_footprints.measure": "Você entra numa pegada. Sobra espaço.",
-	"ice_hermit.swap": "O eremita molha a pena no gelo e escreve.",
+	"ice_hermit.swap": "O eremita molha a pena no gelo e escreve. \"Quanto tempo não faço isso... As coisas eram tão mais simples antigamente.\"",
 	"ice_hermit.help": "Você empurra os blocos de gelo até o iglu.",
 	"cable_car.ride": "Você pula pra dentro da cabine. Ela balança...",
 	"cable_car.loot": "Você revira a gaveta da estação.",
@@ -490,12 +463,9 @@ const BEATS: Dictionary = {
 	"ice_fishing.bucket": "Você vira o balde.",
 	"lost_forge.forge": "Você empurra uma carta pra bigorna. O martelo desce sozinho...",
 	"lost_forge.help": "Você pula no fole, uma vez, duas, cem...",
-	"apprentice.help": "Vocês jogam as coroas tortas no fundo do balde.",
+	"apprentice.help": "Vocês jogam as cartas tortas no fundo do balde.",
 	"apprentice.report": "Você grita chamando a mestra.",
 	"lava_stones.jump": "Você pula na primeira pedra. Ela afunda um pouco...",
-	"lava_stones.around": "Você vai pela margem, longe do rio.",
-	"salamander_nest.egg": "Você estica a borda até o ovo mais perto...",
-	"salamander_nest.coal": "Você empurra o carvão até o ninho.",
 	"crown_mold.fill": "Você vira a calha. O ouro escorre pro molde...",
 	"crown_mold.swap": "Você mergulha uma carta no ouro...",
 	"geyser.grab": "Você conta os jatos e corre...",
@@ -504,7 +474,6 @@ const BEATS: Dictionary = {
 	"melted_statue.polish": "Você esfrega a fuligem do rosto dela.",
 	"melted_statue.crown": "Você pula e puxa a coroa...",
 	"smelter.melt": "Você deixa uma carta cair no metal...",
-	"smelter.stir": "Você pega a concha e mexe.",
 	"ash_altar.offer": "Você empurra uma carta pra dentro da fresta...",
 	"ash_altar.sweep": "Você varre a cinza com a borda.",
 }
@@ -802,6 +771,17 @@ func _build_ui() -> void:
 	continue_btn.visible = false
 	footer.add_child(continue_btn)
 
+	skip_btn = Button.new()
+	skip_btn.text = "PULAR CENA"
+	skip_btn.tooltip_text = "Você já viu este evento: vai direto para a escolha"
+	skip_btn.custom_minimum_size = Vector2(250, 52)
+	skip_btn.add_theme_font_size_override("font_size", 24)
+	PixelUI.skin_button(skip_btn, Color(0.75, 0.62, 1.0), "", "icone_mapa")
+	skip_btn.position = BOX_RECT.position + Vector2(BOX_RECT.size.x - 262, -66)
+	skip_btn.pressed.connect(skip_intro)
+	skip_btn.visible = false
+	ui.add_child(skip_btn)
+
 func _on_continue() -> void:
 	if _typing:
 		_typing = false
@@ -962,8 +942,11 @@ func _draw_actor(a: Dictionary) -> void:
 			if ov[0] != null:
 				var ot: Texture2D = ov[0]
 				draw_texture_rect(ot, Rect2(tl + (ov[1] as Vector2) * PXS * sc, ot.get_size() * PXS * sc), false, col)
+		# Altar de Espelho: no lugar do reflexo, olhos (primeira aparição do chefe final)
+		if a.has("mirror") and a["mirror"].get("eyes", false):
+			_draw_mirror_eyes(a, tl, sc)
 		# espelho: o reflexo da peça do jogador dentro da face lisa
-		if a.has("mirror") and actors.has("player"):
+		elif a.has("mirror") and actors.has("player"):
 			var m: Dictionary = a["mirror"]
 			var pl: Dictionary = actors["player"]
 			var pt2: Texture2D = pl["tex"]
@@ -973,6 +956,34 @@ func _draw_actor(a: Dictionary) -> void:
 			var mc: Color = m["tint"]
 			mc.a *= float(pl["alpha"]) * float(a["alpha"])
 			draw_texture_rect(pt2, Rect2((rc - Vector2(rs, rs) / 2.0).round(), Vector2(rs, rs)), false, mc)
+
+# Altar de Espelho: um olho enorme na face escura do espelho (primeira aparição do
+# chefe final). Quadros de 22x30 que cobrem a face lisa (canto em px nativos 7,6):
+# a pupila segue a peça do jogador e o olho pisca de vez em quando.
+const MIRROR_FACE_OFF := Vector2(7, 6)
+const BLINK_EVERY: float = 4.6
+func _draw_mirror_eyes(a: Dictionary, tl: Vector2, sc: float) -> void:
+	var u: float = PXS * sc
+	var al: float = float(a["alpha"])
+	var frame: String = "mirror_olho"
+	if actors.has("player"):
+		var dx: float = (actors["player"]["pos"] as Vector2).x - (a["pos"] as Vector2).x
+		if dx < -CELL * 0.6:
+			frame = "mirror_olho_esq"
+		elif dx > CELL * 0.6:
+			frame = "mirror_olho_dir"
+	# piscada: meio, fechado, meio (o resto do tempo, aberto)
+	var bt: float = fmod(_t + 1.3, BLINK_EVERY)
+	if bt < 0.06 or (bt >= 0.18 and bt < 0.24):
+		frame = "mirror_olho_meio"
+	elif bt < 0.18:
+		frame = "mirror_olho_fechado"
+	var tex: Texture2D = _tx(ART + frame + ".png")
+	if tex == null:
+		return
+	var breathe: float = 0.92 + 0.08 * sin(_t * 1.4)   # a escuridão respira de leve
+	draw_texture_rect(tex, Rect2((tl + MIRROR_FACE_OFF * u).round(), (tex.get_size() * u).round()), false, Color(breathe, breathe, breathe, al))
+
 
 func _draw_emote(a: Dictionary) -> void:
 	var txt: String = a["emote"]
@@ -1181,6 +1192,28 @@ func show_choices(prompt: String, choices: Array) -> void:
 
 # Abertura: a câmera vem de longe, a peça entra saltando em diagonal, os personagens falam.
 func play_intro(event: Dictionary) -> void:
+	var base_skip: bool = skip
+	_intro_running = true
+	skip_btn.visible = can_skip_intro and not skip
+	await _play_intro(event)
+	_intro_running = false
+	skip_btn.visible = false
+	skip = base_skip   # a escolha e o desfecho voltam a ser animados
+
+# Pula o resto da abertura: tudo que ainda falta acontece na hora (skip), a fala
+# atual termina e a espera pelo CONTINUAR é liberada.
+func skip_intro() -> void:
+	if not _intro_running:
+		return
+	Sfx.play("clique")
+	skip = true
+	skip_btn.visible = false
+	_typing = false
+	text_label.visible_characters = -1
+	if _waiting:
+		advanced.emit()
+
+func _play_intro(event: Dictionary) -> void:
 	var sc: Dictionary = SCRIPTS[String(event["id"])]
 	_event_id = String(event["id"])
 	var b: String = String(event.get("biome", "floresta"))
@@ -1199,6 +1232,8 @@ func play_intro(event: Dictionary) -> void:
 	if sc.get("coins", false):
 		_scatter_coins(actors[_target]["pos"])
 	_setup_special(sc)
+	if _event_id == "ore_cart" and actors.has("cart") and not skip:
+		_cart_roll_in()   # o carrinho vem descendo o trilho de longe enquanto a peça chega
 	cam = Vector2(-260, 190)
 	cam_to(sc.get("cam", Vector2.ZERO), 2.4)   # cenas com coisas altas sobem a câmera
 	await _wait(0.5)
@@ -1215,9 +1250,37 @@ func play_intro(event: Dictionary) -> void:
 			bump(_speaker_actor(who), 12.0)
 		await say(who, line[1])
 
+# Carrinho desgovernado: entra pela esquerda do trilho, rápido, e vai perdendo
+# velocidade até parar na frente da peça (quem segura é o freio, se alguém puxar).
+func _cart_roll_in() -> void:
+	var a: Dictionary = actors["cart"]
+	var dest: Vector2 = a["pos"]
+	var from: Vector2 = cell_pos(Vector2i(-12, -1))
+	a["pos"] = from
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		a["pos"] = from.lerp(dest, k)
+		a["shake"] = Vector2(0.0, sin(k * 120.0) * 2.0 * (1.0 - k)), 0.0, 1.0, 3.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	a["shake"] = Vector2.ZERO
+	_dust(dest + Vector2(-CELL * 0.4, CELL * 0.3), 8)
+
+# "Sair da frente": o carrinho volta a andar e some trilho abaixo.
+func _cart_roll_away() -> void:
+	var a: Dictionary = actors["cart"]
+	var from: Vector2 = a["pos"]
+	var to: Vector2 = cell_pos(Vector2i(12, -1))
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		a["pos"] = from.lerp(to, k)
+		a["shake"] = Vector2(0.0, sin(k * 120.0) * 2.0), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+
 # A ação da escolha. `luck`: a escolha depende de sorte (tem suspense antes do desfecho).
 func play_choice(event_id: String, choice_id: String, luck: bool) -> void:
 	if choice_id == "skip":
+		if event_id == "ore_cart" and actors.has("cart") and not skip:
+			await _cart_roll_away()
 		return
 	if not actors.has(_target):
 		return
@@ -1258,6 +1321,14 @@ func play_choice(event_id: String, choice_id: String, luck: bool) -> void:
 			a["z"] = sin(k * PI) * 22.0, 0.0, 1.0, 0.2)
 		await tw2.finished
 		a["z"] = 0.0
+	# a narração da escolha fica na tela até o jogador clicar (não some sozinha
+	# quando o desfecho ou a roleta entram)
+	if beat != "" and not skip:
+		_waiting = true
+		continue_btn.visible = true
+		await advanced
+		_waiting = false
+		continue_btn.visible = false
 
 # O desfecho encenado. `kind`: "good" | "bad" | "danger" | "neutral" | "" (escolha sem sorte).
 func play_result(event_id: String, kind: String, gold_delta: int, gained: bool, ambush: bool) -> void:
@@ -1461,8 +1532,8 @@ func _library_inside() -> void:
 	for pc in [Vector2(-3.4, 0.6), Vector2(2.3, 1.3), Vector2(-5.8, 5.2), Vector2(0.6, 3.8), Vector2(4.6, -0.6), Vector2(-4.3, -1.4)]:
 		_clutter.append([_tx(LIB + "bib_paginas_voando_%d.png" % (1 + int(absf(pc.x * 7.0)) % 3)), pc * CELL])
 
-func _lib_prop(name: String, cell: Vector2, flip: bool = false) -> void:
-	_props.append([_tx(LIB + name + ".png"), cell * CELL + Vector2(0, CELL * 0.36), flip])
+func _lib_prop(prop_name: String, cell: Vector2, flip: bool = false) -> void:
+	_props.append([_tx(LIB + prop_name + ".png"), cell * CELL + Vector2(0, CELL * 0.36), flip])
 
 func _lib_floor_tex(cx: int, cy: int) -> Texture2D:
 	# tapete sob o atril e a rosácea na frente dele
@@ -1503,8 +1574,8 @@ func _draw_room_back() -> void:
 	var x: float = ROOM_L
 	while x < ROOM_R:
 		var w: float = minf(fw, ROOM_R - x)
-		var name: String = "bib_janela" if slot == ROOM_WINDOW_SLOT else "bib_parede_face_%d" % (1 + (slot * 2) % 3)
-		var t := _tx(LIB + name + ".png")
+		var wall_name: String = "bib_janela" if slot == ROOM_WINDOW_SLOT else "bib_parede_face_%d" % (1 + (slot * 2) % 3)
+		var t := _tx(LIB + wall_name + ".png")
 		var dst := Rect2(_w2s(Vector2(x, top_y)), Vector2(w, fh))
 		draw_texture_rect_region(t, dst, Rect2(0, 0, w / PXS, 52.0))
 		x += fw
@@ -1595,8 +1666,9 @@ func _setup_special(sc: Dictionary) -> void:
 		"mirror_shard":
 			actors["mirror"]["mirror"] = {"center": Vector2(15, 24), "size": 18.0, "tint": Color(0.62, 0.82, 1.0, 0.6)}
 		"mirror_altar":
-			# a "versão mais velha": acinzentada, um pouco maior
-			actors["altar"]["mirror"] = {"center": Vector2(18, 22), "size": 20.0, "tint": Color(0.70, 0.66, 0.78, 0.75)}
+			# no espelho, olhos (primeira aparição do chefe final); a mão que sai dele é escura
+			actors["altar"]["mirror"] = {"center": Vector2(18, 22), "size": 20.0, "tint": Color(0.70, 0.66, 0.78, 0.75), "eyes": true}
+			actors["hand"]["tint"] = Color(0.28, 0.2, 0.32)
 			actors["hand"]["alpha"] = 0.0
 			actors["hand"]["pos"] = actors["altar"]["pos"] + Vector2(0, -CELL * 0.55)
 		"prospectors":
@@ -1607,16 +1679,6 @@ func _setup_special(sc: Dictionary) -> void:
 		"nomad":
 			actors["coin"]["z"] = 34.0          # a moeda girando no ar, ao lado dele
 		# ------------------------------------------------ mina (novos)
-		"crystal_bats":
-			# pendurados no teto: tudo levantado do chão
-			actors["stal"]["z"] = 96.0
-			var zs: Dictionary = {"b1": 70.0, "b2": 84.0, "b3": 64.0, "b4": 96.0}
-			for id in zs:
-				actors[id]["z"] = zs[id]
-				actors[id]["fp"] = 0.5 + 0.07 * float(String(id).right(1).to_int())
-		"mine_lift":
-			actors["cage"]["pos"] = (actors["well"]["pos"] as Vector2) + Vector2(0, 2)   # na frente da boca do poço
-			actors["cage"]["z"] = 62.0
 		# ------------------------------------------------ cume
 		"frozen_disc":
 			actors["puddle"]["alpha"] = 0.0      # só aparece se o gelo derreter
@@ -1729,30 +1791,7 @@ func _geyser_burst() -> void:
 	_dust((actors["mouth"]["pos"] as Vector2), 8)
 
 # Morcegos de cristal: o bando acorda e sai voando pra fora da cena.
-func _bats_fly() -> void:
-	var fly: Array = [_tx(ART + "morcego_voando.png"), _tx(ART + "morcego_voando_2.png")]
-	for id in ["b1", "b2", "b3", "b4"]:
-		if not actors.has(id):
-			continue
-		var a: Dictionary = actors[id]
-		a["frames"] = fly
-		a["fp"] = 0.1
-		if skip:
-			a["alpha"] = 0.0
-			continue
-		var from: Vector2 = a["pos"]
-		var to: Vector2 = from + Vector2(randf_range(-520, 520), randf_range(-420, -260))
-		var z0: float = float(a["z"])
-		var tw := create_tween()
-		tw.tween_interval(randf_range(0.0, 0.3))
-		tw.tween_method(func(k: float):
-			a["pos"] = from.lerp(to, k)
-			a["z"] = z0 + k * 160.0 + sin(k * TAU * 2.0) * 14.0
-			a["alpha"] = 1.0 - maxf(0.0, k - 0.6) / 0.4, 0.0, 1.0, 1.3)
-	sparkles((actors["b2"]["pos"] as Vector2) + Vector2(0, -150) if actors.has("b2") else Vector2.ZERO, Color(0.75, 0.62, 1.0), 26)
-	Sfx.play("item", -6.0, 1.5)
 
-# Na hora da escolha (antes do suspense).
 func _on_choice(event_id: String, choice_id: String) -> void:
 	_choice = choice_id
 	match event_id + "." + choice_id:
@@ -1777,11 +1816,6 @@ func _on_choice(event_id: String, choice_id: String) -> void:
 			if actors.has("lamp"):
 				actors["lamp"].erase("frames")   # a lâmpada para de piscar e acende de vez
 				_swap("lamp", "quadro_lampada_2")
-		"crystal_bats.light":
-			flash(Color(0.85, 0.92, 1.0), 0.3, 0.5)
-			sparkles((actors["player"]["pos"] as Vector2) + Vector2(0, -40), Color(1.0, 0.95, 0.7), 14)
-		"mine_lift.descend":
-			_swap("cage", "elevador_gaiola_2")
 		"expedition_camp.lamp":
 			_swap("lamp", "exp_lampiao_2")
 			sparkles(actors["lamp"]["pos"] as Vector2, Color(1.0, 0.85, 0.4), 14)
@@ -1843,14 +1877,6 @@ func _on_result(event_id: String, kind: String, gold_delta: int, gained: bool, a
 			elif _choice == "tear":
 				shake("wall", 10.0, 0.6)
 				_dust((actors["wall"]["pos"] as Vector2) + Vector2(0, CELL * 0.3), 20)
-		"crystal_bats":
-			if _choice == "light":
-				_bats_fly()
-		"mine_lift":
-			if kind == "bad":
-				shake("cage", 12.0, 0.6)
-			elif kind == "good":
-				sparkles(actors["cage"]["pos"] as Vector2, Color(0.75, 0.55, 1.0), 26)
 		# ------------------------------------------------ cume
 		"frozen_disc":
 			if _choice == "melt":
@@ -1888,13 +1914,6 @@ func _on_result(event_id: String, kind: String, gold_delta: int, gained: bool, a
 			if _choice == "help" and actors.has("furnace"):
 				shake("furnace", 3.0, 0.4)
 				_dust((actors["furnace"]["pos"] as Vector2) + Vector2(0, -CELL * 0.8), 10)
-		"salamander_nest":
-			if ambush or kind == "danger":
-				for id in ["sal1", "sal2", "sal3"]:
-					if actors.has(id):
-						actors[id].erase("frames")
-						_swap(id, "salamandra_acordada")
-						shake(id, 4.0, 0.4)
 		"geyser":
 			if _choice == "plug" and kind == "good" and actors.has("jet"):
 				actors["jet"]["alpha"] = 0.0

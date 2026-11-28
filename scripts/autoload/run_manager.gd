@@ -152,8 +152,8 @@ var acervo_cards: Array[String] = []
 
 # Emboscada (desfecho de um Evento "?"): o próximo duelo é uma escaramuça
 # 6x6 forçada. kind: "" = nenhuma, "ambushed" = o jogador foi pego de surpresa
-# (inimigo com 1 carta a mais), "setup" = o jogador armou a emboscada (inimigo
-# com 1 carta a menos). ambush_bonus_gold é pago na vitória (linha "SAQUE").
+# (inimigo com 1 carta a mais), "setup" = o jogador armou a emboscada (ele
+# começa jogando: a moeda de abertura cai pro lado dele). ambush_bonus_gold é pago na vitória (linha "SAQUE").
 const AMBUSH_BOARD_SIZE: Vector2i = Vector2i(6, 6)
 var ambush_kind: String = ""
 var ambush_bonus_gold: int = 0
@@ -231,7 +231,7 @@ func start_new_run():
 
 
 # DEBUG: DE TODAS AS CARTAS
-const DEBUG_ALL_CARDS: bool = true
+const DEBUG_ALL_CARDS: bool = false
 
 
 # ==========================

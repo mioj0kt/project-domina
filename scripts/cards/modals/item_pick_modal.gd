@@ -169,6 +169,7 @@ func _card_widget(card: ActionCard, accent: Color, sc: float) -> Control:
 	var w: float = ActionCardVisual.CARD_WIDTH * sc
 	var h: float = ActionCardVisual.CARD_HEIGHT * sc
 	var vis := ActionCardVisual.new(card, true, sc)
+	NewBadge.attach(vis, false, card.id)
 	return _wrap(vis, Vector2(w, h), accent,
 		func(f: Control): _card_tip.show_tooltip(card, f.global_position + Vector2(w / 2.0, 0.0)),
 		func(): _card_tip.hide_tooltip(), card)
@@ -176,6 +177,7 @@ func _card_widget(card: ActionCard, accent: Color, sc: float) -> Control:
 func _law_widget(rule: RuleCard, accent: Color) -> Control:
 	var s: float = RuleCardVisual.CARD_SIZE * LAW_SCALE
 	var vis := RuleCardVisual.new(rule, null, true, LAW_SCALE)
+	NewBadge.attach(vis, true, rule.id)
 	return _wrap(vis, Vector2(s, s), accent,
 		func(f: Control): _rule_tip.show_tooltip(rule, f.global_position + Vector2(s / 2.0, 0.0)),
 		func(): _rule_tip.hide_tooltip(), rule)

@@ -66,9 +66,14 @@ func start_match_flow() -> void:
 	# Moeda de abertura: um lado é a cor do jogador, o outro a do adversário.
 	# Quem cair, começa (na lógica, quem começa é o time Board.WHITE).
 	PieceSkin.human_team = Board.WHITE
+	# Emboscada armada pelo jogador (evento "?"): a moeda cai pro lado dele, ele começa.
+	if RunManager.ambush_kind == "setup" and not TutorialManager.is_active:
+		_host.coin_flip_view.forced_result = 1
 	_host.coin_flip_view.play_toss(coin_center, _host.cell_size)
 
 func on_coin_flip_completed(player_won_white: bool) -> void:
+	if RunManager.ambush_kind == "setup" and not TutorialManager.is_active:
+		_host.coin_flip_view.forced_result = -1   # só a moeda de abertura é garantida
 	_host.human_team = Board.WHITE if player_won_white else Board.BLACK
 	_host.ai_team = Board.BLACK if player_won_white else Board.WHITE
 	PieceSkin.human_team = _host.human_team
@@ -730,8 +735,10 @@ func _find_ai_card_target(card: ActionCard, board: Board, host: Node2D) -> Varia
 						return hp
 			return _ai_find_advanced_enemy(card, board, host)
 		"breathless":
-			@warning_ignore("incompatible_ternary")
-			return Vector2i.ZERO if CardBreathless._invaders(board, host.ai_team).size() >= 2 else null
+			# chama pela própria carta (não depende do nome global da classe)
+			if card.has_method("_invaders") and card.call("_invaders", board, host.ai_team).size() >= 2:
+				return Vector2i.ZERO
+			return null
 		"temper":
 			# Só tempera a peça mais avançada (e se ela já passou da metade).
 			var tp = _ai_find_any_own_common_piece(board, host.ai_team)

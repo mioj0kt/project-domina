@@ -114,6 +114,57 @@ static func roll_enemy(biome: String) -> void:
 			break
 	version += 1
 
+# ---------------------------------------------------------------------
+# Peça do MAPA: pode usar o rosto de um personagem do jogo (só a aparência
+# fora dos duelos; as peças do tabuleiro continuam com a cor escolhida).
+# "" = a própria peça do jogador. Ver PieceUnlocks.faces().
+# ---------------------------------------------------------------------
+static var map_face: String = ""
+static var _map_cache: Dictionary = {}
+
+static func set_map_face(id: String) -> void:
+	map_face = id
+	version += 1
+
+## Textura da peça do jogador no mapa. Sempre QUADRADA e com o disco no centro,
+## no mesmo tamanho de pixel da peça de 32 px: rostos com chapéu (mais altos)
+## ganham uma moldura maior em volta, para o chapéu não ser cortado.
+static func map_texture() -> Texture2D:
+	if map_face == "" or not PieceUnlocks.face_unlocked(map_face):
+		return player_texture(false)
+	if _map_cache.has(map_face):
+		return _map_cache[map_face]
+	var f: Dictionary = PieceUnlocks.face(map_face)
+	var src: Texture2D = load(String(f["path"]))
+	if src == null:
+		return player_texture(false)
+	var img: Image = src.get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var fw: int = int(f.get("frame", 0))
+	if fw > 0 and img.get_width() > fw:
+		img = img.get_region(Rect2i(0, 0, fw, img.get_height()))
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	# o disco fica embaixo (o que sobra em cima é chapéu/cabelo): centro do disco
+	# a meio disco da base
+	var disc: int = mini(w, 32)
+	var extra: int = maxi(0, h - disc)
+	var size: int = maxi(32, disc + extra * 2)
+	var canvas := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	@warning_ignore("integer_division")
+	var ox: int = (size - w) / 2
+	@warning_ignore("integer_division")
+	var oy: int = size / 2 + disc / 2 - h
+	canvas.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(ox, oy))
+	var tex := ImageTexture.create_from_image(canvas)
+	_map_cache[map_face] = tex
+	return tex
+
+## Escala da textura do mapa em relação à peça de 32 px (para desenhar no mesmo tamanho de pixel).
+static func map_texture_scale() -> float:
+	var t: Texture2D = map_texture()
+	return float(t.get_width()) / 32.0 if t != null else 1.0
+
 ## Cor da estrela da Dama do jogador.
 static func set_star(i: int) -> void:
 	player_star = clampi(i, 0, STARS.size() - 1)

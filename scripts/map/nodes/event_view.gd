@@ -22,14 +22,12 @@ const CHEST_WIN_GOLD: int = 28
 const CHEST_LOSS_GOLD: int = 8
 const MERCHANT_BUY_COST: int = 12
 const MERCHANT_SELL_GOLD: int = 20
-const ALTAR_PRAYER_GOLD: int = 12
-const FORGE_COST: int = 8
+const ALTAR_PRAYER_GOLD: int = 15
+const FORGE_COST: int = 6
 const FORGE_HELP_GOLD: int = 10
 # Tomo: carta épica / perde ouro / o resto é EMBOSCADA (guardiões).
-const TOME_CHANCE: float = 0.35
-const TOME_LOSS_CHANCE: float = 0.35
+const TOME_CHANCE: float = 0.6
 const TOME_AMBUSH_BONUS: int = 17
-const TOME_LOSS_GOLD: int = 10
 const TRAVELER_HELP_COST: int = 5
 # Viajante: roubo certo / perde ouro / o resto é EMBOSCADA (era isca).
 const TRAVELER_ROB_CHANCE: float = 0.45
@@ -39,22 +37,19 @@ const TRAVELER_AMBUSH_BONUS: int = 14
 const CAMP_SEARCH_CHANCE: float = 0.6
 const CAMP_SEARCH_AMBUSH_BONUS: int = 11
 const CAMP_SETUP_BONUS: int = 20
-const TRAVELER_ROB_GOLD: int = 21
+const TRAVELER_ROB_GOLD: int = 30
 const TRAVELER_ROB_LOSS: int = 10
 const MIN_DECK_FOR_SACRIFICE: int = 3
 # Fonte Encantada
 const FOUNTAIN_DRINK_CARD_CHANCE: float = 0.45
-const FOUNTAIN_THIRST_LOSS: int = 6
+const FOUNTAIN_THIRST_LOSS: int = 10
 const FOUNTAIN_WISH_COST: int = 5
 const FOUNTAIN_WISH_CHANCE: float = 0.5
-const FOUNTAIN_WISH_GOLD: int = 22
+const FOUNTAIN_WISH_GOLD: int = 20
 # Círculo de Cogumelos
-const MUSHROOM_PICK_GOLD: int = 14
-const MUSHROOM_WIN_CHANCE: float = 0.45
-const MUSHROOM_LOSS_CHANCE: float = 0.30
-const MUSHROOM_WIN_GOLD: int = 20
-const MUSHROOM_LOSS_GOLD: int = 8
-const MUSHROOM_AMBUSH_BONUS: int = 14
+const MUSHROOM_WIN_CHANCE: float = 0.55
+const MUSHROOM_WIN_GOLD: int = 25
+const MUSHROOM_LOSS_GOLD: int = 15
 # Caçador Solitário
 const HUNTER_SWAP_COST: int = 0
 const HUNTER_DUEL_BONUS: int = 20
@@ -65,20 +60,19 @@ const WITCH_GOLD: int = 20
 const WITCH_HERBS_COST: int = 10
 # Monge Ermitão
 const MONK_SWAP_COST: int = 0
-const MONK_ALMS_GOLD: int = 10
+const MONK_ALMS_GOLD: int = 15
 
 # ---- Deserto das Torres ----
 const MIRAGE_OASIS_CHANCE: float = 0.35
 const MIRAGE_THIRST_CHANCE: float = 0.40
-const MIRAGE_THIRST_LOSS: int = 8
-const MIRAGE_RUIN_GOLD: int = 17
+const MIRAGE_THIRST_LOSS: int = 10
+const MIRAGE_RUIN_GOLD: int = 20
 const MIRAGE_DIG_GOLD: int = 10
 
 const SARC_CARD_CHANCE: float = 0.40
 const SARC_CURSE_CHANCE: float = 0.25
-const SARC_CURSE_GOLD: int = 10
+const SARC_CURSE_GOLD: int = 15
 const SARC_AMBUSH_BONUS: int = 20
-const SARC_LOOT_GOLD: int = 16
 
 const CARAVAN_BREAD_COST: int = 6
 const CARAVAN_RARE_COST: int = 16
@@ -94,7 +88,7 @@ const STORM_LOSS_CHANCE: float = 0.30
 const STORM_WIN_GOLD: int = 25
 const STORM_LOSS_GOLD: int = 10
 const STORM_AMBUSH_BONUS: int = 14
-const STORM_SHELTER_GOLD: int = 6
+const STORM_SHELTER_GOLD: int = 10
 
 const NOMAD_SWAP_COST: int = 0
 const NOMAD_DUEL_BONUS: int = 20
@@ -103,12 +97,12 @@ const NOMAD_DUEL_BONUS: int = 20
 const RELIC_BUY_COST: int = 12
 const RELIC_SELL_GOLD: int = 20
 const OBELISK_PRAYER_GOLD: int = 12
-const SCRIBE_ALMS_GOLD: int = 10
+const SCRIBE_ALMS_GOLD: int = 15
 const OASIS_DRINK_CARD_CHANCE: float = 0.45
-const OASIS_FEVER_LOSS: int = 6
+const OASIS_FEVER_LOSS: int = 10
 const OASIS_WISH_COST: int = 5
 const OASIS_WISH_CHANCE: float = 0.5
-const OASIS_WISH_GOLD: int = 22
+const OASIS_WISH_GOLD: int = 20
 const BANDITS_SEARCH_CHANCE: float = 0.6
 const BANDITS_SEARCH_AMBUSH_BONUS: int = 11
 const BANDITS_SETUP_BONUS: int = 20
@@ -116,45 +110,44 @@ const BANDITS_SETUP_BONUS: int = 20
 # ---- Mina dos Cristais ----
 const VEIN_WIN_CHANCE: float = 0.45
 const VEIN_LOSS_CHANCE: float = 0.30
-const VEIN_WIN_GOLD: int = 25
-const VEIN_LOSS_GOLD: int = 10
+const VEIN_WIN_GOLD: int = 40
+const VEIN_LOSS_GOLD: int = 20
 const VEIN_AMBUSH_BONUS: int = 14
-const VEIN_CHIP_GOLD: int = 12
+const VEIN_CHIP_GOLD: int = 10
 
-const SHARD_CARD_CHANCE: float = 0.40
-const SHARD_LOSS_CHANCE: float = 0.25
-const SHARD_LOSS_GOLD: int = 8
+const SHARD_CARD_CHANCE: float = 0.60
 const SHARD_AMBUSH_BONUS: int = 17
-const SHARD_COVER_GOLD: int = 6
+const SHARD_COVER_GOLD: int = 15
 
 const MINER_SWAP_COST: int = 0
-const MINER_LISTEN_GOLD: int = 10
+const MINER_LISTEN_GOLD: int = 15
 
 const CART_WIN_CHANCE: float = 0.45
 const CART_LOSS_CHANCE: float = 0.30
-const CART_WIN_GOLD: int = 22
-const CART_LOSS_GOLD: int = 8
+const CART_WIN_GOLD: int = 50
+const CART_LOSS_GOLD: int = 20
 const CART_AMBUSH_BONUS: int = 14
 const CART_SIFT_GOLD: int = 14
 
 const ECHO_LAW_CHANCE: float = 0.30
-const ECHO_WRONG_LOSS: int = 6
+const ECHO_WRONG_LOSS: int = 15
 const ECHO_WHISPER_CARD_CHANCE: float = 0.50
 const ECHO_AMBUSH_BONUS: int = 17
 const ECHO_SILENCE_GOLD: int = 8
 
 const PROSPECT_SEARCH_CHANCE: float = 0.6
-const PROSPECT_SEARCH_AMBUSH_BONUS: int = 11
+const PROSPECT_SEARCH_AMBUSH_BONUS: int = 20
 const PROSPECT_SETUP_BONUS: int = 20
 
-const MIRROR_ALTAR_GOLD: int = 12
+const MIRROR_ALTAR_GOLD: int = 20
 # --- Mina (eventos novos) ---
-const MAPWALL_PAINT_COST: int = 8
+const MAPWALL_PAINT_COST: int = 10
 const CANTEEN_SOUP_GOLD: int = 10
 const NOTICE_OBEY_GOLD: int = 10
 const NOTICE_MIX_CARD_CHANCE: float = 0.5
 const NOTICE_MIX_AMBUSH_BONUS: int = 14
-const NOTICE_TEAR_GOLD: int = 16
+const NOTICE_TEAR_GOLD: int = 20
+const MAPWALL_TEAR_GOLD: int = 40
 const NOTICE_TEAR_AMBUSH_BONUS: int = 8
 const BATS_CHIP_GOLD: int = 12
 const BATS_LIGHT_CARD_CHANCE: float = 0.5
@@ -165,62 +158,61 @@ const LIFT_LOSS_GOLD: int = 10
 const LIFT_AMBUSH_BONUS: int = 20
 const LIFT_BELL_GOLD: int = 12
 # --- Cume Congelado ---
-const EXPED_LAMP_GOLD: int = 12
+const EXPED_LAMP_GOLD: int = 20
 const EXPED_PACK_CHANCE: float = 0.55
-const EXPED_PACK_GOLD: int = 16
+const EXPED_PACK_GOLD: int = 15
 const EXPED_AMBUSH_BONUS: int = 14
-const FROZEN_TOUCH_GOLD: int = 12
-const FROZEN_AMBUSH_BONUS: int = 17
-const ROPE_AMBUSH_BONUS: int = 17
+const FROZEN_TOUCH_GOLD: int = 20
+const FROZEN_AMBUSH_BONUS: int = 30
+const ROPE_AMBUSH_BONUS: int = 30
 const SPRING_SOAK_CHANCE: float = 0.55
-const SPRING_SOAK_LOSS: int = 6
+const SPRING_SOAK_LOSS: int = 15
 const SPRING_WISH_COST: int = 5
 const SPRING_WISH_CHANCE: float = 0.5
-const SPRING_WISH_GOLD: int = 22
+const SPRING_WISH_GOLD: int = 30
 const PRINTS_FOLLOW_CHANCE: float = 0.5
 const PRINTS_AMBUSH_BONUS: int = 17
 const PRINTS_MEASURE_GOLD: int = 10
-const HERMIT_HELP_GOLD: int = 10
+const HERMIT_HELP_GOLD: int = 15
 const CABLE_WIN_CHANCE: float = 0.45
 const CABLE_LOSS_CHANCE: float = 0.30
-const CABLE_WIN_GOLD: int = 25
-const CABLE_LOSS_GOLD: int = 10
+const CABLE_WIN_GOLD: int = 30
+const CABLE_LOSS_GOLD: int = 15
 const CABLE_AMBUSH_BONUS: int = 14
-const CABLE_LOOT_GOLD: int = 12
+const CABLE_LOOT_GOLD: int = 25
 const BELL_LAW_CHANCE: float = 0.4
 const BELL_AMBUSH_BONUS: int = 17
-const BELL_TAP_GOLD: int = 8
-const FISH_CARD_CHANCE: float = 0.35
-const FISH_GOLD_CHANCE: float = 0.35
-const FISH_GOLD: int = 17
+const BELL_TAP_GOLD: int = 20
+const FISH_CARD_CHANCE: float = 0.5
+const FISH_GOLD: int = 20
 const FISH_AMBUSH_BONUS: int = 14
-const FISH_BUCKET_GOLD: int = 10
+const FISH_BUCKET_GOLD: int = 15
 # --- Caldeira ---
-const FORGE2_HELP_GOLD: int = 12
+const FORGE2_HELP_GOLD: int = 25
 const APPRENTICE_BUY_COST: int = 6
-const APPRENTICE_HELP_GOLD: int = 12
-const APPRENTICE_AMBUSH_BONUS: int = 20
+const APPRENTICE_HELP_GOLD: int = 15
+const APPRENTICE_AMBUSH_BONUS: int = 30
 const STONES_WIN_CHANCE: float = 0.45
 const STONES_LOSS_CHANCE: float = 0.30
-const STONES_WIN_GOLD: int = 28
-const STONES_LOSS_GOLD: int = 10
+const STONES_WIN_GOLD: int = 50
+const STONES_LOSS_GOLD: int = 20
 const STONES_AMBUSH_BONUS: int = 14
 const STONES_AROUND_GOLD: int = 8
 const NEST_EGG_CHANCE: float = 0.5
 const NEST_AMBUSH_BONUS: int = 17
 const NEST_COAL_GOLD: int = 12
-const MOLD_FILL_COST: int = 12
+const MOLD_FILL_COST: int = 15
 const MOLD_TOUCH_COST: int = 0
 const GEYSER_GRAB_CHANCE: float = 0.55
 const GEYSER_GRAB_GOLD: int = 22
 const GEYSER_GRAB_LOSS: int = 8
 const GEYSER_PLUG_LAW_CHANCE: float = 0.4
 const GEYSER_AMBUSH_BONUS: int = 17
-const STATUE_POLISH_GOLD: int = 12
-const STATUE_AMBUSH_BONUS: int = 20
+const STATUE_POLISH_GOLD: int = 25
+const STATUE_AMBUSH_BONUS: int = 50
 const SMELT_GOLD: int = 22
 const SMELT_STIR_GOLD: int = 10
-const ASH_SWEEP_GOLD: int = 12
+const ASH_SWEEP_GOLD: int = 20
 
 var hud_bar: HUDBar
 var inventory_ui: InventoryUI
@@ -232,16 +224,17 @@ var pick_modal: ItemPickModal
 var picked_card: ActionCard = null
 var picked_law: RuleCard = null
 var _pending_pick_choice: String = ""
-var _picked_offer: bool = false   # true = picked_card veio da oferta (não está no baralho)
+var _picked_offer: bool = false
+var _beat_busy: bool = false   # tocando a narração antes da escolha de carta
+var _beat_done: bool = false   # a narração da opção já tocou (não repetir depois da escolha)   # true = picked_card veio da oferta (não está no baralho)
 
 # Falas das novas opções "achar uma carta" (escolha 1 de 3 comuns).
 const SCAVENGE_TEXT := {
-	"chest": "Em volta do cofre, a terra mexida esconde o que o dono deixou cair.",
-	"mushrooms": "Embaixo de um chapéu, sem pisar no círculo, tem uma carta seca e inteira.",
+	"chest": "",   # a narração da escolha já conta a cena
+	"mushrooms": "Embaixo de um chapéu de cogumelo, sem pisar no círculo, tem uma carta seca e inteira.",
 	"sandstorm": "Nos destroços que a tempestade espalhou, uma carta presa entre duas tábuas.",
 	"crystal_vein": "Dentro do cristal, como um inseto no âmbar, uma carta. Ela sai inteira.",
-	"cable_car": "A caixa do operador abre com um chute. Lá dentro, além do apito, uma carta.",
-	"lava_stones": "Na margem, uma carta boia num pedaço de crosta, mal tostada.",
+	"cable_car": "A caixa do operador abre facilmente. Lá dentro tem uma carta.",
 	"geyser": "Entre um jato e outro, você descola uma carta grudada na pedra quente.",
 }
 
@@ -293,6 +286,10 @@ func _pct(x: float) -> int:
 func _ready() -> void:
 	_setup_ui()
 	event = _pick_event()
+	# Altar de Espelho: a primeira aparição do chefe final tem trilha própria
+	# (o mapa volta com a música do bioma ao sair)
+	if String(event.get("id", "")) == "mirror_altar":
+		Music.play("espelho", 2.5)
 	if not legacy_view and EventStage.supports(event):
 		_enter_stage()
 		return
@@ -322,9 +319,11 @@ func _enter_stage() -> void:
 	stage.footer.add_child(leave_btn)
 	stage.choice_made.connect(_on_choice_pressed)
 	_refresh_gold_label()
+	stage.can_skip_intro = MetaProgress.has_seen_event(String(event["id"])) and not TutorialManager.is_active
 	await stage.play_intro(event)
 	if not is_inside_tree():
 		return
+	MetaProgress.mark_event_seen(String(event["id"]))
 	_show_stage_choices()
 
 func _show_stage_choices() -> void:
@@ -377,7 +376,9 @@ func _stage_choice(choice_id: String) -> void:
 		for s in segments:
 			if s["key"] == outcome:
 				kind = s.get("kind", "neutral")
-	await stage.play_choice(event["id"], choice_id, not segments.is_empty())
+	if not _beat_done:
+		await stage.play_choice(event["id"], choice_id, not segments.is_empty())
+	_beat_done = false
 	if not is_inside_tree():
 		return
 	# Escolha de sorte: a MESMA roleta de antes decide, por cima da cena.
@@ -448,7 +449,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "altar", "title": "ALTAR DAS LEIS",
 			"text": "Um altar de pedra coberto de musgo, com uma runa que pulsa fraca. Antes da Rachadura, cada lugar guardava as suas Leis em altares assim, e este ainda tem um pedaço de uma.",
 			"choices": [
-				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Você escolhe a carta que vai; ganha 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Escolha uma carta em troca de 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
 				{"id": "pray", "label": "DESCANSAR AO PÉ DO ALTAR", "hint": "+%d ouro" % ALTAR_PRAYER_GOLD},
 			]
 		},
@@ -457,15 +458,15 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um ferreiro andarilho bate brasa numa bigorna no meio da mata. Por umas moedas, ele martela uma carta sua até ela virar coisa melhor.",
 			"choices": [
 				{"id": "forge", "label": "FORJAR (%d ouro)" % FORGE_COST, "hint": "Você escolhe a carta; ela sobe de raridade", "requires": "upgradable_%d" % FORGE_COST, "pick": "upgradable"},
-				{"id": "help", "label": "PISAR NO FOLE", "hint": "+%d ouro pelo trabalho" % FORGE_HELP_GOLD},
+				{"id": "help", "label": "AJUDAR NO TRABALHO", "hint": "+%d ouro pelo trabalho" % FORGE_HELP_GOLD},
 			]
 		},
 		{
 			"id": "library", "title": "BIBLIOTECA ESQUECIDA",
 			"text": "Uma biblioteca de pedra engolida pelo mato. Lá dentro, no meio do salão, um tomo preso por correntes treme sozinho.",
 			"choices": [
-				{"id": "read", "label": "LER COM CALMA", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
-				{"id": "tome", "label": "SOLTAR O TOMO ACORRENTADO", "hint": "%d%%: carta épica  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(TOME_CHANCE), _pct(TOME_LOSS_CHANCE), TOME_LOSS_GOLD, _pct(1.0 - TOME_CHANCE - TOME_LOSS_CHANCE)]},
+				{"id": "read", "label": "FOLHEAR AS PÁGINAS", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
+				{"id": "tome", "label": "SOLTAR O TOMO ACORRENTADO", "hint": "%d%%: carta épica  /  %d%%: EMBOSCADA" % [_pct(TOME_CHANCE), _pct(1.0 - TOME_CHANCE)]},
 			]
 		},
 		{
@@ -473,7 +474,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um viajante caído na beira da trilha, com a borda rachada e a bolsa aberta. Ele pede ajuda com a voz fraca.",
 			"choices": [
 				{"id": "help", "label": "PAGAR O CURATIVO (%d ouro)" % TRAVELER_HELP_COST, "hint": "Escolha 1 entre 3 cartas raras ou melhores", "requires": "gold_%d" % TRAVELER_HELP_COST, "pick": "offer:1:3"},
-				{"id": "rob", "label": "REVISTAR A BOLSA", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(TRAVELER_ROB_CHANCE), TRAVELER_ROB_GOLD, _pct(TRAVELER_ROB_LOSS_CHANCE), TRAVELER_ROB_LOSS, _pct(1.0 - TRAVELER_ROB_CHANCE - TRAVELER_ROB_LOSS_CHANCE)]},
+				{"id": "rob", "label": "ROUBAR A BOLSA", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(TRAVELER_ROB_CHANCE), TRAVELER_ROB_GOLD, _pct(TRAVELER_ROB_LOSS_CHANCE), TRAVELER_ROB_LOSS, _pct(1.0 - TRAVELER_ROB_CHANCE - TRAVELER_ROB_LOSS_CHANCE)]},
 				{"id": "skip", "label": "IGNORAR", "hint": "Segue viagem"},
 			]
 		},
@@ -482,7 +483,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um acampamento largado às pressas: fogueira ainda morna, mochilas jogadas, ninguém por perto. Fácil demais.",
 			"choices": [
 				{"id": "search", "label": "VASCULHAR AS MOCHILAS", "hint": "%d%%: 1 carta (comum ou rara)  /  %d%%: EMBOSCADA (+%d ouro se vencer)" % [_pct(CAMP_SEARCH_CHANCE), _pct(1.0 - CAMP_SEARCH_CHANCE), CAMP_SEARCH_AMBUSH_BONUS]},
-				{"id": "setup", "label": "ARMAR UMA EMBOSCADA", "hint": "Duelo garantido, com o inimigo desprevenido (1 carta a menos). Vitória: +%d ouro" % CAMP_SETUP_BONUS},
+				{"id": "setup", "label": "ARMAR UMA EMBOSCADA", "hint": "Duelo garantido, com o inimigo desprevenido (você começa jogando). Vitória: +%d ouro" % CAMP_SETUP_BONUS},
 				{"id": "skip", "label": "CONTORNAR", "hint": "Segue viagem"},
 			]
 		},
@@ -499,16 +500,15 @@ func _build_events() -> Array[Dictionary]:
 			"id": "mushrooms", "title": "CÍRCULO DE COGUMELOS",
 			"text": "Um círculo perfeito de cogumelos vermelhos. Lá de dentro vêm umas risadinhas. Dizem que quem pisa no meio dança até o sol nascer.",
 			"choices": [
-				{"id": "pick", "label": "COLHER PARA VENDER", "hint": "+%d ouro" % MUSHROOM_PICK_GOLD},
-				{"id": "eat", "label": "PISAR NO CÍRCULO", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(MUSHROOM_WIN_CHANCE), MUSHROOM_WIN_GOLD, _pct(MUSHROOM_LOSS_CHANCE), MUSHROOM_LOSS_GOLD, _pct(1.0 - MUSHROOM_WIN_CHANCE - MUSHROOM_LOSS_CHANCE)]},
-				{"id": "scavenge", "label": "OLHAR EMBAIXO DOS CHAPÉUS", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
+				{"id": "eat", "label": "PISAR NO CÍRCULO", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro" % [_pct(MUSHROOM_WIN_CHANCE), MUSHROOM_WIN_GOLD, _pct(1.0 - MUSHROOM_WIN_CHANCE), MUSHROOM_LOSS_GOLD]},
+				{"id": "scavenge", "label": "INSPECIONAR OS COGUMELOS", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
 			]
 		},
 		{
 			"id": "hunter", "title": "CAÇADOR SOLITÁRIO",
 			"text": "Um caçador de capuz verde, com arco nas costas, te mede de cima a baixo. Tem um negócio pra propor. Ou uma briga, tanto faz.",
 			"choices": [
-				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Você escolhe a carta; ela vira outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
+				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Escolha uma carta sua para trocar por outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
 				{"id": "challenge", "label": "DESAFIAR PARA UM DUELO", "hint": "Duelo garantido. Vitória: +%d ouro" % HUNTER_DUEL_BONUS},
 				{"id": "skip", "label": "RECUSAR", "hint": "Segue viagem"},
 			]
@@ -526,7 +526,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "monk", "title": "MONGE ERMITÃO",
 			"text": "Um monge de olhos fechados medita embaixo de uma árvore velha, cercado de pergaminhos. Diz que as suas Leis podiam ser melhores.",
 			"choices": [
-				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Você escolhe a Lei; ela vira outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
+				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "alms", "label": "AJUDAR NO JARDIM", "hint": "Ele paga o serviço: +%d ouro" % MONK_ALMS_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -543,10 +543,9 @@ func _build_events() -> Array[Dictionary]:
 		},
 		{
 			"id": "sarcophagus", "biome": "deserto", "title": "SARCÓFAGO ENTREABERTO",
-			"text": "Um sarcófago de pedra meio enterrado, com a tampa torta. Sai um friozinho da fresta, e as oferendas ainda estão nos vasos em volta.",
+			"text": "Um sarcófago de pedra meio enterrado, com a tampa torta. Sai um friozinho da fresta, e tem ouro brilhando lá dentro.",
 			"choices": [
 				{"id": "open", "label": "EMPURRAR A TAMPA", "hint": "%d%%: carta rara ou melhor  /  %d%%: -%d ouro (maldição)  /  %d%%: EMBOSCADA" % [_pct(SARC_CARD_CHANCE), _pct(SARC_CURSE_CHANCE), SARC_CURSE_GOLD, _pct(1.0 - SARC_CARD_CHANCE - SARC_CURSE_CHANCE)]},
-				{"id": "loot", "label": "PEGAR SÓ AS OFERENDAS", "hint": "+%d ouro, sem tocar na tampa" % SARC_LOOT_GOLD},
 				{"id": "skip", "label": "RESPEITAR OS MORTOS", "hint": "Segue viagem"},
 			]
 		},
@@ -581,7 +580,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "nomad", "biome": "deserto", "title": "NÔMADE DAS DUNAS",
 			"text": "Um nômade de turbante azul gira uma moeda nos dedos ao lado de um tapete com um tabuleiro desenhado. Troca cartas, e respeita quem joga bem.",
 			"choices": [
-				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Você escolhe a carta; ela vira outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
+				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Escolha uma carta sua para trocar por outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
 				{"id": "challenge", "label": "DESAFIAR PARA UM DUELO", "hint": "Duelo garantido. Vitória: +%d ouro" % NOMAD_DUEL_BONUS},
 				{"id": "skip", "label": "RECUSAR", "hint": "Segue viagem"},
 			]
@@ -607,7 +606,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "scribe", "biome": "deserto", "title": "ESCRIBA DE PAPIRO",
 			"text": "Um escriba sentado sobre uma pilha de papiros. Diz que as suas Leis foram escritas com pressa, e que reescreve uma por um preço justo.",
 			"choices": [
-				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Você escolhe a Lei; ela vira outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
+				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "alms", "label": "ORGANIZAR OS PAPIROS", "hint": "Ele paga o serviço: +%d ouro" % SCRIBE_ALMS_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -626,7 +625,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Uma tenda de salteadores rasgada, fogueira apagada, um camelo amarrado. Os donos saíram agorinha e deixaram os sacos abertos.",
 			"choices": [
 				{"id": "search", "label": "VASCULHAR OS SACOS", "hint": "%d%%: 1 carta (comum ou rara)  /  %d%%: EMBOSCADA (+%d ouro se vencer)" % [_pct(BANDITS_SEARCH_CHANCE), _pct(1.0 - BANDITS_SEARCH_CHANCE), BANDITS_SEARCH_AMBUSH_BONUS]},
-				{"id": "setup", "label": "ESPERAR ATRÁS DA DUNA", "hint": "Duelo garantido, com o inimigo desprevenido (1 carta a menos). Vitória: +%d ouro" % BANDITS_SETUP_BONUS},
+				{"id": "setup", "label": "ESPERAR ATRÁS DA DUNA", "hint": "Duelo garantido, com o inimigo desprevenido (você começa jogando). Vitória: +%d ouro" % BANDITS_SETUP_BONUS},
 				{"id": "skip", "label": "CONTORNAR", "hint": "Segue viagem"},
 			]
 		},
@@ -644,7 +643,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "mirror_shard", "biome": "mina", "title": "ESPELHO RACHADO",
 			"text": "Um espelho de cristal rachado de ponta a ponta. O seu reflexo se mexe um instante depois de você.",
 			"choices": [
-				{"id": "gaze", "label": "ENCARAR O REFLEXO", "hint": "%d%%: carta rara ou melhor  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA (o reflexo ataca)" % [_pct(SHARD_CARD_CHANCE), _pct(SHARD_LOSS_CHANCE), SHARD_LOSS_GOLD, _pct(1.0 - SHARD_CARD_CHANCE - SHARD_LOSS_CHANCE)]},
+				{"id": "gaze", "label": "ENCARAR O REFLEXO", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA (o reflexo ataca)" % [_pct(SHARD_CARD_CHANCE), _pct(1.0 - SHARD_CARD_CHANCE)]},
 				{"id": "cover", "label": "COBRIR O ESPELHO", "hint": "+%d ouro dos cacos de baixo" % SHARD_COVER_GOLD},
 				{"id": "skip", "label": "DESVIAR O OLHAR", "hint": "Segue viagem"},
 			]
@@ -653,7 +652,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "echo_miner", "biome": "mina", "title": "MINEIRO DO ECO",
 			"text": "Um mineiro de olhos leitosos escuta a parede com a picareta encostada. Diz que viu você chegando, duas vezes. Tem cartas viradas num pano.",
 			"choices": [
-				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Você escolhe a carta; ela vira outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
+				{"id": "swap", "label": "TROCAR UMA CARTA", "hint": "Escolha uma carta sua para trocar por outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
 				{"id": "listen", "label": "ESCUTAR A PAREDE COM ELE", "hint": "+%d ouro: ele divide o que o eco achar" % MINER_LISTEN_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -663,7 +662,6 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um carrinho de minério cheio de ouro desce o trilho sozinho. Ao lado, uma alavanca de freio. Nenhum mineiro por perto.",
 			"choices": [
 				{"id": "brake", "label": "PULAR NA ALAVANCA", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(CART_WIN_CHANCE), CART_WIN_GOLD, _pct(CART_LOSS_CHANCE), CART_LOSS_GOLD, _pct(1.0 - CART_WIN_CHANCE - CART_LOSS_CHANCE)]},
-				{"id": "sift", "label": "PULAR NA CARGA", "hint": "+%d ouro" % CART_SIFT_GOLD},
 				{"id": "skip", "label": "SAIR DA FRENTE", "hint": "Segue viagem"},
 			]
 		},
@@ -673,7 +671,7 @@ func _build_events() -> Array[Dictionary]:
 			"choices": [
 				{"id": "shout", "label": "BATER NA PEDRA", "hint": "%d%%: 1 Lei nova  /  %d%%: -%d ouro" % [_pct(ECHO_LAW_CHANCE), _pct(1.0 - ECHO_LAW_CHANCE), ECHO_WRONG_LOSS]},
 				{"id": "whisper", "label": "EMPURRAR UMA PEDRINHA NA FENDA", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA (alguém escuta)" % [_pct(ECHO_WHISPER_CARD_CHANCE), _pct(1.0 - ECHO_WHISPER_CARD_CHANCE)]},
-				{"id": "silence", "label": "FICAR PARADO", "hint": "+%d ouro: o eco devolve só uma moeda" % ECHO_SILENCE_GOLD},
+				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
 		{
@@ -681,7 +679,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um acampamento de garimpeiros com lanterna acesa e sopa quente, mas ninguém por perto. Só umas sombras paradas no fundo da galeria.",
 			"choices": [
 				{"id": "search", "label": "VASCULHAR OS SACOS", "hint": "%d%%: 1 carta (comum ou rara)  /  %d%%: EMBOSCADA (+%d ouro se vencer)" % [_pct(PROSPECT_SEARCH_CHANCE), _pct(1.0 - PROSPECT_SEARCH_CHANCE), PROSPECT_SEARCH_AMBUSH_BONUS]},
-				{"id": "setup", "label": "APAGAR A LANTERNA E ESPERAR", "hint": "Duelo garantido, com o inimigo desprevenido (1 carta a menos). Vitória: +%d ouro" % PROSPECT_SETUP_BONUS},
+				{"id": "setup", "label": "APAGAR A LANTERNA E ESPERAR", "hint": "Duelo garantido, com o inimigo desprevenido (você começa jogando). Vitória: +%d ouro" % PROSPECT_SETUP_BONUS},
 				{"id": "skip", "label": "CONTORNAR", "hint": "Segue viagem"},
 			]
 		},
@@ -689,19 +687,19 @@ func _build_events() -> Array[Dictionary]:
 			"id": "mirror_altar", "biome": "mina", "title": "ALTAR DE ESPELHO",
 			"text": "Um altar de cristal com uma face espelhada. Nela, uma versão sua mais velha e gasta. Uma mão de cristal sai do espelho pedindo uma carta.",
 			"choices": [
-				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Você escolhe a carta que vai; ganha 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Você escolhe uma carta para entregar e ganha 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
 				{"id": "gaze", "label": "SÓ OLHAR", "hint": "+%d ouro" % MIRROR_ALTAR_GOLD},
 				{"id": "skip", "label": "VIRAR AS COSTAS", "hint": "Segue viagem"},
 			]
 		},
 		# ---------------- Mina dos Cristais (eventos novos) ----------------
 		{
-			"id": "map_wall", "biome": "mina", "title": "A PAREDE DO MAPA INTEIRO",
+			"id": "map_wall", "biome": "mina", "title": "O MAPA DAS MINAS",
 			"text": "Uma parede lisa com o mundo pintado em tinta de cristal, os lugares colados uns nos outros. No meio, alguém passou a mão e borrou tudo.",
 			"choices": [
 				{"id": "paint", "label": "COMPLETAR O MAPA (%d ouro)" % MAPWALL_PAINT_COST, "hint": "Ganha 1 Lei nova", "requires": "gold_%d" % MAPWALL_PAINT_COST},
 				{"id": "copy", "label": "COPIAR O MAPA", "hint": "As grutas do mapa param de esconder os nodos + 1 carta comum"},
-				{"id": "tear", "label": "ARRANCAR O PEDAÇO BORRADO", "hint": "+%d ouro, mas a parede desaba: EMBOSCADA" % NOTICE_TEAR_GOLD},
+				{"id": "tear", "label": "ARRANCAR O PEDAÇO BORRADO", "hint": "+%d ouro, mas a parede desaba: EMBOSCADA" % MAPWALL_TEAR_GOLD},
 			]
 		},
 		{
@@ -717,27 +715,9 @@ func _build_events() -> Array[Dictionary]:
 			"id": "notice_board", "biome": "mina", "title": "O QUADRO DE AVISOS",
 			"text": "Um quadro de cortiça com avisos de segurança. Metade riscada. A lâmpada do lado pisca sozinha.",
 			"choices": [
-				{"id": "obey", "label": "OBEDECER AOS AVISOS", "hint": "+%d ouro" % NOTICE_OBEY_GOLD},
-				{"id": "mix", "label": "JUNTAR MINÉRIOS DE VEIOS DIFERENTES", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(NOTICE_MIX_CARD_CHANCE), _pct(1.0 - NOTICE_MIX_CARD_CHANCE)]},
-				{"id": "tear", "label": "RASGAR OS AVISOS", "hint": "+%d ouro, mas a mina lembra de quem rasga: EMBOSCADA" % NOTICE_TEAR_GOLD},
-			]
-		},
-		{
-			"id": "crystal_bats", "biome": "mina", "title": "MORCEGOS DE CRISTAL",
-			"text": "Um bando de morcegos pendurado no teto, com asas de cristal que tilintam quando eles respiram. Embaixo, o chão é só lasca.",
-			"choices": [
-				{"id": "chip", "label": "JUNTAR LASCAS NA PONTA DOS PÉS", "hint": "+%d ouro" % BATS_CHIP_GOLD},
-				{"id": "light", "label": "ACENDER A LANTERNA", "hint": "%d%%: carta rara ou melhor (eles derrubam um cristal)  /  %d%%: EMBOSCADA" % [_pct(BATS_LIGHT_CARD_CHANCE), _pct(1.0 - BATS_LIGHT_CARD_CHANCE)]},
-				{"id": "skip", "label": "SAIR DE FININHO", "hint": "Segue viagem"},
-			]
-		},
-		{
-			"id": "mine_lift", "biome": "mina", "title": "O ELEVADOR DO POÇO",
-			"text": "Uma gaiola de madeira pendurada num poço sem fundo, com um sino do lado. Lá de baixo, alguém pergunta quem está subindo.",
-			"choices": [
-				{"id": "descend", "label": "DESCER NA GAIOLA", "hint": "%d%%: carta épica  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(LIFT_EPIC_CHANCE), _pct(LIFT_LOSS_CHANCE), LIFT_LOSS_GOLD, _pct(1.0 - LIFT_EPIC_CHANCE - LIFT_LOSS_CHANCE)]},
-				{"id": "bell", "label": "TOCAR O SINO", "hint": "+%d ouro: alguém lá embaixo manda moedas pra cima" % LIFT_BELL_GOLD},
 				{"id": "skip", "label": "IR EMBORA", "hint": "Segue viagem"},
+				{"id": "mix", "label": "JUNTAR MINÉRIOS DE VEIOS DIFERENTES", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(NOTICE_MIX_CARD_CHANCE), _pct(1.0 - NOTICE_MIX_CARD_CHANCE)]},
+				{"id": "tear", "label": "RASGAR OS AVISOS", "hint": "+%d ouro, EMBOSCADA" % NOTICE_TEAR_GOLD},
 			]
 		},
 		# ---------------- Cume Congelado ----------------
@@ -763,8 +743,8 @@ func _build_events() -> Array[Dictionary]:
 			"id": "safety_rope", "biome": "cume", "title": "A CORDA DE SEGURANÇA",
 			"text": "Uma corda congelada sobe e some na neve. Lá de cima, bem longe, uma voz pergunta quem está puxando.",
 			"choices": [
-				{"id": "promise", "label": "RESPONDER \"EU AVISO\"", "hint": "Escolha 1 entre 3 cartas raras ou melhores", "pick": "offer:1:3"},
-				{"id": "deny", "label": "RESPONDER \"NINGUÉM SOBE MAIS\"", "hint": "A neve desaba: EMBOSCADA (+%d ouro se vencer)" % ROPE_AMBUSH_BONUS},
+				{"id": "promise", "label": "RESPONDER \"VOU SUBIR\"", "hint": "Escolha 1 entre 3 cartas raras ou melhores", "pick": "offer:1:3"},
+				{"id": "deny", "label": "RESPONDER \"NINGUÉM VAI SUBIR MAIS\"", "hint": "A neve desaba: EMBOSCADA (+%d ouro se vencer)" % ROPE_AMBUSH_BONUS},
 				{"id": "pull", "label": "PUXAR A CORDA", "hint": "Ganha 1 Lei nova"},
 			]
 		},
@@ -778,19 +758,10 @@ func _build_events() -> Array[Dictionary]:
 			]
 		},
 		{
-			"id": "big_footprints", "biome": "cume", "title": "PEGADAS ENORMES",
-			"text": "Pegadas do tamanho de uma casa do tabuleiro, levando até uma gruta de gelo. Ninguém sabe de quê.",
-			"choices": [
-				{"id": "follow", "label": "SEGUIR AS PEGADAS", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(PRINTS_FOLLOW_CHANCE), _pct(1.0 - PRINTS_FOLLOW_CHANCE)]},
-				{"id": "measure", "label": "MEDIR UMA PEGADA", "hint": "+%d ouro achado no fundo dela" % PRINTS_MEASURE_GOLD},
-				{"id": "skip", "label": "APAGAR AS PEGADAS E SAIR", "hint": "Segue viagem"},
-			]
-		},
-		{
 			"id": "ice_hermit", "biome": "cume", "title": "O EREMITA DO IGLU",
 			"text": "Uma peça de gorro de pele tomando chá na porta de um iglu. Diz que reescreve Leis com a caligrafia do frio.",
 			"choices": [
-				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Você escolhe a Lei; ela vira outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
+				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "help", "label": "AJUDAR A CORTAR GELO", "hint": "Ele paga o serviço: +%d ouro" % HERMIT_HELP_GOLD},
 				{"id": "skip", "label": "RECUSAR", "hint": "Segue viagem"},
 			]
@@ -826,7 +797,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "ice_fishing", "biome": "cume", "title": "PESCA NO GELO",
 			"text": "Um buraco no lago congelado, com uma vara fincada e um balde deixados para trás. A linha está esticada.",
 			"choices": [
-				{"id": "fish", "label": "PUXAR A LINHA", "hint": "%d%%: 1 carta  /  %d%%: +%d ouro  /  %d%%: EMBOSCADA" % [_pct(FISH_CARD_CHANCE), _pct(FISH_GOLD_CHANCE), FISH_GOLD, _pct(1.0 - FISH_CARD_CHANCE - FISH_GOLD_CHANCE)]},
+				{"id": "fish", "label": "PUXAR A LINHA", "hint": "%d%%: 1 carta  /  %d%%: +%d ouro" % [_pct(FISH_CARD_CHANCE), _pct(1.0 - FISH_CARD_CHANCE), FISH_GOLD]},
 				{"id": "bucket", "label": "ESVAZIAR O BALDE", "hint": "+%d ouro" % FISH_BUCKET_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -836,7 +807,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "lost_forge", "biome": "caldeira", "title": "A FORJA ESQUECIDA",
 			"text": "Uma bigorna com uma coroa pela metade em cima, e a fornalha ainda acesa. Quem estava trabalhando saiu correndo.",
 			"choices": [
-				{"id": "forge", "label": "TERMINAR O SERVIÇO", "hint": "Grátis: você escolhe a carta; ela sobe de raridade", "requires": "upgradable_0", "pick": "upgradable", "free": true},
+				{"id": "forge", "label": "TERMINAR O SERVIÇO", "hint": "Você escolhe uma carta e ela sobe de raridade", "requires": "upgradable_0", "pick": "upgradable", "free": true},
 				{"id": "help", "label": "PISAR NO FOLE", "hint": "+%d ouro achado nas cinzas" % FORGE2_HELP_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -855,17 +826,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Pedras chatas boiando num rio de lava. Do outro lado, um baú de obsidiana com a tampa entreaberta.",
 			"choices": [
 				{"id": "jump", "label": "PULAR PELAS PEDRAS", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(STONES_WIN_CHANCE), STONES_WIN_GOLD, _pct(STONES_LOSS_CHANCE), STONES_LOSS_GOLD, _pct(1.0 - STONES_WIN_CHANCE - STONES_LOSS_CHANCE)]},
-				{"id": "around", "label": "DAR A VOLTA", "hint": "+%d ouro achado na margem" % STONES_AROUND_GOLD},
-				{"id": "scavenge", "label": "PESCAR O QUE BOIA NA MARGEM", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
-			]
-		},
-		{
-			"id": "salamander_nest", "biome": "caldeira", "title": "O NINHO DE SALAMANDRAS",
-			"text": "Salamandras de fogo dormindo enroladas em volta de um ninho de ovos que brilham por dentro.",
-			"choices": [
-				{"id": "egg", "label": "PEGAR UM OVO", "hint": "%d%%: carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(NEST_EGG_CHANCE), _pct(1.0 - NEST_EGG_CHANCE)]},
-				{"id": "coal", "label": "DAR CARVÃO PRA ELAS", "hint": "+%d ouro: elas cospem pepitas" % NEST_COAL_GOLD},
-				{"id": "skip", "label": "SAIR NA PONTA DOS PÉS", "hint": "Segue viagem"},
+				{"id": "skip", "label": "IR EMBORA", "hint": "Segue viagem"},
 			]
 		},
 		{
@@ -873,7 +834,7 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um bloco de pedra cavado em forma de coroa. Uma calha despeja ouro derretido do lado, sem parar.",
 			"choices": [
 				{"id": "fill", "label": "ENCHER O MOLDE (%d ouro)" % MOLD_FILL_COST, "hint": "Ganha 1 Lei nova", "requires": "gold_%d" % MOLD_FILL_COST},
-				{"id": "swap", "label": "MERGULHAR UMA CARTA NO OURO", "hint": "Você escolhe a carta; ela vira outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
+				{"id": "swap", "label": "MERGULHAR UMA CARTA NO OURO", "hint": "Escolha uma carta sua para trocar por outra da mesma raridade", "requires": "swapcard_0", "pick": "card"},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
@@ -909,7 +870,6 @@ func _build_events() -> Array[Dictionary]:
 			"text": "Um caldeirão enorme de metal derretido, borbulhando em cima de um buraco de lava. Tudo que cai ali vira lingote.",
 			"choices": [
 				{"id": "melt", "label": "DERRETER UMA CARTA", "hint": "Você escolhe a carta: vira +%d a +%d ouro (preço cheio)" % [_melt_value_r(ActionCard.Rarity.COMMON), _melt_value_r(ActionCard.Rarity.LEGENDARY)], "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
-				{"id": "stir", "label": "MEXER O CALDEIRÃO", "hint": "+%d ouro" % SMELT_STIR_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
@@ -917,7 +877,7 @@ func _build_events() -> Array[Dictionary]:
 			"id": "ash_altar", "biome": "caldeira", "title": "O ALTAR DAS CINZAS",
 			"text": "Um altar de obsidiana coberto de cinza, com marcas de mãos de quem já passou. No meio, uma fresta de lava respira.",
 			"choices": [
-				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Você escolhe a carta que vai; ganha 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Você escolhe uma carta para ganhar 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
 				{"id": "sweep", "label": "VARRER A CINZA", "hint": "+%d ouro" % ASH_SWEEP_GOLD},
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
@@ -1301,8 +1261,7 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 		"library.tome":
 			return [
 				{"key": "epic", "chance": TOME_CHANCE, "label": "CARTA ÉPICA", "kind": "good"},
-				{"key": "loss", "chance": TOME_LOSS_CHANCE, "label": "-%d OURO" % TOME_LOSS_GOLD, "kind": "bad"},
-				{"key": "ambush", "chance": 1.0 - TOME_CHANCE - TOME_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+				{"key": "ambush", "chance": 1.0 - TOME_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
 			]
 		"traveler.rob":
 			return [
@@ -1328,8 +1287,7 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 		"mushrooms.eat":
 			return [
 				{"key": "win", "chance": MUSHROOM_WIN_CHANCE, "label": "+%d OURO" % MUSHROOM_WIN_GOLD, "kind": "good"},
-				{"key": "loss", "chance": MUSHROOM_LOSS_CHANCE, "label": "-%d OURO" % MUSHROOM_LOSS_GOLD, "kind": "bad"},
-				{"key": "ambush", "chance": 1.0 - MUSHROOM_WIN_CHANCE - MUSHROOM_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+				{"key": "loss", "chance": 1.0 - MUSHROOM_WIN_CHANCE, "label": "-%d OURO" % MUSHROOM_LOSS_GOLD, "kind": "bad"},
 			]
 		"witch.potion":
 			return [
@@ -1383,8 +1341,7 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 		"mirror_shard.gaze":
 			return [
 				{"key": "card", "chance": SHARD_CARD_CHANCE, "label": "CARTA RARA", "kind": "good"},
-				{"key": "loss", "chance": SHARD_LOSS_CHANCE, "label": "-%d OURO" % SHARD_LOSS_GOLD, "kind": "bad"},
-				{"key": "ambush", "chance": 1.0 - SHARD_CARD_CHANCE - SHARD_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+				{"key": "ambush", "chance": 1.0 - SHARD_CARD_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
 			]
 		"ore_cart.brake":
 			return [
@@ -1418,17 +1375,6 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 				{"key": "card", "chance": NOTICE_MIX_CARD_CHANCE, "label": "CARTA RARA", "kind": "good"},
 				{"key": "ambush", "chance": 1.0 - NOTICE_MIX_CARD_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
 			]
-		"crystal_bats.light":
-			return [
-				{"key": "card", "chance": BATS_LIGHT_CARD_CHANCE, "label": "CARTA RARA", "kind": "good"},
-				{"key": "ambush", "chance": 1.0 - BATS_LIGHT_CARD_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
-			]
-		"mine_lift.descend":
-			return [
-				{"key": "epic", "chance": LIFT_EPIC_CHANCE, "label": "CARTA ÉPICA", "kind": "good"},
-				{"key": "loss", "chance": LIFT_LOSS_CHANCE, "label": "-%d OURO" % LIFT_LOSS_GOLD, "kind": "bad"},
-				{"key": "ambush", "chance": 1.0 - LIFT_EPIC_CHANCE - LIFT_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
-			]
 		"expedition_camp.pack":
 			return [
 				{"key": "loot", "chance": EXPED_PACK_CHANCE, "label": "OURO + CARTA", "kind": "good"},
@@ -1444,11 +1390,6 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 				{"key": "win", "chance": SPRING_WISH_CHANCE, "label": "+%d OURO" % SPRING_WISH_GOLD, "kind": "good"},
 				{"key": "none", "chance": 1.0 - SPRING_WISH_CHANCE, "label": "NADA", "kind": "bad"},
 			]
-		"big_footprints.follow":
-			return [
-				{"key": "card", "chance": PRINTS_FOLLOW_CHANCE, "label": "CARTA RARA", "kind": "good"},
-				{"key": "ambush", "chance": 1.0 - PRINTS_FOLLOW_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
-			]
 		"cable_car.ride":
 			return [
 				{"key": "win", "chance": CABLE_WIN_CHANCE, "label": "+%d OURO" % CABLE_WIN_GOLD, "kind": "good"},
@@ -1463,19 +1404,13 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 		"ice_fishing.fish":
 			return [
 				{"key": "card", "chance": FISH_CARD_CHANCE, "label": "CARTA", "kind": "good"},
-				{"key": "gold", "chance": FISH_GOLD_CHANCE, "label": "+%d OURO" % FISH_GOLD, "kind": "good"},
-				{"key": "ambush", "chance": 1.0 - FISH_CARD_CHANCE - FISH_GOLD_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+				{"key": "gold", "chance": 1.0 - FISH_CARD_CHANCE, "label": "+%d OURO" % FISH_GOLD, "kind": "good"},
 			]
 		"lava_stones.jump":
 			return [
 				{"key": "win", "chance": STONES_WIN_CHANCE, "label": "+%d OURO" % STONES_WIN_GOLD, "kind": "good"},
 				{"key": "loss", "chance": STONES_LOSS_CHANCE, "label": "-%d OURO" % STONES_LOSS_GOLD, "kind": "bad"},
 				{"key": "ambush", "chance": 1.0 - STONES_WIN_CHANCE - STONES_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
-			]
-		"salamander_nest.egg":
-			return [
-				{"key": "card", "chance": NEST_EGG_CHANCE, "label": "CARTA RARA", "kind": "good"},
-				{"key": "ambush", "chance": 1.0 - NEST_EGG_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
 			]
 		"geyser.grab":
 			return [
@@ -1555,6 +1490,7 @@ func _on_item_picked(item) -> void:
 
 func _on_pick_canceled() -> void:
 	_pending_pick_choice = ""
+	_beat_done = false
 	picked_card = null
 	picked_law = null
 	if stage != null:
@@ -1563,8 +1499,20 @@ func _on_pick_canceled() -> void:
 		choices_box.visible = true
 
 func _on_choice_pressed(choice_id: String, picked: bool = false) -> void:
-	if resolved:
+	if resolved or _beat_busy:
 		return
+	# "Escolha 1 de 3": a narração da opção vem ANTES da escolha (ex.: "Qual é a carta?").
+	if not picked and stage != null and not _beat_done and String(_choice_def(choice_id).get("pick", "")).begins_with("offer") \
+			and not TutorialManager.is_active:
+		_beat_busy = true
+		await stage.play_choice(event["id"], choice_id, false)
+		# dá tempo de ler a narração antes da janela de escolha cobrir a cena
+		while is_inside_tree() and stage._typing:
+			await get_tree().process_frame
+		_beat_busy = false
+		if not is_inside_tree():
+			return
+		_beat_done = true
 	if not picked and _open_pick(choice_id):
 		return
 	resolved = true
@@ -1777,7 +1725,12 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 	if choice_id == "skip":
 		return "Você segue seu caminho."
 	if choice_id == "scavenge":
-		return "%s %s" % [SCAVENGE_TEXT.get(event_id, "Você procura com calma e acha uma carta perdida."), _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "ENCONTRADA")]
+		var found_msg: String = _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "ENCONTRADA")
+		var scav_txt: String = SCAVENGE_TEXT.get(event_id, "Você procura com calma e acha uma carta perdida.")
+		if scav_txt == "":
+			# a narração da escolha já contou a cena: só avisa se o baralho estava cheio
+			return "" if found_msg == GOT_CARD_MSG else found_msg
+		return "%s %s" % [scav_txt, found_msg]
 	match event_id:
 		"chest":
 			if outcome == "win":
@@ -1815,8 +1768,6 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "ENCONTRADA")
 			if outcome == "epic":
 				return "As correntes caem sozinhas e o tomo se abre numa carta que ninguém via há séculos. %s" % _give_card(_offer_or_random(ActionCard.Rarity.EPIC), "ENCONTRADA")
-			if outcome == "loss":
-				return "O tomo fecha com força e prende a sua borda. Pra se soltar, você deixa %d de ouro." % _lose_gold(TOME_LOSS_GOLD)
 			return _start_ambush("ambushed", TOME_AMBUSH_BONUS, "As correntes se arrastam pelo salão. Os guardiões da biblioteca acordaram, e não gostam de visita.")
 		"traveler":
 			if choice_id == "help":
@@ -1827,13 +1778,13 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "Ele desmaia de novo antes de perceber. Você sai com +%d de ouro." % TRAVELER_ROB_GOLD
 			if outcome == "loss":
 				return "Ele não estava tão fraco assim: um tranco, e você foge deixando %d de ouro pra trás." % _lose_gold(TRAVELER_ROB_LOSS)
-			return _start_ambush("ambushed", TRAVELER_AMBUSH_BONUS, "Ele assobia. Era isca: o bando dele sai do mato.")
+			return _start_ambush("ambushed", TRAVELER_AMBUSH_BONUS, "Ele assobia, mostrando que era uma armadilha. O bando dele sai do mato.")
 		"camp":
 			if choice_id == "setup":
 				return _start_ambush("setup", CAMP_SETUP_BONUS, "Você se esconde atrás de uma barraca. Quando o bando volta, quem pega de surpresa é você.")
 			if outcome == "card":
 				return _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "ENCONTRADA")
-			return _start_ambush("ambushed", CAMP_SEARCH_AMBUSH_BONUS, "Uma corda estica no chão e um sino toca. O bando volta correndo.")
+			return _start_ambush("ambushed", CAMP_SEARCH_AMBUSH_BONUS, "Você aciona sem querer uma corda que toca um sino. O bando volta correndo.")
 		"fountain":
 			if choice_id == "drink":
 				if outcome == "card":
@@ -1845,18 +1796,13 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "A água brilha e devolve mais do que você jogou: +%d de ouro." % FOUNTAIN_WISH_GOLD
 			return "A moeda afunda e a água volta a ficar parada. Nada aconteceu (-%d de ouro)." % FOUNTAIN_WISH_COST
 		"mushrooms":
-			if choice_id == "pick":
-				RunManager.add_gold(MUSHROOM_PICK_GOLD)
-				return "Você colhe os cogumelos da borda sem pisar no círculo e vende pro primeiro que passa: +%d de ouro." % MUSHROOM_PICK_GOLD
 			if outcome == "win":
 				RunManager.add_gold(MUSHROOM_WIN_GOLD)
-				return "O círculo gira, a mata gira, e quando tudo para tem moeda de fada caída em volta: +%d de ouro." % MUSHROOM_WIN_GOLD
-			if outcome == "loss":
-				return "Você dança a noite inteira sem querer, e as fadas cobram a música: -%d de ouro." % _lose_gold(MUSHROOM_LOSS_GOLD)
-			return _start_ambush("ambushed", MUSHROOM_AMBUSH_BONUS, "As risadinhas viram grito. Os guardiões do círculo não perdoam quem pisa nele.")
+				return "O círculo gira, a mata gira, e quando tudo para tem moedas caídas em sua volta: +%d de ouro." % MUSHROOM_WIN_GOLD
+			return "Você dança a noite inteira sem querer e, sem perceber, pequenos seres de luz levam algumas moedas embora: -%d de ouro." % _lose_gold(MUSHROOM_LOSS_GOLD)
 		"hunter":
 			if choice_id == "challenge":
-				return _start_ambush("ambushed", HUNTER_DUEL_BONUS, "\"Sem rancor, hein\", ele fala, e arma o tabuleiro em cima de um tronco. Começou o duelo.")
+				return _start_ambush("ambushed", HUNTER_DUEL_BONUS, "\"Sem rancor, hein\", ele fala, e arma o tabuleiro em cima de um tronco.")
 			return _hunter_swap()
 		"witch":
 			if choice_id == "herbs":
@@ -1888,9 +1834,6 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			RunManager.add_gold(MIRAGE_RUIN_GOLD)
 			return "A lagoa some quando você chega. No lugar dela, um poço seco com moedas no fundo: +%d de ouro." % MIRAGE_RUIN_GOLD
 		"sarcophagus":
-			if choice_id == "loot":
-				RunManager.add_gold(SARC_LOOT_GOLD)
-				return "Você recolhe as moedas dos vasos, sem encostar na tampa: +%d de ouro." % SARC_LOOT_GOLD
 			if outcome == "card":
 				return "Entre faixas douradas, uma carta guardada pra outra vida. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "ENCONTRADA")
 			if outcome == "curse":
@@ -1912,7 +1855,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "A areia da ampulheta corre pra baixo e leva %d de ouro junto." % _lose_gold(SPHINX_WRONG_LOSS)
 			if outcome == "card":
 				return "A sua sombra se estica até a esfinge e volta trazendo uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "RECEBIDA")
-			return _start_ambush("ambushed", SPHINX_AMBUSH_BONUS, "A sombra se levanta do chão, e não vem sozinha: guardiões de pedra saem da areia!")
+			return _start_ambush("ambushed", SPHINX_AMBUSH_BONUS, "A sombra se levanta do chão, e não vem sozinha: guardiões da esfinge saem da areia!")
 		"sandstorm":
 			if choice_id == "shelter":
 				RunManager.add_gold(STORM_SHELTER_GOLD)
@@ -1959,7 +1902,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			return "A moeda afunda e a água volta a ficar parada. Nada aconteceu (-%d de ouro)." % OASIS_WISH_COST
 		"bandits":
 			if choice_id == "setup":
-				return _start_ambush("setup", BANDITS_SETUP_BONUS, "Você espera atrás da duna. Quando o bando volta, quem pega de surpresa é você.")
+				return _start_ambush("setup", BANDITS_SETUP_BONUS, "Quando o bando volta, você os pega de surpresa.")
 			if outcome == "card":
 				return _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "ENCONTRADA")
 			return _start_ambush("ambushed", BANDITS_SEARCH_AMBUSH_BONUS, "Um apito corta o ar. O bando não tinha ido longe.")
@@ -1969,7 +1912,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "Você junta as lascas do chão sem encostar no cristal: +%d de ouro." % VEIN_CHIP_GOLD
 			if outcome == "win":
 				RunManager.add_gold(VEIN_WIN_GOLD)
-				return "O cristal se parte limpo. Cada pedaço vale uma bolsa: +%d de ouro." % VEIN_WIN_GOLD
+				return "O cristal se parte limpo. O dinheiro valeu a pena: +%d de ouro." % VEIN_WIN_GOLD
 			if outcome == "loss":
 				return "O teto racha junto com o cristal. Você escapa da pedra, mas %d de ouro ficam soterrados." % _lose_gold(VEIN_LOSS_GOLD)
 			return _start_ambush("ambushed", VEIN_AMBUSH_BONUS, "O estalo ecoa pelas galerias. Quem mora lá embaixo veio ver o barulho.")
@@ -1978,9 +1921,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				RunManager.add_gold(SHARD_COVER_GOLD)
 				return "Com o espelho coberto, dá pra juntar os cacos do chão sem ninguém olhando: +%d de ouro." % SHARD_COVER_GOLD
 			if outcome == "card":
-				return "O reflexo para de te imitar, pensa um pouco e empurra uma carta pra fora do vidro. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "RECEBIDA")
-			if outcome == "loss":
-				return "Por um instante vocês trocam de lugar. Quando você volta, %d de ouro ficaram do outro lado." % _lose_gold(SHARD_LOSS_GOLD)
+				return "O reflexo para de te imitar, te encara de volta por um tempo e empurra uma carta pra fora do vidro. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "RECEBIDA")
 			return _start_ambush("ambushed", SHARD_AMBUSH_BONUS, "O vidro estala. O reflexo sai do espelho, e traz outros reflexos junto.")
 		"echo_miner":
 			if choice_id == "listen":
@@ -1988,19 +1929,13 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "Vocês ficam encostados na pedra até o eco contar onde tem minério. Ele divide o achado: +%d de ouro." % MINER_LISTEN_GOLD
 			return _hunter_swap(MINER_SWAP_COST, "O mineiro")
 		"ore_cart":
-			if choice_id == "sift":
-				RunManager.add_gold(CART_SIFT_GOLD)
-				return "Você pula na carga, junta o que brilha e pula fora antes do fim do trilho: +%d de ouro." % CART_SIFT_GOLD
 			if outcome == "win":
 				RunManager.add_gold(CART_WIN_GOLD)
 				return "O freio morde o trilho e o carrinho para bem na sua frente. A carga é sua: +%d de ouro." % CART_WIN_GOLD
 			if outcome == "loss":
 				return "A alavanca quebra, o carrinho passa raspando e arrasta a sua bolsa trilho abaixo: -%d de ouro." % _lose_gold(CART_LOSS_GOLD)
-			return _start_ambush("ambushed", CART_AMBUSH_BONUS, "O carrinho bate no fim do trilho com um estrondo. O barulho acordou a mina inteira.")
+			return _start_ambush("ambushed", CART_AMBUSH_BONUS, "O carrinho bate no fim do trilho com um estrondo. O barulho acordou mineiros próximos, e eles surgem de onde você menos espera.")
 		"echo_chamber":
-			if choice_id == "silence":
-				RunManager.add_gold(ECHO_SILENCE_GOLD)
-				return "Você fica parado até o último eco morrer. No chão, onde o som parou, uma moeda: +%d de ouro." % ECHO_SILENCE_GOLD
 			if choice_id == "shout":
 				if outcome == "law":
 					return "As duas batidas voltam ao mesmo tempo, a fenda se abre e mostra uma Lei gravada lá dentro. %s" % _give_random_law()
@@ -2017,7 +1952,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 		"mirror_altar":
 			if choice_id == "gaze":
 				RunManager.add_gold(MIRROR_ALTAR_GOLD)
-				return "Sua versão mais velha te encara um tempão e depois assente, como quem reconhece alguém. Uma moeda cai do altar: +%d de ouro." % MIRROR_ALTAR_GOLD
+				return "Dinheiro cai do altar: +%d de ouro." % MIRROR_ALTAR_GOLD
 			var offered = _take_chosen_card()
 			if offered != null:
 				preview_hbox.add_child(_labeled_card_visual("OFERECIDA", offered, Color(1.0, 0.6, 0.6, 0.8)))
@@ -2038,10 +1973,10 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 						if nd.covered and not nd.revealed:
 							nd.revealed = true
 							shown += 1
-				var lead: String = "Você copia o mapa no verso de uma carta velha. As grutas lá na frente não escondem mais nada." if shown > 0 else "Você copia o mapa no verso de uma carta velha. Por aqui já não tem gruta escondendo nada."
+				var lead: String = "Você copia o mapa no verso de uma carta velha. As grutas no caminho não escondem mais nada." if shown > 0 else "Você copia o mapa no verso de uma carta velha. Por aqui já não tem gruta escondendo nada."
 				return "%s %s" % [lead, _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "COPIADA")]
-			RunManager.add_gold(NOTICE_TEAR_GOLD)
-			return _start_ambush("ambushed", NOTICE_TEAR_AMBUSH_BONUS, "O pedaço sai com tinta e tudo (+%d de ouro). A parede inteira vem atrás, e quem morava atrás dela também." % NOTICE_TEAR_GOLD)
+			RunManager.add_gold(MAPWALL_TEAR_GOLD)
+			return _start_ambush("ambushed", NOTICE_TEAR_AMBUSH_BONUS, "O pedaço sai com tinta e tudo (+%d de ouro). A parede inteira vem atrás, e quem morava atrás dela também." % MAPWALL_TEAR_GOLD)
 		"cave_canteen":
 			if choice_id == "soup":
 				RunManager.add_gold(CANTEEN_SOUP_GOLD)
@@ -2051,38 +1986,19 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			var law_txt: String = _give_random_law()
 			return _start_ambush("ambushed", NOTICE_MIX_AMBUSH_BONUS, "No fundo do prato, a gorjeta dele: um pedaço de Lei. %s Aí a sopa se levanta da tigela e vem tirar satisfação." % law_txt)
 		"notice_board":
-			if choice_id == "obey":
-				RunManager.add_gold(NOTICE_OBEY_GOLD)
-				return "Você não junta minério, não rasga nada e não olha pra lâmpada. Alguém deixa uma recompensa por bom comportamento: +%d de ouro." % NOTICE_OBEY_GOLD
 			if choice_id == "tear":
 				RunManager.add_gold(NOTICE_TEAR_GOLD)
 				return _start_ambush("ambushed", NOTICE_TEAR_AMBUSH_BONUS, "Atrás dos avisos tinha moedas presas na cortiça (+%d de ouro). A lâmpada acende de vez, e a galeria se enche de passos." % NOTICE_TEAR_GOLD)
 			if outcome == "card":
 				return "Os dois montinhos brilham juntos e viram uma coisa só, que não devia existir. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "MISTURADA")
 			return _start_ambush("ambushed", NOTICE_MIX_AMBUSH_BONUS, "O brilho estoura. Era por isso que estava proibido.")
-		"crystal_bats":
-			if choice_id == "chip":
-				RunManager.add_gold(BATS_CHIP_GOLD)
-				return "Você junta as lascas sem fazer barulho. Um morcego abre um olho, pensa, e fecha de novo: +%d de ouro." % BATS_CHIP_GOLD
-			if outcome == "card":
-				return "O bando sai voando de uma vez, tilintando, e derruba um cristal do teto. Dentro dele, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "ENCONTRADA")
-			return _start_ambush("ambushed", BATS_AMBUSH_BONUS, "Os morcegos fogem, e o barulho de mil asas de cristal acorda a galeria inteira.")
-		"mine_lift":
-			if choice_id == "bell":
-				RunManager.add_gold(LIFT_BELL_GOLD)
-				return "Você toca o sino. Lá de baixo, depois de muito tempo, sobe um saquinho na corda: +%d de ouro. E um bilhete: \"obrigado por avisar que ainda tem alguém aí\"." % LIFT_BELL_GOLD
-			if outcome == "epic":
-				return "A gaiola desce até onde a luz acaba. Alguém, no escuro, coloca uma carta na sua frente e manda você de volta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.EPIC), "LÁ DE BAIXO")
-			if outcome == "loss":
-				return "A corda escorrega, a gaiola dá um tranco e %d de ouro caem pelo vão. Ninguém lá embaixo devolve." % _lose_gold(LIFT_LOSS_GOLD)
-			return _start_ambush("ambushed", LIFT_AMBUSH_BONUS, "A gaiola para no meio do caminho. Quem estava subindo chegou primeiro.")
 		# ---------------- Cume Congelado ----------------
 		"expedition_camp":
 			if choice_id == "lamp":
 				RunManager.add_gold(EXPED_LAMP_GOLD)
-				return "O lampião acende antes de você encostar. Na luz, aparece o que a expedição deixou escondido: +%d de ouro. E uma frase riscada na lona: \"quem acende não precisa mais subir\"." % EXPED_LAMP_GOLD
+				return "O lampião acende antes de você encostar. Na luz, aparece o que a expedição deixou escondido: +%d de ouro. E uma frase riscada na lona: \"espero encontrar paz lá em cima\"." % EXPED_LAMP_GOLD
 			if choice_id == "read":
-				return "A última página só tem uma linha, escrita com a mão tremendo: \"Ele disse que tudo se resolve no topo.\""
+				return "A última página só tem uma linha, escrita com a mão tremendo: \"Estou cansado desse mundo quebrado, feito de mentiras.\""
 			if outcome == "loot":
 				RunManager.add_gold(EXPED_PACK_GOLD)
 				return "Dentro da mochila, moedas (+%d de ouro) e uma carta enrolada numa meia de lã. %s" % [EXPED_PACK_GOLD, _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DA MOCHILA")]
@@ -2092,11 +2008,11 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				RunManager.add_gold(FROZEN_TOUCH_GOLD)
 				return "O gelo está morno. Por um instante, parece que o disco olha pra você. Embaixo dele, moedas: +%d de ouro. \"Alguém precisava ficar.\"" % FROZEN_TOUCH_GOLD
 			if choice_id == "melt":
-				return "O gelo cede devagar. O disco não se mexe, mas diz uma palavra só: \"Quase.\" %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DO GELO")
+				return "O gelo cede devagar. O disco não se mexe. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DO GELO")
 			return _start_ambush("ambushed", FROZEN_AMBUSH_BONUS, "O gelo estala de ponta a ponta. Os cacos se levantam como peças.")
 		"safety_rope":
 			if choice_id == "promise":
-				return "\"Obrigado. Ninguém avisa nada.\" A voz some, contente, e uma carta desce pela corda. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DE CIMA")
+				return "\"Obrigado. Ninguém costuma avisar nada.\" A voz some, contente, e uma carta desce pela corda. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DE CIMA")
 			if choice_id == "pull":
 				return "A corda cede e, lá no alto, aparece uma silhueta que não tem nada a ver com a voz. A voz não parou de subir. A silhueta, sim. %s" % _give_random_law()
 			return _start_ambush("ambushed", ROPE_AMBUSH_BONUS, "A voz fica quieta. Depois, a montanha inteira responde, e a neve desce varrendo tudo.")
@@ -2110,13 +2026,6 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			if outcome == "card":
 				return "A água quente faz tudo parecer mais simples. Quando você sai, uma carta grudou na sua borda. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "DO VAPOR")
 			return "Você fecha os olhos um minutinho. Quando abre, as velhinhas foram embora e %d de ouro também." % _lose_gold(SPRING_SOAK_LOSS)
-		"big_footprints":
-			if choice_id == "measure":
-				RunManager.add_gold(PRINTS_MEASURE_GOLD)
-				return "Cabe você inteiro num dedo só. No fundo da pegada, umas moedas que alguém deixou cair correndo: +%d de ouro." % PRINTS_MEASURE_GOLD
-			if outcome == "card":
-				return "A gruta está vazia. Só tem um ninho de neve, ainda morno, e uma carta no meio dele. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "ACHADA")
-			return _start_ambush("ambushed", PRINTS_AMBUSH_BONUS, "A gruta não estava vazia. O dono das pegadas não aparece, mas manda os amigos dele.")
 		"ice_hermit":
 			if choice_id == "help":
 				RunManager.add_gold(HERMIT_HELP_GOLD)
@@ -2128,14 +2037,14 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "Na gaveta da estação, os trocados das últimas passagens: +%d de ouro." % CABLE_LOOT_GOLD
 			if outcome == "win":
 				RunManager.add_gold(CABLE_WIN_GOLD)
-				return "A cabine range, anda um pouco e para de novo. No banco, uma bolsa esquecida: +%d de ouro." % CABLE_WIN_GOLD
+				return "A cabine range, anda um pouco e para de novo. No banco, você encontra uma bolsa esquecida: +%d de ouro." % CABLE_WIN_GOLD
 			if outcome == "loss":
 				return "A cabine dá um solavanco e a sua bolsa cai no abismo. Lá embaixo, %d de ouro somem na neve." % _lose_gold(CABLE_LOSS_GOLD)
 			return _start_ambush("ambushed", CABLE_AMBUSH_BONUS, "A cabine balança até a estação, e lá tem gente esperando por ela.")
 		"mountain_bell":
 			if choice_id == "tap":
 				RunManager.add_gold(BELL_TAP_GOLD)
-				return "O sino faz um \"tim\" tão baixinho que a neve nem acorda. Do arco, cai uma moeda: +%d de ouro." % BELL_TAP_GOLD
+				return "O sino faz um \"tim\" tão baixinho que se perde na vastidão do cume. Do arco, cai uma moeda: +%d de ouro." % BELL_TAP_GOLD
 			if outcome == "law":
 				return "O som atravessa a montanha inteira e volta trazendo uma Lei que estava presa no gelo. %s" % _give_random_law()
 			return _start_ambush("ambushed", BELL_AMBUSH_BONUS, "O sino chama a neve, e a neve vem. Junto com ela, peças geladas.")
@@ -2159,7 +2068,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			if outcome == "gold":
 				RunManager.add_gold(FISH_GOLD)
 				return "Você puxa uma bolsa inteira do lago congelado: +%d de ouro." % FISH_GOLD
-			return _start_ambush("ambushed", FISH_AMBUSH_BONUS, "O peixe sai do buraco bravo, com olhos de peça, e não vem sozinho.")
+			return "Você puxa uma bolsa inteira do lago congelado: +%d de ouro." % FISH_GOLD
 		# ---------------- Caldeira ----------------
 		"lost_forge":
 			if choice_id == "help":
@@ -2172,25 +2081,15 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				return "\"Tá meio torta, mas funciona. Acho.\" (-%d de ouro). %s" % [APPRENTICE_BUY_COST, _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "COM DEFEITO")]
 			if choice_id == "help":
 				RunManager.add_gold(APPRENTICE_HELP_GOLD)
-				return "Vocês jogam as coroas tortas no fundo do balde. Ele te paga em silêncio: +%d de ouro. \"A mestra não pode saber que eu errei. Ela nunca erra.\"" % APPRENTICE_HELP_GOLD
+				return "Vocês jogam as cartas tortas no fundo do balde. Ele te paga em silêncio: +%d de ouro. \"A mestra não pode saber que eu errei. Ela nunca erra.\"" % APPRENTICE_HELP_GOLD
 			return _start_ambush("ambushed", APPRENTICE_AMBUSH_BONUS, "Você chama a mestra. Ela não vem. Manda os ajudantes, que não gostam de quem dedura.")
 		"lava_stones":
-			if choice_id == "around":
-				RunManager.add_gold(STONES_AROUND_GOLD)
-				return "Pela margem, o caminho é longo e quente. No fim, umas moedas grudadas na crosta: +%d de ouro." % STONES_AROUND_GOLD
 			if outcome == "win":
 				RunManager.add_gold(STONES_WIN_GOLD)
 				return "Pedra, pedra, pedra, baú. Você abre a tampa de obsidiana e ela está cheia: +%d de ouro." % STONES_WIN_GOLD
 			if outcome == "loss":
 				return "Uma pedra afunda no meio do pulo. Você escapa, mas %d de ouro derretem no rio." % _lose_gold(STONES_LOSS_GOLD)
 			return _start_ambush("ambushed", STONES_AMBUSH_BONUS, "Do outro lado, o baú tinha dono. E o dono tinha amigos.")
-		"salamander_nest":
-			if choice_id == "coal":
-				RunManager.add_gold(NEST_COAL_GOLD)
-				return "Elas comem o carvão, satisfeitas, e cospem pepitas como quem paga a conta: +%d de ouro." % NEST_COAL_GOLD
-			if outcome == "card":
-				return "O ovo está quente e leve. Quando você sai de perto, ele racha e de dentro sai uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DO OVO")
-			return _start_ambush("ambushed", NEST_AMBUSH_BONUS, "Uma salamandra acorda. Depois outra. Depois todas.")
 		"crown_mold":
 			if choice_id == "fill":
 				RunManager.spend_gold(MOLD_FILL_COST)
@@ -2219,14 +2118,11 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 		"melted_statue":
 			if choice_id == "polish":
 				RunManager.add_gold(STATUE_POLISH_GOLD)
-				return "Você tira a fuligem do rosto dela. Ela parece sorrir. No degrau, moedas de quem passou antes: +%d de ouro." % STATUE_POLISH_GOLD
+				return "Você tira a fuligem do rosto dela. Ela parece ter se deformado com os anos perto desse calor. Ao ir embora, você encontra no degrau moedas de quem passou antes: +%d de ouro." % STATUE_POLISH_GOLD
 			if choice_id == "read":
-				return "\"A primeira que virou. A última que lembra. Lembrou que não era pra virar.\" Embaixo da inscrição, uma carta presa na pedra. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DA ESTÁTUA")
+				return "\"Um dentre muitos. Viu um mundo além do nosso. Desapareceu...\" Embaixo da inscrição, uma carta presa na pedra. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DA ESTÁTUA")
 			return _start_ambush("ambushed", STATUE_AMBUSH_BONUS, "A coroa sai fácil demais. Alguém estava vigiando, e não gostou.")
 		"smelter":
-			if choice_id == "stir":
-				RunManager.add_gold(SMELT_STIR_GOLD)
-				return "Você mexe o caldeirão até o braço doer. Sobra um lingotinho na concha: +%d de ouro." % SMELT_STIR_GOLD
 			var melted = _take_chosen_card()
 			if melted != null:
 				var melt_gold: int = _melt_value(melted)
@@ -2270,10 +2166,12 @@ func _random_card(min_rarity: int, max_rarity: int = ActionCard.Rarity.LEGENDARY
 	return LootTables.pick_weighted_actions(pool, 1)[0]
 
 # Adiciona a carta ao baralho; se estiver cheio, vira ouro (metade do preço).
+const GOT_CARD_MSG := "Você ganhou uma carta:"
+
 func _give_card(card: ActionCard, caption: String) -> String:
 	preview_hbox.add_child(_labeled_card_visual(caption, card, Color(1.2, 1.15, 0.85)))
 	if RunManager.add_card_to_deck(card):
-		return "Você ganhou uma carta:"
+		return GOT_CARD_MSG
 	var compensation = int(card.cost_gold / 2.0)
 	RunManager.add_gold(compensation)
 	return "Seu baralho tá cheio, então ela vira +%d de ouro." % compensation
@@ -2466,10 +2364,10 @@ func _law_visual(rule: RuleCard, sc: float) -> Control:
 	return visual
 
 func _add_transform(old_v: Control, new_v: Control, kind: String, accent: Color, old_cap: String, new_cap: String) -> void:
-	var tr := TransformReveal.new(old_v, new_v, kind, accent, old_cap, new_cap)
-	preview_hbox.add_child(tr)
+	var reveal := TransformReveal.new(old_v, new_v, kind, accent, old_cap, new_cap)
+	preview_hbox.add_child(reveal)
 	if skip_animations:
-		tr.finish_now()
+		reveal.finish_now()
 
 func _labeled_card_visual(caption: String, card: ActionCard, tint: Color) -> Control:
 	var box = VBoxContainer.new()

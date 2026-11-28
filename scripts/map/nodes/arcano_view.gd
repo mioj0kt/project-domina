@@ -173,6 +173,8 @@ func _small_button(text: String, accent: Color, w: float) -> Button:
 # Carta com tooltip no hover.
 func _card_widget(card: ActionCard, scale_f: float, face_up: bool = true) -> ActionCardVisual:
 	var vis := ActionCardVisual.new(card, face_up, scale_f)
+	if face_up:
+		NewBadge.attach(vis, false, card.id)
 	vis.mouse_filter = Control.MOUSE_FILTER_STOP
 	vis.mouse_entered.connect(func():
 		if card_tooltip != null:

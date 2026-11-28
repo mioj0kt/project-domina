@@ -111,14 +111,14 @@ static func get_all_action_cards() -> Array[ActionCard]:
 		CardSteal.new(),
 		CardSilence.new(),
 		# Cume
-		CardIcePatch.new(),
-		CardFreeze.new(),
-		CardBreathless.new(),
-		CardClimbingRope.new(),
+		preload("res://scripts/cards/catalog/card_ice_patch.gd").new(),
+		preload("res://scripts/cards/catalog/card_freeze.gd").new(),
+		preload("res://scripts/cards/catalog/card_breathless.gd").new(),
+		preload("res://scripts/cards/catalog/card_climbing_rope.gd").new(),
 		# Caldeira
-		CardHammerBlow.new(),
-		CardTemper.new(),
-		CardCoolDown.new()
+		preload("res://scripts/cards/catalog/card_hammer_blow.gd").new(),
+		preload("res://scripts/cards/catalog/card_temper.gd").new(),
+		preload("res://scripts/cards/catalog/card_cool_down.gd").new()
 	]
 	return cards
 

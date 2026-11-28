@@ -119,7 +119,7 @@ func _draw() -> void:
 	if dummy_piece != null:
 		# Textura desenhada direto, sem a sombra deslocada do draw_piece, pra
 		# a peça preencher o furo do soquete exatamente.
-		var tex = PixelRenderer.get_piece_texture(dummy_piece)
+		var tex = PieceSkin.map_texture()
 		if tex != null:
-			var sz = Vector2(piece_px, piece_px) * jump_scale
+			var sz = Vector2(piece_px, piece_px) * PieceSkin.map_texture_scale() * jump_scale
 			draw_texture_rect(tex, Rect2(draw_offset - sz / 2.0, sz), false)

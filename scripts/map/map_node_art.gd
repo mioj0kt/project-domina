@@ -115,7 +115,7 @@ static func socket_with_pawn(sprite_name: String) -> Texture2D:
 	if _pawn_socket_cache.has(sprite_name):
 		return _pawn_socket_cache[sprite_name]
 	var base_tex: Texture2D = load(MAP_SPRITE_DIR + sprite_name + ".png")
-	var pawn_tex: Texture2D = PieceSkin.player_texture(false)
+	var pawn_tex: Texture2D = PieceSkin.map_texture()
 	if base_tex == null or pawn_tex == null:
 		return sprite(sprite_name)
 	var img: Image = base_tex.get_image()
@@ -159,15 +159,16 @@ static func socket_with_ring(sprite_name: String, ring_name: String, with_pawn: 
 	bimg.convert(Image.FORMAT_RGBA8)
 	var rimg: Image = ring_tex.get_image()
 	rimg.convert(Image.FORMAT_RGBA8)
-	if with_pawn:
-		var pawn_tex: Texture2D = PieceSkin.player_texture(false)
-		if pawn_tex:
-			var pimg: Image = pawn_tex.get_image()
-			pimg.convert(Image.FORMAT_RGBA8)
-			_blend_pawn(bimg, pimg)
 	var canvas := Image.create(rimg.get_width(), rimg.get_height(), false, Image.FORMAT_RGBA8)
 	@warning_ignore("integer_division")
 	canvas.blend_rect(bimg, Rect2i(Vector2i.ZERO, bimg.get_size()), Vector2i((canvas.get_width() - bimg.get_width()) / 2, (canvas.get_height() - bimg.get_height()) / 2))
+	# a peça vai no quadro do anel (maior que o soquete): rosto com chapéu cabe inteiro
+	if with_pawn:
+		var pawn_tex: Texture2D = PieceSkin.map_texture()
+		if pawn_tex:
+			var pimg: Image = pawn_tex.get_image()
+			pimg.convert(Image.FORMAT_RGBA8)
+			_blend_pawn(canvas, pimg)
 	var drop: int = int(_RING_DROP_NATIVE.get(ring_name, 0.0))
 	var rh: int = rimg.get_height()
 	var rw: int = rimg.get_width()

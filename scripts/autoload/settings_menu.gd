@@ -75,6 +75,7 @@ func _load_settings() -> void:
 	Juice.screen_fx = true   # tremor/impacto sempre ligados (a opção saiu das configurações)
 	PieceSkin.set_player(int(cfg.get_value("pieces", "player", 0)))
 	PieceSkin.set_star(int(cfg.get_value("pieces", "player_star", 0)))
+	PieceSkin.set_map_face(String(cfg.get_value("pieces", "map_face", "")))
 	var r = cfg.get_value("display", "resolution", resolution)
 	if r is Vector2i:
 		resolution = r
@@ -99,6 +100,7 @@ func _save_settings() -> void:
 	cfg.set_value("display", "resolution", resolution)
 	cfg.set_value("pieces", "player", PieceSkin.player_idx)
 	cfg.set_value("pieces", "player_star", PieceSkin.player_star)
+	cfg.set_value("pieces", "map_face", PieceSkin.map_face)
 	for k in volumes.keys():
 		cfg.set_value("audio", String(k), volumes[k])
 	cfg.save(SAVE_PATH)
