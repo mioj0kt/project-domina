@@ -22,10 +22,7 @@
 
 ## Trailer
 
-<p align="center">
-  <video src="docs/trailer.mp4" width="80%" controls></video>
-  <br>
-</p>
+https://github.com/user-attachments/assets/723cd6db-3801-400a-abd1-f10eeca1ba67
 
 ---
 
