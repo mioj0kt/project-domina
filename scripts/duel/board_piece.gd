@@ -62,6 +62,9 @@ var freeze_turns: int = 0
 var anchored: bool = false
 var pinched: bool = false
 var is_crab: bool = false
+# Destroço à deriva (chefe da Costa): obstáculo neutro que flutua de lado.
+var is_debris: bool = false
+var debris_dir: int = 1
 # Bóia (carta): imune à correnteza e captura mesmo na água.
 var buoy_turns: int = 0
 # Arquivo das Horas: ponteiro do relógio (perde a próxima jogada) e
@@ -100,6 +103,13 @@ static func make_crab() -> BoardPiece:
 	var t = BoardPiece.new(Board.NEUTRAL, false)
 	t.is_tree = true
 	t.is_crab = true
+	return t
+
+static func make_debris(dir: int) -> BoardPiece:
+	var t = BoardPiece.new(Board.NEUTRAL, false)
+	t.is_tree = true
+	t.is_debris = true
+	t.debris_dir = dir
 	return t
 
 static func make_cactus() -> BoardPiece:
@@ -149,6 +159,8 @@ func clone() -> BoardPiece:
 	copy.anchored = anchored
 	copy.pinched = pinched
 	copy.is_crab = is_crab
+	copy.is_debris = is_debris
+	copy.debris_dir = debris_dir
 	copy.buoy_turns = buoy_turns
 	copy.clocked = clocked
 	copy.bookmark_turns = bookmark_turns

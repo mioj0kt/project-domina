@@ -198,6 +198,7 @@ func mark_event_seen(id: String) -> void:
 		save_data()
 
 func reset_all() -> void:
+	RunSave.clear()   # apagar o progresso também apaga a run salva
 	_coroas = 0
 	unlocked_rules.clear()
 	unlocked_cards.clear()
@@ -614,6 +615,7 @@ func _snapshot_names(items: Array) -> Array:
 # (não paga duas vezes). `won` = a run terminou com o Chefe derrotado.
 # `ends_run`: false ao ABANDONAR a run (paga o que rendeu, mas não abre o Grimório).
 func settle_run(won: bool = false, ends_run: bool = true) -> int:
+	RunSave.clear()   # a run acabou (ou foi abandonada): não há mais o que continuar
 	var amount := preview_run_coroas()
 	last_summary = {
 		"won": won, "duels": run_duels_won, "strong": run_strong_won,

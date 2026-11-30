@@ -325,7 +325,7 @@ const DATA := {
 				"Senta aí. A maré conta o resto da história.",
 			],
 			"start_spring_tide": ["A maré hoje tá braba, grumete.", "Hoje o mar vem buscar o que é dele."],
-			"start_beacon": ["Onde o farol olha, ninguém se esconde.", "Fica no escuro e ninguém te pega. Nem eu."],
+			"start_debris": ["O mar devolve tudo o que leva. Até o que não presta.", "Cuidado com o que boia. Já foi barco de alguém."],
 			"start_anchor": ["Tenho uma âncora velha guardada pra você.", "Peça solta vai pro fundo. Anda junto."],
 			"start_crabs": ["Cuidado onde pisa. Os caranguejos não pedem licença.", "Esses aí são meus tripulantes. Os únicos."],
 			"win": [
@@ -354,7 +354,7 @@ const DATA := {
 			"law_tide_warn": ["Lá vem a maré!", "Espuma na areia. Sabe o que é isso."],
 			"law_tide": ["Molhou os pés, grumete?", "O mar veio buscar."],
 			"law_current": ["A correnteza puxou!", "Pro meio, pro meio! O mar manda."],
-			"law_beacon": ["Olha a luz!", "O farol virou pra lá."],
+			"law_debris": ["Mais um naufrágio chegando.", "A maré trouxe sobra de barco."],
 			"law_anchor": ["Âncora ao mar!", "Essa aí não sai do lugar tão cedo."],
 			"law_anchor_free": ["Soltou? Alguém ajudou, foi?", "Içaram a âncora. Bem pensado."],
 			"law_crab_pinch": ["Beliscou! Hehe.", "Os caranguejos gostaram de você."],

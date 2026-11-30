@@ -102,6 +102,8 @@ func _ready() -> void:
 	_build_cume_terrain(RunManager.map_data)
 	_build_caldeira_terrain(RunManager.map_data)
 	_restore_visited_connections()
+	# Salvamento automático: o mapa abriu (entre um nodo e outro)
+	RunSave.save(false)
 
 	if RunManager.current_node != null:
 		player_pawn.set_initial_position(RunManager.current_node.position, TILE_SIZE)
@@ -1379,7 +1381,9 @@ func _on_node_clicked(node: MapNode) -> void:
 	RunManager.current_node_scorched = node.scorched and _is_duel(node)
 	RunManager.current_node_island = node.island and _is_duel(node)
 	RunManager.current_node_lit = _current_biome() == "costa" and _is_duel(node) and node.id == RunManager.costa_lit_node
-	
+	# Salvamento automático: entrou no nodo (se sair agora, continua daqui de dentro)
+	RunSave.save(true)
+
 	match node.type:
 		MapNode.NodeType.Duelo, MapNode.NodeType.DueloForte, MapNode.NodeType.Chefe:
 			SceneTransition.go("res://scenes/main.tscn")

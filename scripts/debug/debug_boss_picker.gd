@@ -24,7 +24,7 @@ const BOSSES: Array = [
 		["anvil", "Bigorna"], ["foundry", "Fundição"], ["crown_price", "Preço da Coroa"], ["lava_flow", "Escorrida"],
 		["hammer", "Martelada"], ["boiling_cauldron", "Caldeirão Fervente"]]],
 	["costa", "COSTA", "O VELHO FAROLEIRO", "costa_boss_law_id", [
-		["spring_tide", "Maré Viva"], ["beacon", "Facho do Farol"], ["anchor", "Âncora"], ["crabs", "Caranguejos"]]],
+		["spring_tide", "Maré Viva"], ["debris", "Destroços à Deriva"], ["anchor", "Âncora"], ["crabs", "Caranguejos"]]],
 	["arquivo", "ARQUIVO", "O CRONISTA", "arquivo_boss_law_id", [
 		["errata", "Errata"], ["page_turn", "Página Virada"], ["rewind_page", "Voltar Uma Página"], ["clock_hands", "Ponteiros"]]],
 ]

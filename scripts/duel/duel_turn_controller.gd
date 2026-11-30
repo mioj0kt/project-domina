@@ -1438,14 +1438,24 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 	var host = _host
 	var center = host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, host.board.rows * host.cell_size / 2.0)
 	for ev in boss_duel.advance_turn():
-		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill", "crabs", "errata_end", "page_warn", "clock"]):
+		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill", "crabs", "debris", "errata_end", "page_warn", "clock"]):
 			host.boss_say("law_" + str(ev["type"]))
 		match ev["type"]:
 			# ---------------- Costa (o Faroleiro) ----------------
-			"beacon":
-				Sfx.play("farol_gira")
-				host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(int(ev["col"]), 0)), "O FAROL GIRA", Color(1.0, 0.86, 0.45), "beacon")
-				await get_tree().create_timer(0.25).timeout
+			"debris":
+				# a correnteza leva os destroços; os que saem do tabuleiro somem num respingo
+				if not ev["moves"].is_empty():
+					Sfx.play("correnteza")
+					await CardFx.slide(host, ev["moves"], 0.45)
+				for gp in ev["gone"]:
+					Juice.burst(host, _cell_center(gp), Color(0.8, 0.93, 1.0), 8, 140.0, 0.5, maxf(2.0, host.cell_size / 22.0), -80.0, 120.0, Vector2.UP)
+				for sp in ev["spawned"]:
+					Sfx.play("agua_respingo")
+					Juice.ring(host, _cell_center(sp), host.cell_size * 0.6, Color(0.8, 0.93, 1.0), 4.0, 0.35)
+					host.rule_banner_view.pop_rule_trigger(_cell_center(sp), "DESTROÇO À DERIVA!", Color(0.85, 0.75, 0.55), "debris", host.ai_team)
+				if not ev["spawned"].is_empty():
+					host.boss_say("law_debris")
+					await get_tree().create_timer(0.3).timeout
 			"anchor":
 				await _anchor_drop(ev["pos"])
 			"anchor_free":

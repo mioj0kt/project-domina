@@ -8,9 +8,15 @@ extends DuelBoss
 #
 #  - Maré Viva: a maré sobe até 3 colunas e a correnteza puxa depois de 1 jogada
 #    na água (TideMod em modo forte, via _strong_tide).
-#  - Facho do Farol: o farol ilumina UMA coluna por rodada (Board.beacon_col) e só
-#    peças nessa coluna podem ser capturadas (dos dois lados). A próxima coluna
-#    aparece marcada. O facho varre o tabuleiro indo e voltando.
+#  - Destroços à Deriva: a maré vai até 4 colunas de cada lado (em vez de 2) e os
+#    destroços de naufrágio (tronco, baú) boiam NA ÁGUA, acompanhando a maré: chegam
+#    na beira da água (casa avisada antes) a cada DEBRIS_SPAWN_ROUNDS rodadas do chefe,
+#    quando a maré sobe são levados 1 coluna para dentro (na diagonal, para continuar
+#    nas casas escuras), quando ela desce voltam para fora, e somem se a água sumir
+#    debaixo deles. Entre uma troca e outra, sobem/descem 2 fileiras ao longo da
+#    beira. Bloqueiam a casa; pular por cima quebra o destroço (opcional, como as
+#    árvores). Até DEBRIS_MAX de uma vez.
+#    (Substituiu o Facho do Farol: a luz agora é do farol do mapa.)
 #  - Âncora: a cada ANCHOR_INTERVAL jogadas, uma âncora cai numa peça sua (de
 #    preferência comum e sem aliada encostada): ela fica presa (não anda nem
 #    captura) até uma peça aliada parar colada nela na diagonal. Até 2 de uma vez.
@@ -19,12 +25,15 @@ extends DuelBoss
 #    sua belisca: ela perde a próxima jogada.
 
 const LAW_SPRING_TIDE := "spring_tide"
-const LAW_BEACON := "beacon"
+const LAW_DEBRIS := "debris"
 const LAW_ANCHOR := "anchor"
 const LAW_CRABS := "crabs"
-const COSTA_LAWS: Array = [LAW_SPRING_TIDE, LAW_BEACON, LAW_ANCHOR, LAW_CRABS]
+const COSTA_LAWS: Array = [LAW_SPRING_TIDE, LAW_DEBRIS, LAW_ANCHOR, LAW_CRABS]
 
-const BEACON_INTERVAL_PLIES := 2
+const DEBRIS_FIRST_ROUND := 1      # rodadas do chefe (o tick só roda no turno dele)
+const DEBRIS_SPAWN_ROUNDS := 2
+const DEBRIS_MAX := 4
+const DEBRIS_TIDE_MAX := 4
 const ANCHOR_INTERVAL_PLIES := 6
 const ANCHOR_FIRST_PLY := 3
 const ANCHOR_MAX := 2
@@ -33,27 +42,38 @@ const CRAB_INTERVAL_PLIES := 2
 
 var mover_team: int = 0
 var _ply: int = 0
-# Facho
-var beacon_next: int = -1
-var _beacon_dir: int = 1
+# Destroços: próxima chegada (casa da borda) e de que lado vem a próxima
+var debris_next: Vector2i = Vector2i(-1, -1)
+var _debris_side: int = 1
+var debris_moves: Array = []
+var _debris_rounds: int = 0
+var _debris_tide_lv: int = 0        # nível da maré no último ajuste dos destroços
+var debris_vdir: Dictionary = {}    # instance_id -> +1/-1 (sobe/desce ao longo da beira)
 # Caranguejos: instance_id -> direção (+1 direita / -1 esquerda)
 var crab_dirs: Dictionary = {}
 # Última jogada dos caranguejos ([[de, para], ...]) para a animação
 var crab_moves: Array = []
 
 func _init() -> void:
-	law_id = LAW_BEACON
+	law_id = LAW_DEBRIS
 	if RunManager != null:
 		law_id = RunManager.get_costa_boss_law_id(COSTA_LAWS)
 
 func _strong_tide() -> bool:
 	return law_id == LAW_SPRING_TIDE
 
+func _tide_max_level() -> int:
+	return DEBRIS_TIDE_MAX if law_id == LAW_DEBRIS else -1
+
 func setup(p_board: Board, p_human_team: int, p_ai_team: int, p_sudden_death_mgr: SuddenDeathManager) -> void:
 	super.setup(p_board, p_human_team, p_ai_team, p_sudden_death_mgr)
 	_ply = 0
-	beacon_next = -1
-	_beacon_dir = 1
+	debris_next = Vector2i(-1, -1)
+	_debris_side = 1 if randf() < 0.5 else -1
+	debris_moves = []
+	_debris_rounds = 0
+	_debris_tide_lv = 0
+	debris_vdir = {}
 	crab_dirs = {}
 	crab_moves = []
 
@@ -61,10 +81,8 @@ func apply_board_modifiers() -> void:
 	board.night_boost_team = 0
 	board.beacon_col = -1
 	match law_id:
-		LAW_BEACON:
-			_beacon_dir = 1 if randf() < 0.5 else -1
-			board.beacon_col = int(board.cols / 2.0) - (1 if _beacon_dir > 0 else 0)
-			beacon_next = _next_beacon_col(board.beacon_col)
+		LAW_DEBRIS:
+			debris_next = _pick_debris_spot()
 		LAW_CRABS:
 			_place_crabs()
 
@@ -78,18 +96,16 @@ func get_enemy_fixed_rules() -> Array[RuleCard]:
 		LAW_CRABS:
 			rules.append(RuleCrabs.new())
 		_:
-			rules.append(RuleBeacon.new())
+			rules.append(RuleDebris.new())
 	return rules
 
 func advance_turn() -> Array:
 	var events: Array = []
 	_ply += 1
 	match law_id:
-		LAW_BEACON:
-			if _ply % BEACON_INTERVAL_PLIES == 0:
-				board.beacon_col = beacon_next
-				beacon_next = _next_beacon_col(board.beacon_col)
-				events.append({"type": "beacon", "col": board.beacon_col})
+		LAW_DEBRIS:
+			# acompanha a maré a cada jogada; boia/chega só no fim da rodada (turno do chefe)
+			events.append_array(_tick_debris(mover_team == ai_team))
 		LAW_ANCHOR:
 			events.append_array(_tick_anchors())
 		LAW_CRABS:
@@ -102,9 +118,10 @@ func get_status_text() -> String:
 	if board == null:
 		return ""
 	match law_id:
-		LAW_BEACON:
-			if board.beacon_col >= 0:
-				return "FAROL: SÓ A COLUNA ILUMINADA PODE SER CAPTURADA"
+		LAW_DEBRIS:
+			if tide != null and tide.level() <= 0:
+				return "DESTROÇOS: ESPERANDO A MARÉ · " + tide.get_status_text()
+			return "DESTROÇOS EM %d RODADA(S) · %s" % [_rounds_to_debris(), tide.get_status_text() if tide != null else ""]
 		LAW_ANCHOR:
 			return "ÂNCORA EM %d RODADA(S)" % _rounds_to_anchor()
 	return tide.get_status_text() if tide != null else ""
@@ -132,14 +149,126 @@ func _has_ally_touching(pos: Vector2i, team: int, except: BoardPiece = null) -> 
 				return true
 	return false
 
-# --- Facho do Farol ---------------------------------------------------------
+# --- Destroços à Deriva ----------------------------------------------------
 
-func _next_beacon_col(cur: int) -> int:
-	var nxt: int = cur + _beacon_dir
-	if nxt < 0 or nxt >= board.cols:
-		_beacon_dir = -_beacon_dir
-		nxt = cur + _beacon_dir
-	return clampi(nxt, 0, board.cols - 1)
+func debris_positions() -> Array:
+	var out: Array = []
+	for r in range(board.rows):
+		for c in range(board.cols):
+			var p: BoardPiece = board.grid[r][c]
+			if p != Board.EMPTY and p.is_debris:
+				out.append(Vector2i(c, r))
+	return out
+
+func _rounds_to_debris() -> int:
+	var next: int = DEBRIS_FIRST_ROUND
+	while next <= _debris_rounds:
+		next += DEBRIS_SPAWN_ROUNDS
+	return maxi(1, next - _debris_rounds)
+
+func _debris_free(pos: Vector2i) -> bool:
+	return board.is_valid_pos(pos.y, pos.x) and board.grid[pos.y][pos.x] == Board.EMPTY \
+		and not board.scorched_tiles.has(pos) and not board.fire_tiles.has(pos)
+
+# Casa na beira da água (lado alternado) onde chega o próximo destroço: casa escura
+# livre nas fileiras do meio. (-1,-1) se a maré está seca.
+func _pick_debris_spot() -> Vector2i:
+	if tide == null:
+		return Vector2i(-1, -1)
+	for attempt in range(2):
+		var side: int = _debris_side if attempt == 0 else -_debris_side
+		var col: int = tide.front_col(side)
+		if col < 0:
+			continue
+		var cand: Array = []
+		for r in range(1, board.rows - 1):
+			if (r + col) % 2 == 1 and _debris_free(Vector2i(col, r)):
+				cand.append(Vector2i(col, r))
+		if not cand.is_empty():
+			_debris_side = side
+			return cand[randi() % cand.size()]
+	return Vector2i(-1, -1)
+
+# Move a peça de `from` para `to` (se der) e registra para a animação.
+func _debris_try(from: Vector2i, to: Vector2i, moves: Array) -> bool:
+	if not _debris_free(to) or moves.any(func(m): return m[1] == to):
+		return false
+	var d: BoardPiece = board.grid[from.y][from.x]
+	board.grid[from.y][from.x] = Board.EMPTY
+	board.grid[to.y][to.x] = d
+	if not _both_can_move():
+		board.grid[to.y][to.x] = Board.EMPTY
+		board.grid[from.y][from.x] = d
+		return false
+	moves.append([from, to])
+	return true
+
+func _tick_debris(end_of_round: bool) -> Array:
+	var events: Array = []
+	debris_moves = []
+	var gone: Array = []
+	var lv: int = tide.level() if tide != null else 0
+	# 1) a maré mudou: leva os destroços junto (para dentro ao subir, para fora ao descer)
+	if lv != _debris_tide_lv:
+		var step: int = signi(lv - _debris_tide_lv)
+		for _i in range(absi(lv - _debris_tide_lv)):
+			var list: Array = debris_positions()
+			# os mais à frente primeiro, para não travar os de trás
+			list.sort_custom(func(a, b): return absf(a.x - board.cols / 2.0) * -step < absf(b.x - board.cols / 2.0) * -step)
+			for pos in list:
+				var inward: int = 1 if pos.x < board.cols / 2.0 else -1
+				var dx: int = inward * step
+				var moved: bool = false
+				for dy in ([1, -1] if randf() < 0.5 else [-1, 1]):
+					var to := Vector2i(pos.x + dx, pos.y + dy)
+					if to.y < 1 or to.y > board.rows - 2:
+						continue
+					if not board.is_valid_pos(to.y, to.x):
+						break
+					if _debris_try(pos, to, debris_moves):
+						moved = true
+						break
+				if not moved and step < 0 and not board.is_valid_pos(pos.y, pos.x + dx):
+					board.grid[pos.y][pos.x] = Board.EMPTY   # saiu pela borda com a água
+					gone.append(pos)
+		_debris_tide_lv = lv
+	# 2) destroço que ficou fora da água: a maré levou
+	for pos in debris_positions():
+		if not board.tide_water.has(pos):
+			board.grid[pos.y][pos.x] = Board.EMPTY
+			gone.append(pos)
+	# 3) fim da rodada: boiam 2 fileiras ao longo da beira e chega um novo
+	var spawned: Array = []
+	if end_of_round:
+		_debris_rounds += 1
+		for pos in debris_positions():
+			var d: BoardPiece = board.grid[pos.y][pos.x]
+			var id: int = d.get_instance_id()
+			var vd: int = int(debris_vdir.get(id, 1 if randf() < 0.5 else -1))
+			var to := Vector2i(pos.x, pos.y + 2 * vd)
+			if to.y < 1 or to.y > board.rows - 2 or not board.tide_water.has(to) or not _debris_free(to):
+				vd = -vd
+				to = Vector2i(pos.x, pos.y + 2 * vd)
+			debris_vdir[id] = vd
+			if to.y >= 1 and to.y <= board.rows - 2 and board.tide_water.has(to):
+				_debris_try(pos, to, debris_moves)
+		if lv > 0 and _debris_rounds >= DEBRIS_FIRST_ROUND and (_debris_rounds - DEBRIS_FIRST_ROUND) % DEBRIS_SPAWN_ROUNDS == 0 and debris_positions().size() < DEBRIS_MAX:
+			var at: Vector2i = debris_next
+			if at.x < 0 or not _debris_free(at) or not board.tide_water.has(at):
+				at = _pick_debris_spot()
+			if at.x >= 0:
+				var nd := BoardPiece.make_debris(_debris_side)
+				board.grid[at.y][at.x] = nd
+				if _both_can_move():
+					spawned.append(at)
+					_debris_side = -_debris_side
+				else:
+					board.grid[at.y][at.x] = Board.EMPTY
+	if spawned.size() > 0 or debris_next.x < 0 or not _debris_free(debris_next) or not board.tide_water.has(debris_next):
+		debris_next = _pick_debris_spot()
+	if not debris_moves.is_empty() or not spawned.is_empty() or not gone.is_empty():
+		events.append({"type": "debris", "moves": debris_moves.duplicate(), "spawned": spawned, "gone": gone})
+	return events
 
 # --- Âncora -----------------------------------------------------------------
 

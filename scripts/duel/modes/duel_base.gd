@@ -67,7 +67,7 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, _sudden_death_mgr:
 	if RunManager != null and not TutorialManager.is_active:
 		if RunManager.map_biome == "costa":
 			tide = TideMod.new()
-			tide.setup(p_board, p_human_team, p_ai_team, _strong_tide())
+			tide.setup(p_board, p_human_team, p_ai_team, _strong_tide(), _tide_max_level())
 		elif RunManager.map_biome == "arquivo":
 			gears = GearMod.new()
 			gears.setup(p_board, p_human_team, p_ai_team)
@@ -97,6 +97,10 @@ func refuge_next_col() -> int:
 # Lei Maré Viva do Faroleiro: a maré sobe mais e puxa mais rápido.
 func _strong_tide() -> bool:
 	return false
+
+# Nível máximo da maré (-1 = o padrão do TideMod). Destroços à Deriva: até 4.
+func _tide_max_level() -> int:
+	return -1
 
 # Ilha de basalto: as três casas de cada quina do tabuleiro viram lava (até o fim do
 # duelo), menos as que já começam com peça (ninguém perde peça; o desenho é simétrico

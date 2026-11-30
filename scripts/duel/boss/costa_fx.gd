@@ -92,9 +92,9 @@ static func draw_under(ci: CanvasItem, host, board: Board, off: Vector2, cell: f
 	if host != null and host.current_duel != null and host.current_duel.refuge and board.refuge_col >= 0:
 		_draw_beam(ci, board, off, cell, host.current_duel.refuge_next_col(), true, Color(0.85, 0.95, 1.0))
 		_draw_beam(ci, board, off, cell, board.refuge_col, false, Color(0.85, 0.95, 1.0))
-	if duel != null and duel.law_id == DuelBossCosta.LAW_BEACON and board.beacon_col >= 0:
-		_draw_beam(ci, board, off, cell, duel.beacon_next, true)
-		_draw_beam(ci, board, off, cell, board.beacon_col, false)
+	# Destroços: aviso na casa da borda onde chega o próximo
+	if duel != null and duel.law_id == DuelBossCosta.LAW_DEBRIS and duel.debris_next.x >= 0:
+		TileMarks.warn(ci, cell_rect(off, cell, duel.debris_next), Color(0.85, 0.75, 0.55, 0.9))
 
 static func _draw_beam(ci: CanvasItem, board: Board, off: Vector2, cell: float, col: int, warning: bool, beam_col: Color = Color(1.0, 0.86, 0.45)) -> void:
 	if col < 0:
@@ -180,10 +180,34 @@ static func _draw_buoy(ci: CanvasItem, center: Vector2, cell: float) -> void:
 	for i in range(n):
 		var a: float = TAU * float(i) / float(n)
 		var p: Vector2 = center + Vector2(cos(a), sin(a) * 0.85) * rad
-		var col: Color = Color8(240, 160, 96) if (i / 2) % 2 == 0 else Color8(239, 230, 207)
+		var col: Color = Color8(240, 160, 96) if (i >> 1) % 2 == 0 else Color8(239, 230, 207)
 		ci.draw_rect(Rect2((p - Vector2(u, u)).round(), Vector2(u * 2, u * 2)), col)
 
 # Caranguejo (peça neutra): anda de lado; parado, mexe as pinças devagar.
+# Destroço à deriva: tronco ou baú molhado (props da Costa), balançando na água,
+# com um anel de espuma em volta.
+static func draw_debris(ci: CanvasItem, piece_obj: BoardPiece, center: Vector2, cell: float, scale_factor: float) -> void:
+	var pick: int = posmod(piece_obj.get_instance_id(), 2)
+	var t: Texture2D = tex("res://assets/sprites/biomas/costa/tabuleiro/props/%s.png" % ["prop_11_tronco_sal", "prop_4_bau_molhado"][pick])
+	# escala inteira (pixel art) que cabe numa casa só
+	var k: float = 1.0
+	if t != null:
+		k = maxf(1.0, floorf(minf(cell * scale_factor * 0.8 / t.get_width(), cell * scale_factor * 0.7 / t.get_height())))
+	var bob: float = roundf(sin(now() * 2.2 + float(posmod(piece_obj.get_instance_id(), 7))) * k)
+	# espuma (pixels) em volta
+	var foam := Color(0.88, 0.96, 1.0, 0.75)
+	var rx: float = cell * 0.36 * scale_factor
+	var ry: float = cell * 0.12 * scale_factor
+	for i in range(14):
+		var a: float = TAU * float(i) / 14.0 + now() * 0.6
+		var p: Vector2 = center + Vector2(cos(a) * rx, sin(a) * ry + cell * 0.14)
+		ci.draw_rect(Rect2(p.round(), Vector2(k, k)), foam)
+	if t == null:
+		ci.draw_rect(Rect2(center - Vector2(cell * 0.3, cell * 0.12), Vector2(cell * 0.6, cell * 0.24)), Color8(140, 98, 60))
+		return
+	var sz: Vector2 = t.get_size() * k
+	ci.draw_texture_rect(t, Rect2((center - sz / 2.0 + Vector2(0, bob + cell * 0.04)).round(), sz), false)
+
 static func draw_crab(ci: CanvasItem, piece_obj: BoardPiece, center: Vector2, cell: float, scale_factor: float) -> void:
 	var i: int = posmod(int(now() * 2.0) + piece_obj.get_instance_id(), 4)
 	var t: Texture2D = tex(PERIGOS + "caranguejo/caranguejo_andando_%d.png" % (i + 1))

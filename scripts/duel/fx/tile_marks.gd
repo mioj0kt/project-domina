@@ -19,22 +19,22 @@ static func _px_w(cell: float) -> float:
 
 # Contorno de um grupo de casas: só as arestas que não encostam em outra casa do grupo.
 static func outline_group(ci: CanvasItem, tiles, off: Vector2, cell: float, col: Color, width: float = -1.0) -> void:
-	var set: Dictionary = {}
+	var tile_set: Dictionary = {}
 	for p in tiles:
-		set[p] = true
+		tile_set[p] = true
 	var w: float = _px_w(cell) if width < 0.0 else width
-	for p in set.keys():
+	for p in tile_set.keys():
 		var x0: float = off.x + p.x * cell
 		var y0: float = off.y + p.y * cell
 		var x1: float = x0 + cell
 		var y1: float = y0 + cell
-		if not set.has(p + Vector2i(0, -1)):
+		if not tile_set.has(p + Vector2i(0, -1)):
 			ci.draw_rect(Rect2(x0, y0, cell, w), col)
-		if not set.has(p + Vector2i(0, 1)):
+		if not tile_set.has(p + Vector2i(0, 1)):
 			ci.draw_rect(Rect2(x0, y1 - w, cell, w), col)
-		if not set.has(p + Vector2i(-1, 0)):
+		if not tile_set.has(p + Vector2i(-1, 0)):
 			ci.draw_rect(Rect2(x0, y0, w, cell), col)
-		if not set.has(p + Vector2i(1, 0)):
+		if not tile_set.has(p + Vector2i(1, 0)):
 			ci.draw_rect(Rect2(x1 - w, y0, w, cell), col)
 
 # Aviso: cantoneiras pulsando nos 4 cantos da casa (nunca preenche).
@@ -173,10 +173,10 @@ static func tiles_for_rule(rule_id: String, board: Board, host) -> Array:
 		"spring_tide":
 			out.append_array(board.tide_water.keys())
 			out.append_array(board.tide_pools.keys())
-		"beacon":
-			if board.beacon_col >= 0:
-				for r in range(board.rows):
-					out.append(Vector2i(board.beacon_col, r))
+		"debris":
+			out = _pieces(board, func(p): return p.is_debris)
+			if duel is DuelBossCosta and duel.debris_next.x >= 0:
+				out.append(duel.debris_next)
 		"anchor":
 			out = _pieces(board, func(p): return p.anchored)
 		"crabs":
@@ -227,14 +227,14 @@ static func _find_piece(board: Board, piece) -> Vector2i:
 static func draw_focus(ci: CanvasItem, tiles: Array, board: Board, off: Vector2, cell: float, col: Color) -> void:
 	if tiles.is_empty():
 		return
-	var set: Dictionary = {}
+	var tile_set: Dictionary = {}
 	for p in tiles:
-		set[p] = true
+		tile_set[p] = true
 	for r in range(board.rows):
 		for c in range(board.cols):
-			if not set.has(Vector2i(c, r)):
+			if not tile_set.has(Vector2i(c, r)):
 				ci.draw_rect(Rect2(off.x + c * cell, off.y + r * cell, cell, cell), Color(0.02, 0.02, 0.05, 0.42))
 	var pulse: float = 0.5 + 0.5 * sin(now() * 5.0)
 	var cc := col
 	cc.a = 0.75 + 0.25 * pulse
-	outline_group(ci, set.keys(), off, cell, cc, _px_w(cell) * 1.5)
+	outline_group(ci, tile_set.keys(), off, cell, cc, _px_w(cell) * 1.5)

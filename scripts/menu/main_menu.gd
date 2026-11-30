@@ -62,16 +62,25 @@ func _setup_ui() -> void:
 	# no tabuleiro) e a peça do jogador pula até a opção sob o mouse.
 	_board = MenuBoard.new()
 	_board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_board.add_option("JOGAR", _on_play_pressed)
+	# Run salva (RunSave): CONTINUAR de onde parou ou começar uma NOVA RUN.
+	var has_save: bool = RunSave.exists() and not RunSave.read().is_empty()
+	if has_save:
+		var cont := _board.add_option("CONTINUAR", _on_continue_pressed)
+		cont.tooltip_text = RunSave.summary()
+		_new_run_btn = _board.add_option("NOVA RUN", _on_new_run_pressed)
+		_new_run_btn.tooltip_text = "Começa uma run nova. A run salva é encerrada\n(as Coroas que ela rendeu são pagas)."
+	else:
+		_board.add_option("JOGAR", _on_play_pressed)
+	var grim_idx: int = 2 if has_save else 1
 	var meta_btn := _board.add_option("GRIMÓRIO", _on_meta_pressed, not MetaProgress.grimorio_unlocked)
 	# Grimório bloqueado até o fim da 1ª run (derrota ou vitória).
 	if not MetaProgress.grimorio_unlocked:
 		meta_btn.tooltip_text = "Termine sua primeira run para desbloquear o Grimório."
 	elif MetaProgress.grimorio_just_unlocked:
 		MetaProgress.grimorio_just_unlocked = false
-		_board.set_new(1)
+		_board.set_new(grim_idx)
 	elif can_spend_coroas():
-		_board.set_alert(1)   # "!" no Grimório: dá para girar o Oráculo
+		_board.set_alert(grim_idx)   # "!" no Grimório: dá para girar o Oráculo
 	_board.add_option("TUTORIAL", _on_tutorial_pressed)
 	_board.add_option("SAIR", _on_quit_pressed)
 	center_box.add_child(_board)
@@ -217,6 +226,35 @@ func _on_play_pressed() -> void:
 		_show_tutorial_warning()
 		return
 	_start_run()
+
+var _new_run_btn: Button = null
+var _new_run_armed: bool = false
+
+func _on_continue_pressed() -> void:
+	var scene: String = RunSave.load_into_run()
+	if scene == "":
+		RunSave.clear()   # arquivo velho/estragado: começa do zero
+		_on_play_pressed()
+		return
+	SceneTransition.go(scene)
+
+func _on_new_run_pressed() -> void:
+	# Dois cliques: o primeiro pede confirmação (a run salva é encerrada).
+	if not _new_run_armed:
+		_new_run_armed = true
+		if _new_run_btn != null:
+			_new_run_btn.text = "CONFIRMAR?"
+		await get_tree().create_timer(4.0).timeout
+		if is_instance_valid(_new_run_btn) and _new_run_armed:
+			_new_run_armed = false
+			_new_run_btn.text = "NOVA RUN"
+		return
+	_new_run_armed = false
+	# encerra a run salva como abandono (paga as Coroas que ela rendeu) e começa outra
+	if RunSave.load_into_run() != "":
+		MetaProgress.settle_run(false, false)
+	RunSave.clear()
+	_on_play_pressed()
 
 func _start_run() -> void:
 	if RunManager != null:

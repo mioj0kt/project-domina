@@ -378,10 +378,14 @@ func _add_costa_arquivo_effects(board: Board, pos: Vector2i, effects: Array) -> 
 		effects.append(_fx("A MARÉ VEM AÍ", "A água chega aqui em %d jogada(s)." % duel.tide.plies_to_change(), sea))
 	if board.tide_pools.has(pos):
 		effects.append(_fx("POÇA DE MARÉ", "Quem parar aqui seca a poça. Se for você, ganha ouro.", sea))
+	var dpiece = board.grid[pos.y][pos.x]
+	if dpiece != Board.EMPTY and dpiece.is_debris:
+		effects.append(_fx("DESTROÇO À DERIVA", "Sobra de naufrágio boiando: bloqueia a casa e acompanha a maré (entra quando ela sobe, sai quando ela desce, e boia ao longo da beira). Pule por cima para quebrar (não é obrigatório).", Color(0.85, 0.75, 0.55)))
+	if duel is DuelBossCosta and (duel as DuelBossCosta).law_id == DuelBossCosta.LAW_DEBRIS and pos == (duel as DuelBossCosta).debris_next:
+		effects.append(_fx("CHEGA UM DESTROÇO", "A maré traz um destroço para esta casa na próxima chegada.", Color(0.85, 0.75, 0.55)))
 	if board.beacon_col >= 0 and pos.x == board.beacon_col:
 		effects.append(_fx("FACHO DO FAROL", "Coluna iluminada: só aqui as peças podem ser capturadas nesta rodada.", Color(1.0, 0.86, 0.45)))
-	elif duel is DuelBossCosta and (duel as DuelBossCosta).law_id == DuelBossCosta.LAW_BEACON and pos.x == (duel as DuelBossCosta).beacon_next:
-		effects.append(_fx("PRÓXIMA COLUNA DO FAROL", "O farol ilumina esta coluna na próxima rodada.", Color(1.0, 0.86, 0.45)))
+
 	if board.refuge_col >= 0 and pos.x == board.refuge_col:
 		effects.append(_fx("REFÚGIO DO FAROL", "O farol do mapa ilumina este duelo: nesta coluna nenhuma peça pode ser capturada (suas e do inimigo). O facho anda uma coluna por rodada.", Color(0.85, 0.95, 1.0)))
 	if board.hourglass_tiles.has(pos):

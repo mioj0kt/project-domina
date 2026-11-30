@@ -384,7 +384,9 @@ func _refresh() -> void:
 	_exit_btn.visible = not in_menu
 	_exit_sep.visible = not in_menu   # separador só existe para o botão de sair
 	_exit_armed = false
-	_exit_btn.text = "SAIR PARA O MENU"
+	var tut: bool = TutorialManager != null and TutorialManager.is_active
+	_exit_btn.text = "SAIR PARA O MENU" if tut else "SALVAR E SAIR"
+	_exit_btn.tooltip_text = "" if tut else "A run fica salva. No menu, use CONTINUAR para voltar.\nSe sair no meio de um duelo, ele recomeça do zero."
 
 func _in_main_menu() -> bool:
 	var s := get_tree().current_scene
@@ -436,7 +438,12 @@ func _on_res_step(dir: int) -> void:
 	_refresh()
 
 func _on_exit_pressed() -> void:
-	# Dois cliques: o primeiro pede confirmação (a run em andamento se perde).
+	# Run normal: a run fica salva (RunSave), então sai direto, sem confirmação.
+	if not (TutorialManager != null and TutorialManager.is_active):
+		close()
+		get_tree().call_deferred("change_scene_to_file", MAIN_MENU_PATH)
+		return
+	# Tutorial: dois cliques (o primeiro pede confirmação).
 	if not _exit_armed:
 		_exit_armed = true
 		_exit_btn.text = "CONFIRMAR SAÍDA?"

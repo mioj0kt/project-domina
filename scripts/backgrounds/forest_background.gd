@@ -429,22 +429,18 @@ const COSTA_TREES_LIGHT: Array[String] = [
 	"palmeiras/palmeira_5_jovem_clara", "palmeiras/palmeira_6_seca_clara", "palmeiras/palmeira_1_alta_reta_clara", "palmeiras/palmeira_2_inclinada_vento_clara",
 	"palmeiras/palmeira_3_baixa_larga_clara", "palmeiras/palmeira_4_com_cocos_clara", "palmeiras/palmeira_5_jovem_clara", "palmeiras/palmeira_6_seca_clara",
 	"postes/poste_1_corda_clara", "postes/poste_2_dupla_amarrada_clara", "postes/poste_3_quebrado_clara", "postes/poste_4_sino_boia_clara",
-	"rochas/rocha_1_grande_redonda_clara", "rochas/rocha_2_duas_juntas_clara", "rochas/rocha_3_pontuda_clara",
 ]
 const COSTA_BUSHES_LIGHT: Array[String] = [
-	"rochas/rocha_1_grande_redonda_clara", "rochas/rocha_2_duas_juntas_clara", "rochas/rocha_3_pontuda_clara", "rochas/rocha_4_poca_estrela_clara",
-	"rochas/rocha_5_disco_encalhado_clara", "rochas/rocha_6_alga_pendurada_clara",
+	"props/prop_10_capim_praia", "props/prop_7_duna_pequena", "props/prop_8_monte_conchas", "props/prop_11_tronco_sal",
 ]
 const COSTA_TREES_DARK: Array[String] = [
 	"palmeiras/palmeira_1_alta_reta_escura", "palmeiras/palmeira_2_inclinada_vento_escura", "palmeiras/palmeira_3_baixa_larga_escura", "palmeiras/palmeira_4_com_cocos_escura",
 	"palmeiras/palmeira_5_jovem_escura", "palmeiras/palmeira_6_seca_escura", "palmeiras/palmeira_1_alta_reta_escura", "palmeiras/palmeira_2_inclinada_vento_escura",
 	"palmeiras/palmeira_3_baixa_larga_escura", "palmeiras/palmeira_4_com_cocos_escura", "palmeiras/palmeira_5_jovem_escura", "palmeiras/palmeira_6_seca_escura",
 	"postes/poste_1_corda_escura", "postes/poste_2_dupla_amarrada_escura", "postes/poste_3_quebrado_escura", "postes/poste_4_sino_boia_escura",
-	"rochas/rocha_1_grande_redonda_escura", "rochas/rocha_2_duas_juntas_escura", "rochas/rocha_3_pontuda_escura",
 ]
 const COSTA_BUSHES_DARK: Array[String] = [
-	"rochas/rocha_1_grande_redonda_escura", "rochas/rocha_2_duas_juntas_escura", "rochas/rocha_3_pontuda_escura", "rochas/rocha_4_poca_estrela_escura",
-	"rochas/rocha_5_disco_encalhado_escura", "rochas/rocha_6_alga_pendurada_escura",
+	"props/prop_10_capim_praia", "props/prop_7_duna_pequena", "props/prop_8_monte_conchas", "props/prop_11_tronco_sal",
 ]
 const COSTA_BIG: Array[String] = [
 	"props/prop_1_barco_virado", "props/prop_2_rede_boias", "props/prop_3_ancora_enterrada", "props/prop_4_bau_molhado",
@@ -859,6 +855,7 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 
 	_place_mountains(rng, node_points)
 	_place_lighthouse(node_points)
+	_place_sea_rocks(rng)
 	if _th.has("landmarks"):
 		_place_mountains(rng, node_points, _th["landmarks"], float(_th.get("landmark_div", 18.0)), 14)
 	if not _lava_cells.is_empty():
@@ -917,6 +914,7 @@ var _lake_overlays: Array = []  # [Texture2D, Rect2 mundo] (ilhotas, crosta, cor
 const SEA_DIR := "tabuleiro/agua/"
 var _sea_cells: Dictionary = {}   # Vector2i -> true
 var _sea_foam: Array = []         # [Vector2i casa de areia, ângulo]
+var _sea_area: Rect2 = Rect2()    # área das casas (a moldura fica fora: nada pode passar dela)
 
 func _sea_cell_ok(cell: Vector2i, node_points: Array) -> bool:
 	var ctr := Vector2(cell.x * _tile, cell.y * _tile)
@@ -934,6 +932,7 @@ func _sea_cell_ok(cell: Vector2i, node_points: Array) -> bool:
 func _plan_sea(rng: RandomNumberGenerator, min_col: int, max_col: int, min_row: int, max_row: int, node_points: Array) -> void:
 	_sea_cells.clear()
 	_sea_foam.clear()
+	_sea_area = Rect2((min_col - 0.5) * _tile, (min_row - 0.5) * _tile, (max_col - min_col + 1) * _tile, (max_row - min_row + 1) * _tile)
 	if not bool(_th.get("sea", false)):
 		return
 	var cols: int = max_col - min_col + 1
@@ -983,6 +982,47 @@ func _plan_sea(rng: RandomNumberGenerator, min_col: int, max_col: int, min_row: 
 			if _sea_cells.has(nb) or nb.x < min_col or nb.x > max_col or nb.y < min_row or nb.y > max_row:
 				continue
 			_sea_foam.append([nb, float(e[1])])
+
+# As rochas da Costa ficam só NA ÁGUA (saíram da areia): algumas casas de mar
+# ganham uma rocha, sem encostar uma na outra.
+const SEA_ROCKS := ["rocha_1_grande_redonda", "rocha_2_duas_juntas", "rocha_3_pontuda", "rocha_4_poca_estrela", "rocha_5_disco_encalhado", "rocha_6_alga_pendurada"]
+const SEA_ROCK_CHANCE: float = 0.28
+
+func _place_sea_rocks(rng: RandomNumberGenerator) -> void:
+	if _sea_cells.is_empty():
+		return
+	var used: Dictionary = {}
+	var cells: Array = _sea_cells.keys()
+	cells.sort()
+	for cc in cells:
+		if rng.randf() >= SEA_ROCK_CHANCE:
+			continue
+		var near: bool = false
+		for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1)]:
+			if used.has(cc + dv):
+				near = true
+				break
+		if near:
+			continue
+		var dark: bool = ((cc.x + cc.y) % 2 + 2) % 2 == 1
+		var rock_name: String = SEA_ROCKS[rng.randi() % SEA_ROCKS.size()]
+		var t = _tex(BOARD_DIR + "rochas/%s_%s" % [rock_name, "escura" if dark else "clara"], _dir)
+		if t == null:
+			continue
+		var ctr: Vector2 = Vector2(cc.x * _tile, cc.y * _tile)
+		var pos: Vector2 = _snap(ctr + _jitter(rng, 0.18))
+		# a rocha inteira dentro das casas: encosta para dentro se passar da moldura
+		var half: Vector2 = (t as Texture2D).get_size() * float(_scale) / 2.0
+		var lo: Vector2 = _sea_area.position + half
+		var hi: Vector2 = _sea_area.end - half
+		if lo.x > hi.x or lo.y > hi.y:
+			continue
+		pos = _snap(Vector2(clampf(pos.x, lo.x, hi.x), clampf(pos.y, lo.y, hi.y)))
+		if not _sea_area.encloses(Rect2(pos - half, half * 2.0)):
+			pos = Vector2(clampf(pos.x, lo.x, hi.x), clampf(pos.y, lo.y, hi.y))
+		# 4º campo = escala: o filtro de "enfeite dentro da água/lava" deixa passar
+		_decor.append([t, pos, pos.y, float(_scale)])
+		used[cc] = true
 
 func _draw_sea() -> void:
 	if _sea_cells.is_empty():

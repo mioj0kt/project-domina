@@ -28,4 +28,4 @@ static func infinite_resources() -> bool:
 # e "caldeira" a Caldeira como bioma INICIAL de qualquer run NOVA (dali a run segue a
 # ordem normal de RunManager.BIOME_ORDER) (mapa, fundos dos
 # duelos/loja/aposta e cores das transições). Deixe "" na build final.
-const MAP_BIOME_OVERRIDE: String = "costa"
+const MAP_BIOME_OVERRIDE: String = "arquivo"

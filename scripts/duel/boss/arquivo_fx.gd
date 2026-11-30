@@ -189,7 +189,7 @@ static func _draw_clock_badge(ci: CanvasItem, c: Vector2, cell: float) -> void:
 	ci.draw_line(c, c + Vector2(rad * 0.6, 0), Color8(30, 26, 46), u)
 
 # Estante com rodinhas (peça neutra).
-static func draw_shelf(ci: CanvasItem, piece_obj: BoardPiece, center: Vector2, cell: float, scale_factor: float) -> void:
+static func draw_shelf(ci: CanvasItem, _piece_obj: BoardPiece, center: Vector2, cell: float, scale_factor: float) -> void:
 	var t: Texture2D = tex(PERIGOS + "estante_mov/estante_mov_1.png")
 	if t == null:
 		ci.draw_rect(Rect2(center - Vector2(cell * 0.35, cell * 0.45), Vector2(cell * 0.7, cell * 0.9)), Color8(78, 50, 36))

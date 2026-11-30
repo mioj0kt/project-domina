@@ -31,7 +31,9 @@ var _phase: int = 0
 var _soak: Dictionary = {}       # instance_id -> jogadas do time terminadas na água
 var low_tide_plies: int = 0       # Maré Baixa (carta): água recolhida por N jogadas
 
-func setup(p_board: Board, p_human: int, p_ai: int, strong: bool = false) -> void:
+# strong: Maré Viva (sobe até 3 e a correnteza puxa depois de 1 jogada).
+# max_lv >= 0 força o nível máximo (Destroços à Deriva: a maré vai até 4 colunas).
+func setup(p_board: Board, p_human: int, p_ai: int, strong: bool = false, max_lv: int = -1) -> void:
 	board = p_board
 	human_team = p_human
 	ai_team = p_ai
@@ -40,6 +42,8 @@ func setup(p_board: Board, p_human: int, p_ai: int, strong: bool = false) -> voi
 	if strong:
 		max_level = 3
 		current_after = 1
+	if max_lv >= 0:
+		max_level = max_lv
 	_apply_level()
 	_place_pools()
 
@@ -58,7 +62,22 @@ func next_level() -> int:
 	return mini(_levels()[(_phase + 1) % _levels().size()], max_level)
 
 func _levels() -> Array:
-	return [0, 1, 2, 3, 2, 1] if max_level >= 3 else LEVELS
+	# sobe de 1 em 1 até o máximo e desce de volta (0,1,2,1 / 0,1,2,3,2,1 / 0,1,2,3,4,3,2,1)
+	if max_level <= 2:
+		return LEVELS
+	var out: Array = []
+	for i in range(max_level + 1):
+		out.append(i)
+	for i in range(max_level - 1, 0, -1):
+		out.append(i)
+	return out
+
+# Coluna da beira da água (a mais para dentro que está alagada) de um lado: -1 = seco.
+func front_col(side: int) -> int:
+	var lv: int = mini(level(), int(board.cols / 2.0) - 1)
+	if lv <= 0:
+		return -1
+	return lv - 1 if side < 0 else board.cols - lv
 
 func plies_to_change() -> int:
 	return TIDE_INTERVAL_PLIES - (_ply % TIDE_INTERVAL_PLIES)
