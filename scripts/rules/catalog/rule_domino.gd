@@ -30,5 +30,5 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 			continue
 		board.grid[q.y][q.x] = Board.EMPTY
 		board.piece_destroyed.emit(q, target)
-		board.rule_fired.emit(id)
+		board.fire_rule(self)
 		return

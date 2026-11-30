@@ -36,6 +36,10 @@ const SKIN_CUME := "cume"
 #  - SKIN_CALDEIRA: duelos da Caldeira. Mesma montagem do Cume (borda de basalto
 #    inteira fora das casas), com escorridas de lava saindo por baixo da borda.
 const SKIN_CALDEIRA := "caldeira"
+#  - SKIN_COSTA / SKIN_ARQUIVO: Costa do Farol e Arquivo das Horas. Mesma montagem
+#    do Cume (borda de 18 px inteira fora das casas), com a arte de cada bioma.
+const SKIN_COSTA := "costa"
+const SKIN_ARQUIVO := "arquivo"
 
 const _DESERT_DIR := "res://assets/sprites/biomas/deserto/tabuleiro/"
 const _DESERT_LIGHT: Array[String] = [
@@ -80,11 +84,23 @@ const _CALDEIRA_DARK: Array[String] = [
 	"casa_escura_1", "casa_escura_1", "casa_escura_2", "casa_escura_3", "casa_escura_4", "casa_escura_5",
 	"casa_escura_6", "casa_escura_7", "casa_escura_8", "casa_escura_9", "casa_escura_10", "casa_escura_11", "casa_escura_12",
 ]
+const _COSTA_DIR := "res://assets/sprites/biomas/costa/tabuleiro/"
+const _ARQUIVO_DIR := "res://assets/sprites/biomas/arquivo/tabuleiro/"
+const _EIGHT_LIGHT: Array[String] = [
+	"casa_clara_1", "casa_clara_1", "casa_clara_2", "casa_clara_3", "casa_clara_4",
+	"casa_clara_5", "casa_clara_6", "casa_clara_7", "casa_clara_8",
+]
+const _EIGHT_DARK: Array[String] = [
+	"casa_escura_1", "casa_escura_1", "casa_escura_2", "casa_escura_3", "casa_escura_4",
+	"casa_escura_5", "casa_escura_6", "casa_escura_7", "casa_escura_8",
+]
 const _SHEET_SKINS := {
 	SKIN_DESERT: {"dir": _DESERT_DIR, "light": _DESERT_LIGHT, "dark": _DESERT_DARK},
 	SKIN_MINE: {"dir": _MINE_DIR, "light": _MINE_LIGHT, "dark": _MINE_DARK},
 	SKIN_CUME: {"dir": _CUME_DIR, "light": _CUME_LIGHT, "dark": _CUME_DARK},
 	SKIN_CALDEIRA: {"dir": _CALDEIRA_DIR, "light": _CALDEIRA_LIGHT, "dark": _CALDEIRA_DARK},
+	SKIN_COSTA: {"dir": _COSTA_DIR, "light": _EIGHT_LIGHT, "dark": _EIGHT_DARK},
+	SKIN_ARQUIVO: {"dir": _ARQUIVO_DIR, "light": _EIGHT_LIGHT, "dark": _EIGHT_DARK},
 }
 static func _is_sheet(skin_id: String) -> bool:
 	return _SHEET_SKINS.has(skin_id)
@@ -309,7 +325,7 @@ static func has_sprite(skin_id: String = SKIN_WOOD) -> bool:
 # quem centraliza o tabuleiro na viewport, já que a moldura cresce PRA
 # FORA do retângulo das casinhas (ver draw_frame).
 static func get_frame_px(cell_size: float, skin_id: String = SKIN_WOOD) -> float:
-	if skin_id == SKIN_MINE or skin_id == SKIN_CUME or skin_id == SKIN_CALDEIRA:
+	if skin_id == SKIN_MINE or skin_id == SKIN_CUME or skin_id == SKIN_CALDEIRA or skin_id == SKIN_COSTA or skin_id == SKIN_ARQUIVO:
 		return cell_size * (_MINE_FRAME_T / _D_TILE)
 	if _is_sheet(skin_id):
 		return cell_size * (_D_MARGIN_Y / _D_TILE)
@@ -528,6 +544,42 @@ static func _desert_pick(r: int, c: int, _is_light: bool, count: int) -> int:
 		k += 1
 	return i
 
+# Índice da casa "mais lisa" do bioma (menos pixels fora da cor principal), em cache.
+static func _plain_index(skin_id: String, is_light: bool) -> int:
+	var key: String = "plain_light" if is_light else "plain_dark"
+	var sh: Dictionary = _sheets[skin_id]
+	if sh.has(key):
+		return int(sh[key])
+	var pool: Array = sh["light" if is_light else "dark"]
+	var best: int = 0
+	var best_score: int = 1 << 30
+	for i in range(pool.size()):
+		var img: Image = (pool[i] as Texture2D).get_image()
+		if img == null:
+			continue
+		if img.is_compressed():
+			img.decompress()
+		var counts: Dictionary = {}
+		for y in range(img.get_height()):
+			for x in range(img.get_width()):
+				var k: int = img.get_pixel(x, y).to_rgba32()
+				counts[k] = int(counts.get(k, 0)) + 1
+		var top: int = 0
+		var top2: int = 0
+		for v in counts.values():
+			if v > top:
+				top2 = top
+				top = v
+			elif v > top2:
+				top2 = v
+		# o que sobra fora das 2 cores principais (fundo + sombra da casa) é enfeite
+		var score: int = img.get_width() * img.get_height() - top - top2
+		if score < best_score:
+			best_score = score
+			best = i
+	sh[key] = best
+	return best
+
 static func _draw_sheet_tiles(canvas: CanvasItem, skin_id: String, board_offset: Vector2, rows: int, cols: int, cell_size: float, tint_light: Color, tint_dark: Color) -> void:
 	_ensure_sheet(skin_id)
 	if not _sheets[skin_id]["ok"]:
@@ -536,7 +588,12 @@ static func _draw_sheet_tiles(canvas: CanvasItem, skin_id: String, board_offset:
 		for c in range(cols):
 			var is_light: bool = (r + c) % 2 == 0
 			var pool: Array = _sheets[skin_id]["light" if is_light else "dark"]
-			var tex: Texture2D = pool[_desert_pick(r, c, is_light, pool.size())]
+			var pick: int = _desert_pick(r, c, is_light, pool.size())
+			# Metade das casas usa a variação mais lisa do bioma: menos enfeite
+			# competindo com os efeitos de verdade (maré, farol, fogo...).
+			if absi(hash(Vector2i(c * 7 + 1, r * 13 + 5))) % 2 == 0:
+				pick = _plain_index(skin_id, is_light)
+			var tex: Texture2D = pool[pick]
 			var rect := Rect2(board_offset.x + c * cell_size, board_offset.y + r * cell_size, cell_size, cell_size)
 			canvas.draw_texture_rect(tex, rect, false, tint_light if is_light else tint_dark)
 
@@ -554,6 +611,9 @@ static func _draw_sheet_frame(canvas: CanvasItem, skin_id: String, board_offset:
 		return
 	if skin_id == SKIN_CALDEIRA:
 		_draw_cume_frame(canvas, board_offset, rows, cols, cell_size, tint, SKIN_CALDEIRA, _CALDEIRA_DRIP)
+		return
+	if skin_id == SKIN_COSTA or skin_id == SKIN_ARQUIVO:
+		_draw_cume_frame(canvas, board_offset, rows, cols, cell_size, tint, skin_id)
 		return
 	var tex: Texture2D = _sheets[skin_id]["frame"]
 	var S: float = cell_size / _D_TILE
@@ -668,8 +728,13 @@ static func _draw_mine_frame(canvas: CanvasItem, board_offset: Vector2, rows: in
 # Caldeira: a faixa de baixo da folha tem 18 px de borda + 9 px de escorridas de
 # lava penduradas (que ficam por baixo da borda, fora do tabuleiro).
 const _CALDEIRA_DRIP: float = 9.0
+const _COSTA_CORNER_EXTRA: float = 7.0   # a roda da quina de baixo começa 24 linhas acima do fim da arte
 
-static func _draw_cume_frame(canvas: CanvasItem, board_offset: Vector2, rows: int, cols: int, cell_size: float, tint: Color, skin_id: String = SKIN_CUME, drip: float = 0.0) -> void:
+# corner_extra: quantas linhas a quina de BAIXO sobe acima da faixa de baixo na
+# arte (na Costa a roda de madeira da quina é mais alta que a tábua).
+static func _draw_cume_frame(canvas: CanvasItem, board_offset: Vector2, rows: int, cols: int, cell_size: float, tint: Color, skin_id: String = SKIN_CUME, drip: float = 0.0, corner_extra: float = -1.0) -> void:
+	if corner_extra < 0.0:
+		corner_extra = _COSTA_CORNER_EXTRA if skin_id == SKIN_COSTA else 0.0
 	if not _sheets.has(skin_id) or _sheets[skin_id]["frame"] == null:
 		return
 	var tex: Texture2D = _sheets[skin_id]["frame"]
@@ -691,7 +756,8 @@ static func _draw_cume_frame(canvas: CanvasItem, board_offset: Vector2, rows: in
 	var cs := Vector2(tt, tt)
 	canvas.draw_texture_rect_region(tex, Rect2(outer_pos, cd), Rect2(Vector2.ZERO, cs), tint)
 	canvas.draw_texture_rect_region(tex, Rect2(Vector2(outer_end.x - cd.x, outer_pos.y), cd), Rect2(Vector2(W - tt, 0.0), cs), tint)
-	var cdb := Vector2(tt, bt) * S
-	var csb := Vector2(tt, bt)
-	canvas.draw_texture_rect_region(tex, Rect2(Vector2(outer_pos.x, outer_end.y - cd.y), cdb), Rect2(Vector2(0.0, H - bt), csb), tint)
-	canvas.draw_texture_rect_region(tex, Rect2(Vector2(outer_end.x - cd.x, outer_end.y - cd.y), cdb), Rect2(Vector2(W - tt, H - bt), csb), tint)
+	var ce: float = corner_extra
+	var cdb := Vector2(tt, bt + ce) * S
+	var csb := Vector2(tt, bt + ce)
+	canvas.draw_texture_rect_region(tex, Rect2(Vector2(outer_pos.x, outer_end.y - cd.y - ce * S), cdb), Rect2(Vector2(0.0, H - bt - ce), csb), tint)
+	canvas.draw_texture_rect_region(tex, Rect2(Vector2(outer_end.x - cd.x, outer_end.y - cd.y - ce * S), cdb), Rect2(Vector2(W - tt, H - bt - ce), csb), tint)

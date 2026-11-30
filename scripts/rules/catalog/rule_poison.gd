@@ -22,4 +22,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 	if attacker == null or attacker.owner_team != board.human_team_color or pos.x < 0:
 		return
 	board.fire_tiles[pos] = FIRE_TURNS
-	board.rule_fired.emit(id)
+	board.fire_rule(self)

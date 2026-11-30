@@ -22,4 +22,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 		var attacker: BoardPiece = context.get("attacker")
 		if attacker != null and attacker.owner_team == board.human_team_color:
 			RunManager.add_effect_gold(CAPTURE_BONUS)
-			board.rule_fired.emit(id)
+			board.fire_rule(self)

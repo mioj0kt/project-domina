@@ -45,6 +45,11 @@ var top_overlap_px: float = 0.0
 var _unit: int = 3
 var _sand: bool = false              # deserto: desenha a areia caindo
 var _sand_spots: Array = []          # [x, y, semente, comprimento, ritmo, intermitente]
+var _water: bool = false             # costa: cachoeiras animadas
+var _falls: Array = []               # [x, y0, y1, fase] colunas de água da arte
+const WATER_LIGHT := Color("e8f8f4")
+const WATER_MID := Color("bfe6e0")
+const WATER_SPEED: float = 26.0      # px de arte / s descendo a cachoeira
 var _tex: ImageTexture = null
 var _camera: Camera2D = null
 var _t: float = 0.0
@@ -65,9 +70,10 @@ func build(board_rect: Rect2, unit: int, camera: Camera2D) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var w: int = int(ceil(board_rect.size.x / float(unit)))
 	if biome != "" and ResourceLoader.exists((BIOME_DIR % biome) + "base_faixa_1.png"):
-		_tex = _make_biome_texture(biome, w, _sand_spots)
+		_tex = _make_biome_texture(biome, w, _sand_spots, _falls)
 		_height_px = float(ART_HEIGHT * unit)
 		_sand = biome == "deserto" and not _sand_spots.is_empty()
+		_water = biome == "costa" and not _falls.is_empty()
 		_setup_floating_rocks(w)
 	else:
 		_tex = _make_art_texture(w) if _has_art() else _make_texture(w, _height_units(w))
@@ -120,6 +126,8 @@ func _draw() -> void:
 	if _sand:
 		for sp in _sand_spots:
 			_draw_sand_stream(sp)
+	if _water:
+		_draw_falls()
 
 # Cada fio solta grãos num ritmo fixo; o grão j nasceu em j/ritmo e cai com
 # gravidade, abrindo um pouco para os lados e sumindo no fim do percurso.
@@ -162,6 +170,31 @@ func _draw_sand_stream(sp: Array) -> void:
 			c.a *= 0.45
 			draw_rect(Rect2(Vector2(gx, gy - 1.0) * u, Vector2(u, u)), c)
 
+# Costa: a água das cachoeiras da arte "corre" (faixas claras descendo pela
+# coluna) e pinga gotas no fim de cada fio. Tudo derivado do tempo.
+func _draw_falls() -> void:
+	var u: float = float(_unit)
+	for f in _falls:
+		var x: float = float(f[0])
+		var y0: int = int(f[1])
+		var y1: int = int(f[2])
+		var ph: float = float(f[3])
+		var run: float = _t * WATER_SPEED + ph
+		for y in range(y0, y1 + 1):
+			var k: float = fposmod(float(y) - run, 9.0)
+			if k < 1.0:
+				draw_rect(Rect2(Vector2(x, float(y)) * u, Vector2(u, u)), WATER_LIGHT)
+			elif k < 2.0:
+				draw_rect(Rect2(Vector2(x, float(y)) * u, Vector2(u, u)), WATER_MID)
+		# gotas caindo do fim do fio
+		if int(f[4]) == 1:
+			for j in range(3):
+				var age: float = fposmod(_t * 0.9 + ph * 0.13 + float(j) / 3.0, 1.0)
+				var fall: float = 0.5 * 60.0 * age * age * 1.6 + 4.0 * age
+				var c := WATER_MID
+				c.a = 1.0 - age
+				draw_rect(Rect2(Vector2(x, float(y1) + 2.0 + round(fall)) * u, Vector2(u, u)), c)
+
 static func _sand_on(j: int, sd: int) -> bool:
 	# rajadas: blocos de 8 grãos, ~60% ligados, variando por fio
 	@warning_ignore("integer_division")
@@ -172,7 +205,7 @@ func _process(delta: float) -> void:
 	if _camera == null or not is_instance_valid(_camera):
 		return
 	_t += delta
-	if _sand or not _rocks.is_empty():
+	if _sand or _water or not _rocks.is_empty():
 		queue_redraw()
 	var steps: float = round(sin(_t * TAU / BOB_PERIOD) * float(BOB_STEPS))
 	_camera.offset = Vector2(0.0, steps * float(_unit))
@@ -214,7 +247,7 @@ static func _img(path: String) -> Image:
 # Base do bioma: ponta esquerda + faixas sorteadas (nunca a mesma duas vezes
 # seguidas) + ponta direita, e pendentes grudados no contorno de baixo. O
 # sorteio é fixo para o bioma e a largura, então a ilha não muda entre visitas.
-static func _make_biome_texture(b: String, w: int, sand_out: Array) -> ImageTexture:
+static func _make_biome_texture(b: String, w: int, sand_out: Array, falls_out: Array = []) -> ImageTexture:
 	var key := "%s_%d" % [b, w]
 	var dir: String = BIOME_DIR % b
 	var left: Image = _img(dir + "base_ponta_esq.png")
@@ -318,7 +351,30 @@ static func _make_biome_texture(b: String, w: int, sand_out: Array) -> ImageText
 				var gaps: bool = rng.randf() < 0.55
 				sand_out.append([sx, bottom[sx], rng.randi() % 100000, rng.randf_range(26.0, 54.0),
 					rng.randf_range(12.0, 18.0) if gaps else rng.randf_range(9.0, 15.0), gaps])
+	# costa: acha as colunas de água (tons de ciano/branco da arte) para animar
+	falls_out.clear()
+	if b == "costa":
+		for cx in range(total):
+			var y: int = 0
+			while y < h:
+				if _is_water(img.get_pixel(cx, y)):
+					var ys: int = y
+					while y < h and _is_water(img.get_pixel(cx, y)):
+						y += 1
+					if y - ys >= 6:
+						# fase igual para colunas vizinhas da mesma cachoeira
+						@warning_ignore("integer_division")
+						var ph: float = float(absi(hash(Vector2i(cx / 3, ys / 6))) % 90) / 10.0
+						# só a coluna do meio do fio pinga (evita chuva de gotas)
+						var drip: int = 1 if (y >= h - 2 or img.get_pixel(cx, y).a < 0.5) and cx % 3 == 1 else 0
+						falls_out.append([cx, ys, y - 1, ph, drip])
+				else:
+					y += 1
 	return ImageTexture.create_from_image(img)
+
+static func _is_water(c: Color) -> bool:
+	# ciano claro/médio e espuma branca-azulada da arte da costa
+	return c.a > 0.5 and c.b > 0.55 and c.g > 0.55 and c.r < c.g and c.g - c.r > 0.04
 
 static func _make_texture(w: int, h: int) -> ImageTexture:
 	var key := Vector2i(w, h)

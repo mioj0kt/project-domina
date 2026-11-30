@@ -282,13 +282,16 @@ func _build_forest(layers: Array[Array]) -> void:
 	# Uma coluna a menos de cada lado (antes: só do direito), então a largura
 	# fica simétrica em torno do centro; a câmera acompanha o centro do tabuleiro.
 	forest.build(layers, TILE_SIZE, MAP_SPRITE_SCALE, -half + 1, half - 1, min_r - 2, max_r + 2)
+	if _current_biome() == "costa":
+		var lit: MapNode = _pick_lit_node(layers)
+		forest.set_beam_target(lit.position if lit != null else Vector2.INF)
 	if camera != null:
 		camera.position.x = roundf(forest.world_rect.get_center().x)
 	# Base rochosa: o mapa é uma ilha flutuando no espaço (atrás do tabuleiro).
 	island_base = IslandBase.new()
 	island_base.name = "IslandBase"
 	island_base.biome = _current_biome()
-	if island_base.biome == "cume":
+	if island_base.biome == "cume" or island_base.biome == "costa":
 		# franja de sincelos da moldura do cume: 5 px nativos (casa de 26 px) + 1 de encaixe
 		island_base.top_overlap_px = 6.0 * forest._tile / 26.0
 	add_child(island_base)
@@ -550,6 +553,46 @@ func _assign_covers(layers: Array[Array]) -> void:
 const STORM_CHANCE: float = 0.55      # chance por fileira de nascer uma tempestade
 const STORM_MAX: int = 2
 var storms: Array = []
+
+# Costa do Farol: o farol mira num nodo de duelo à frente do jogador. Mantém o
+# mesmo alvo enquanto ele continuar à frente; senão escolhe outro (de preferência
+# um dos próximos nodos que dá para escolher agora).
+func _pick_lit_node(layers: Array) -> MapNode:
+	var ahead: Array = []
+	var seen: Dictionary = {}
+	var stack: Array = []
+	if RunManager.current_node != null:
+		stack.append_array(RunManager.current_node.children)
+	else:
+		for layer in layers:
+			for n in layer:
+				stack.append(n)
+	while not stack.is_empty():
+		var n: MapNode = stack.pop_back()
+		if seen.has(n):
+			continue
+		seen[n] = true
+		ahead.append(n)
+		stack.append_array(n.children)
+	var duels: Array = ahead.filter(func(n): return _is_duel(n))
+	if duels.is_empty():
+		RunManager.costa_lit_node = Vector2i(-999, -999)
+		return null
+	for n in duels:
+		if n.id == RunManager.costa_lit_node:
+			return n
+	var next: Array = []
+	if RunManager.current_node != null:
+		next = RunManager.current_node.children.filter(func(n): return _is_duel(n))
+	var pool: Array = next if not next.is_empty() else duels
+	if next.is_empty():
+		# o duelo mais perto da peça (menos fileiras à frente)
+		var ref: Vector2 = RunManager.current_node.position if RunManager.current_node != null else Vector2(0, 1e9)
+		pool.sort_custom(func(a, b): return absf(a.position.y - ref.y) < absf(b.position.y - ref.y))
+		pool = pool.slice(0, mini(2, pool.size()))
+	var pick: MapNode = pool[absi(hash(RunManager.current_node.id if RunManager.current_node != null else Vector2i.ZERO)) % pool.size()]
+	RunManager.costa_lit_node = pick.id
+	return pick
 
 func _is_duel(n: MapNode) -> bool:
 	return n.type == MapNode.NodeType.Duelo or n.type == MapNode.NodeType.DueloForte
@@ -1335,6 +1378,7 @@ func _on_node_clicked(node: MapNode) -> void:
 	RunManager.current_node_bridge = node.bridge and _is_duel(node)
 	RunManager.current_node_scorched = node.scorched and _is_duel(node)
 	RunManager.current_node_island = node.island and _is_duel(node)
+	RunManager.current_node_lit = _current_biome() == "costa" and _is_duel(node) and node.id == RunManager.costa_lit_node
 	
 	match node.type:
 		MapNode.NodeType.Duelo, MapNode.NodeType.DueloForte, MapNode.NodeType.Chefe:

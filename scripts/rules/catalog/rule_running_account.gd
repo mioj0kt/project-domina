@@ -28,4 +28,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 		total += STEP * ladder
 	if total > 0 and RunManager != null:
 		RunManager.add_gold(total)
-		board.rule_fired.emit(id)
+		board.fire_rule(self)

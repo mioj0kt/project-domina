@@ -28,7 +28,7 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 			if attacker and attacker.owner_team == board.human_team_color:
 				consecutive_captures += 1
 				captured_this_turn = true
-				board.rule_fired.emit(id)
+				board.fire_rule(self)
 		&"turn_started":
 			if not captured_this_turn:
 				consecutive_captures = 0

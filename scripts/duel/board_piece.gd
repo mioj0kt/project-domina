@@ -25,6 +25,7 @@ var is_cactus: bool = false
 # Rocha do Desabamento (chefe da Mina): também é uma "árvore" neutra (bloqueia,
 # qualquer lado derruba pulando por cima, opcional); só muda o desenho.
 var is_rock: bool = false
+var is_shelf: bool = false   # Arquivo das Horas: estante com rodinhas que desliza pela coluna (GearMod)
 # Lampião (chefe da Mina): a peça presa (rooted_turns) está ofuscada pela luz,
 # não enraizada — só muda o desenho do status.
 var dazzled: bool = false
@@ -56,6 +57,18 @@ var winded: bool = false
 var polar_shield: bool = false
 # Carta Congelar: turnos (do dono) que a peça ainda fica congelada; ao zerar, descongela.
 var freeze_turns: int = 0
+# Costa do Farol (chefe): âncora (presa até uma aliada encostar na diagonal),
+# beliscão do caranguejo (perde a próxima jogada) e o caranguejo em si (neutro).
+var anchored: bool = false
+var pinched: bool = false
+var is_crab: bool = false
+# Bóia (carta): imune à correnteza e captura mesmo na água.
+var buoy_turns: int = 0
+# Arquivo das Horas: ponteiro do relógio (perde a próxima jogada) e
+# Marca-Página (carta): se for capturada, volta para a casa marcada.
+var clocked: bool = false
+var bookmark_turns: int = 0
+var bookmark_pos: Vector2i = Vector2i(-1, -1)
 # --- Chefe da Caldeira ---
 # Coroa Torta: Dama recém-coroada "sem acabamento": anda e captura só 1 casa até
 # a primeira captura (aí vira Dama completa).
@@ -75,6 +88,18 @@ static func make_rock() -> BoardPiece:
 	var t = BoardPiece.new(Board.NEUTRAL, false)
 	t.is_tree = true
 	t.is_rock = true
+	return t
+
+static func make_shelf() -> BoardPiece:
+	var t = BoardPiece.new(Board.NEUTRAL, false)
+	t.is_tree = true
+	t.is_shelf = true
+	return t
+
+static func make_crab() -> BoardPiece:
+	var t = BoardPiece.new(Board.NEUTRAL, false)
+	t.is_tree = true
+	t.is_crab = true
 	return t
 
 static func make_cactus() -> BoardPiece:
@@ -106,6 +131,7 @@ func clone() -> BoardPiece:
 	copy.is_sarcophagus = is_sarcophagus
 	copy.is_cactus = is_cactus
 	copy.is_rock = is_rock
+	copy.is_shelf = is_shelf
 	copy.dazzled = dazzled
 	copy.is_mummy = is_mummy
 	copy.mummy_owner = mummy_owner
@@ -120,4 +146,11 @@ func clone() -> BoardPiece:
 	copy.winded = winded
 	copy.polar_shield = polar_shield
 	copy.freeze_turns = freeze_turns
+	copy.anchored = anchored
+	copy.pinched = pinched
+	copy.is_crab = is_crab
+	copy.buoy_turns = buoy_turns
+	copy.clocked = clocked
+	copy.bookmark_turns = bookmark_turns
+	copy.bookmark_pos = bookmark_pos
 	return copy

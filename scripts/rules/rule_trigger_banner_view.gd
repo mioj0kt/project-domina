@@ -24,10 +24,16 @@ class _SparkIcon:
 # Emitido junto com cada letreiro que pertence a uma Lei (rule_id preenchido):
 # a HUD faz o slot da Lei tremer/brilhar.
 signal rule_fired(rule_id: String)
+# Igual, mas sabendo de quem é a Lei que agiu (o jogador e o inimigo podem ter
+# a mesma Lei: só a do dono deve brilhar).
+signal rule_fired_for_team(rule_id: String, team: int)
 
-func pop_rule_trigger(world_pos: Vector2, rule_name: String, color: Color = Color(1.0, 0.85, 0.3), rule_id: String = "") -> void:
+func pop_rule_trigger(world_pos: Vector2, rule_name: String, color: Color = Color(1.0, 0.85, 0.3), rule_id: String = "", team: int = -1) -> void:
 	if rule_id != "":
-		rule_fired.emit(rule_id)
+		if team >= 0:
+			rule_fired_for_team.emit(rule_id, team)
+		else:
+			rule_fired.emit(rule_id)
 	# Tutorial: a primeira vez que uma Lei age vira um momento "viu só?".
 	TutorialManager.report_event("law_triggered")
 	TutorialManager.report_law_applied()

@@ -165,6 +165,8 @@ func _get_tile_effects(board: Board, row: int, col: int) -> Array:
 			"affects": "both",
 			"title_color": Color(0.7, 0.9, 1.0)
 		})
+	# Costa do Farol (maré + chefe) e Arquivo das Horas (mecanismo + chefe).
+	_add_costa_arquivo_effects(board, pos, effects)
 	# Leis do Chefe da Caldeira.
 	if board.anvil_tiles.has(pos):
 		var cool: int = int(board.anvil_tiles[pos])
@@ -361,3 +363,57 @@ func _get_rule_affects(board: Board, rule_id: String) -> String:
 				RuleCard.Scope.BOTH:
 					return "both"
 	return "both"
+
+func _fx(title: String, desc: String, col: Color, affects: String = "both") -> Dictionary:
+	return {"title": title, "desc": desc, "affects": affects, "title_color": col}
+
+func _add_costa_arquivo_effects(board: Board, pos: Vector2i, effects: Array) -> void:
+	var duel = host.current_duel
+	var p: BoardPiece = board.grid[pos.y][pos.x] if board.is_valid_pos(pos.y, pos.x) else Board.EMPTY
+	var sea := Color(0.6, 0.88, 0.86)
+	var brass := Color(0.96, 0.82, 0.44)
+	if board.tide_water.has(pos):
+		effects.append(_fx("MARÉ", "Casa alagada: peça comum aqui não captura (está nadando). A Dama nada normal. Peça comum que termina 2 jogadas do time na água é puxada pela correnteza para o meio.", sea))
+	elif duel != null and duel.get("tide") != null and duel.tide.warning_tiles().has(pos):
+		effects.append(_fx("A MARÉ VEM AÍ", "A água chega aqui em %d jogada(s)." % duel.tide.plies_to_change(), sea))
+	if board.tide_pools.has(pos):
+		effects.append(_fx("POÇA DE MARÉ", "Quem parar aqui seca a poça. Se for você, ganha ouro.", sea))
+	if board.beacon_col >= 0 and pos.x == board.beacon_col:
+		effects.append(_fx("FACHO DO FAROL", "Coluna iluminada: só aqui as peças podem ser capturadas nesta rodada.", Color(1.0, 0.86, 0.45)))
+	elif duel is DuelBossCosta and (duel as DuelBossCosta).law_id == DuelBossCosta.LAW_BEACON and pos.x == (duel as DuelBossCosta).beacon_next:
+		effects.append(_fx("PRÓXIMA COLUNA DO FAROL", "O farol ilumina esta coluna na próxima rodada.", Color(1.0, 0.86, 0.45)))
+	if board.refuge_col >= 0 and pos.x == board.refuge_col:
+		effects.append(_fx("REFÚGIO DO FAROL", "O farol do mapa ilumina este duelo: nesta coluna nenhuma peça pode ser capturada (suas e do inimigo). O facho anda uma coluna por rodada.", Color(0.85, 0.95, 1.0)))
+	if board.hourglass_tiles.has(pos):
+		effects.append(_fx("AMPULHETA", "A primeira peça que parar aqui vira a ampulheta: a Morte Súbita fica parada por 2 rodadas (uma vez por duelo).", brass))
+	if duel != null and duel.get("gears") != null:
+		var gm: GearMod = duel.gears
+		if gm.block.x >= 0 and pos.x >= gm.block.x and pos.x <= gm.block.x + 1 and pos.y >= gm.block.y and pos.y <= gm.block.y + 1:
+			effects.append(_fx("ENGRENAGEM", "Daqui a %d jogada(s) este bloco dá meia-volta: as peças das duas casas escuras trocam de lugar." % gm.plies_to_turn(), brass))
+	if duel is DuelBossArquivo:
+		var da: DuelBossArquivo = duel
+		if da.law_id == DuelBossArquivo.LAW_PAGE_TURN and da.page_rows.has(pos.y):
+			effects.append(_fx("PÁGINA MARCADA", "Esta fileira troca de lugar com a outra marcada daqui a %d jogada(s), com as peças em cima." % da.plies_to(DuelBossArquivo.PAGE_INTERVAL_PLIES), brass))
+		if da.law_id == DuelBossArquivo.LAW_REWIND and da.rewind_piece != null and da.rewind_pos == pos:
+			effects.append(_fx("MARCA-PÁGINA DO CRONISTA", "A peça do chefe que você capturou aqui volta para esta casa daqui a %d jogada(s), se ela estiver livre." % da.plies_to(DuelBossArquivo.REWIND_INTERVAL_PLIES), Color(0.95, 0.55, 0.5)))
+		if da.law_id == DuelBossArquivo.LAW_CLOCK:
+			var nb: int = (da.big_hand + 1) % 8
+			if da.hand_tiles(nb, true).has(pos) or da.hand_tiles(da.small_hand, false).has(pos):
+				effects.append(_fx("LINHA DO PONTEIRO", "No fim do turno do chefe um ponteiro passa aqui: peça sua nesta casa perde a próxima jogada.", brass))
+	if p == Board.EMPTY:
+		return
+	if p.is_crab:
+		effects.append(_fx("CARANGUEJO", "Anda de lado a cada rodada e bloqueia a casa. Colado na diagonal numa peça comum sua, belisca: ela perde a próxima jogada.", Color(1.0, 0.6, 0.45)))
+	if p.is_shelf:
+		effects.append(_fx("ESTANTE COM RODINHAS", "Bloqueia a casa e desliza 2 casas pela coluna a cada 2 rodadas, indo e voltando.", brass))
+	if p.anchored:
+		effects.append(_fx("ÂNCORA", "Presa: não anda nem captura até uma peça aliada parar colada nela na diagonal.", Color(0.7, 0.8, 0.95)))
+	if p.pinched and p.rooted_turns > 0:
+		effects.append(_fx("BELISCADA", "Perde a próxima jogada.", Color(1.0, 0.6, 0.45)))
+	if p.clocked and p.rooted_turns > 0:
+		effects.append(_fx("PERDEU A HORA", "O ponteiro passou por ela: perde a próxima jogada.", brass))
+	if p.buoy_turns > 0:
+		effects.append(_fx("BÓIA", "Imune à correnteza e captura mesmo na água (%d turno(s))." % p.buoy_turns, sea))
+	if p.bookmark_turns > 0:
+		effects.append(_fx("MARCA-PÁGINA", "Se for capturada nos próximos %d turno(s), volta para a casa marcada, se estiver livre." % p.bookmark_turns, Color(0.95, 0.55, 0.5)))
+

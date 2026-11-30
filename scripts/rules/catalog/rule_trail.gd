@@ -26,4 +26,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 	if piece == null or not piece.is_king or not applies_to_team(piece.owner_team, board.human_team_color) or from_pos.x < 0:
 		return
 	board.ignite(from_pos, FIRE_TURNS, piece.owner_team == board.human_team_color)
-	board.rule_fired.emit(id)
+	board.fire_rule(self)

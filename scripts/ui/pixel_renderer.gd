@@ -164,6 +164,14 @@ static func draw_piece(canvas: CanvasItem, piece_obj: BoardPiece, center: Vector
 		MineBossFx.draw_rock(canvas, piece_obj, center, cell_size, scale_factor)
 		return
 
+	if piece_obj.is_crab:
+		CostaFx.draw_crab(canvas, piece_obj, center, cell_size, scale_factor)
+		return
+
+	if piece_obj.is_shelf:
+		ArquivoFx.draw_shelf(canvas, piece_obj, center, cell_size, scale_factor)
+		return
+
 	if piece_obj.is_sarcophagus:
 		if not _draw_boss_sprite(canvas, _SARCOPHAGUS_SPRITES, piece_obj, center, cell_size, scale_factor):
 			_draw_sarcophagus(canvas, center, cell_size, scale_factor)

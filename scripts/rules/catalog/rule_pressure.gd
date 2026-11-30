@@ -41,4 +41,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 	if not board.is_simulation and board.get_all_valid_moves(best.owner_team).is_empty():
 		best.rooted_turns = 0
 		return
-	board.rule_fired.emit(id)
+	board.fire_rule(self)

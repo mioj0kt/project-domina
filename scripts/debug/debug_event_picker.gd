@@ -6,7 +6,7 @@ extends PanelContainer
 # a tela do evento direto com ele. Sem run em andamento (ex.: no menu), começa uma run
 # nova no bioma do evento, para o "SEGUIR VIAGEM" voltar a um mapa coerente.
 
-const BIOMES: Array = [["floresta", "FLORESTA"], ["deserto", "DESERTO"], ["mina", "MINA"], ["cume", "CUME"], ["caldeira", "CALDEIRA"]]
+const BIOMES: Array = [["floresta", "FLORESTA"], ["deserto", "DESERTO"], ["mina", "MINA"], ["cume", "CUME"], ["caldeira", "CALDEIRA"], ["costa", "COSTA"], ["arquivo", "ARQUIVO"]]
 const EVENT_SCENE: String = "res://scenes/event_view.tscn"
 
 var _events: Array = []          # cache de EventView._build_events()

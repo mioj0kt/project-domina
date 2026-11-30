@@ -47,6 +47,9 @@ func execute(board: Board, target_pos: Vector2i, team: int, context: Dictionary 
 	var a: BoardPiece = board.grid[target_pos.y][target_pos.x]
 	board.grid[target_pos.y][target_pos.x] = board.grid[other.y][other.x]
 	board.grid[other.y][other.x] = a
+	# quem parou na fileira de coroação vira Dama, como se tivesse andado até lá
+	board.crown_if_reached_end(target_pos)
+	board.crown_if_reached_end(other)
 	Sfx.play("mover")
 	await CardFx.slide(context.get("main"), [[target_pos, other], [other, target_pos]], 0.4)
 	_pop_banner(context, "TROCA DE LUGAR!", Color(0.95, 0.8, 0.4), other)

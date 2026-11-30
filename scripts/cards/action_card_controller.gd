@@ -91,6 +91,7 @@ func _blocked_by_silence() -> bool:
 	var board: Board = _host.board
 	if board == null or board.silenced_turns.get(_host.human_team, 0) <= 0:
 		return false
+	_host.get_tree().call_group(SilenceLockOverlay.GROUP_HUMAN, "rattle")
 	Sfx.play("negado")
 	if _host.rule_banner_view != null:
 		_host.rule_banner_view.pop_rule_trigger(
@@ -226,6 +227,9 @@ func _execute_selected_card(pos: Vector2i, second: Vector2i = Vector2i(-1, -1)) 
 	Juice.sparkle(_host, _host.get_global_mouse_position(), 18)   # juice: fagulhas ao jogar
 	@warning_ignore("redundant_await")
 	await selected_action_card.execute(_host.board, pos, _host.human_team, ctx)
+	# carta que coroou (Retaliação, Coroação...): avisa as Leis (Espelho de
+	# Almas) e roda a moeda da Lei da Ascensão, como numa promoção comum
+	await _host.turn_controller.resolve_new_crowns()
 	_host.boss_say("card_player")
 	TutorialManager.report_event("card_used")
 

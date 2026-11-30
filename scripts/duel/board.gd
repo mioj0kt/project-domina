@@ -7,6 +7,7 @@ signal capture_prevented(grid_pos: Vector2i, piece: BoardPiece)
 # Uma Lei acabou de agir (id da Lei): a HUD faz o slot dela tremer/brilhar (game juice).
 @warning_ignore("unused_signal")   # emitido pelas Leis (rules/catalog/*)
 signal rule_fired(rule_id: String)
+signal rule_fired_for_team(rule_id: String, team: int)
 # Mão Sombria acionada: a UI mostra o aviso na casa.
 @warning_ignore("unused_signal")
 signal trap_sprung(grid_pos: Vector2i)
@@ -126,6 +127,98 @@ var crystal_tiles: Dictionary = {}
 # --- Cartas com efeito por time ---
 # Silêncio: time -> turnos dele em que não pode usar cartas.
 var silenced_turns: Dictionary = {}
+
+# Damas já vistas (instance_id -> true). sync_crowns() compara com o tabuleiro e
+# avisa as Leis (evento on_promotion com "unconventional": true) sobre Damas que
+# surgiram FORA da promoção normal: cartas (Coroação, Herdeiro, Moeda do
+# Destino, Têmpera...), Leis (Vingança, Guarda Real...), chefes, pepitas etc.
+var _known_kings: Dictionary = {}
+
+func _note_king(piece: BoardPiece) -> void:
+	if piece != null:
+		_known_kings[piece.get_instance_id()] = true
+
+# notify=false só registra (começo do duelo: Damas iniciais não contam).
+# Devolve as Damas novas ([piece, pos]) — inclusive as que uma Lei coroou em
+# resposta (Espelho de Almas) — para quem precisa animar algo depois (a moeda
+# da Lei da Ascensão, em DuelTurnController.resolve_new_crowns).
+func sync_crowns(notify: bool = true) -> Array:
+	var all_fresh: Array = []
+	for _guard in range(8):   # cada rodada só pega Damas inéditas: termina rápido
+		var now: Dictionary = {}
+		var fresh: Array = []
+		for r in range(rows):
+			for c in range(cols):
+				var p: BoardPiece = grid[r][c]
+				if p == EMPTY or not p.is_king or p.owner_team == NEUTRAL:
+					continue
+				var pid: int = p.get_instance_id()
+				now[pid] = true
+				if not _known_kings.has(pid):
+					fresh.append([p, Vector2i(c, r)])
+		_known_kings = now
+		if fresh.is_empty() or not notify or is_simulation:
+			break
+		all_fresh.append_array(fresh)
+		if rule_pipeline == null:
+			break
+		for f in fresh:
+			rule_pipeline.emit_event(&"on_promotion", {"piece": f[0], "pos": f[1], "unconventional": true}, self)
+	return all_fresh
+
+# Peças vistas (instance_id -> [peça, time, última casa]). sync_losses() acha as
+# que SUMIRAM (ou trocaram de time: Corromper/Rebelião) por fora da captura
+# normal — cartas (Guilhotina, Desabamento, Sacrifício...), Leis (Dominó, Onda de
+# Choque), chefes (lava, martelo, desabamento), fogo, sapo — e avisa as Leis com
+# piece_lost + "unconventional": true (Vingança, Fúria Vingativa, Contra-Ataque).
+var _known_pieces: Dictionary = {}
+
+func _forget_piece(piece: BoardPiece) -> void:
+	if piece != null:
+		_known_pieces.erase(piece.get_instance_id())
+
+func sync_losses(notify: bool = true) -> Array:
+	var now: Dictionary = {}
+	for r in range(rows):
+		for c in range(cols):
+			var p: BoardPiece = grid[r][c]
+			if p == EMPTY or p.is_tree or p.owner_team == NEUTRAL:
+				continue
+			now[p.get_instance_id()] = [p, p.owner_team, Vector2i(c, r)]
+	var lost: Array = []
+	for pid in _known_pieces:
+		var old: Array = _known_pieces[pid]
+		if not now.has(pid) or int(now[pid][1]) != int(old[1]):
+			lost.append(old)
+	_known_pieces = now
+	if notify and not is_simulation and rule_pipeline != null:
+		for l in lost:
+			# a vítima "como era" (time antigo), mesmo que tenha sido convertida
+			var victim: BoardPiece = l[0]
+			var was_team: int = victim.owner_team
+			victim.owner_team = int(l[1])
+			rule_pipeline.emit_event(&"piece_lost", {"piece": victim, "pos": l[2], "unconventional": true}, self)
+			victim.owner_team = was_team
+	return lost
+
+# Peça COMUM levada até a fileira de coroação por um efeito que não é jogada
+# (Troca de Lugar, corda do Cume, rajada de areia, ponte, avalanche) também é
+# coroada, como se tivesse chegado andando. (Rebaixar NÃO passa por aqui: a Dama
+# rebaixada na última fileira continua comum, de propósito.)
+func crown_if_reached_end(pos: Vector2i) -> bool:
+	if not is_valid_pos(pos.y, pos.x):
+		return false
+	var p: BoardPiece = grid[pos.y][pos.x]
+	if p == EMPTY or p.is_tree or p.is_king or p.owner_team == NEUTRAL:
+		return false
+	var end_row: int = 0 if p.owner_team == human_team_color else rows - 1
+	var custom: bool = rule_pipeline != null and rule_pipeline.should_promote_to_king(p, pos, human_team_color, self)
+	if pos.y != end_row and not custom:
+		return false
+	p.is_king = true
+	if crown_price_team != 0 and p.owner_team == crown_price_team:
+		_pay_crown_price(p, pos)
+	return true
 # Contragolpe: time protegido -> turnos do ADVERSÁRIO que ainda faltam. Quem
 # capturar uma peça desse time é destruído no pouso.
 var counterstrike_turns: Dictionary = {}
@@ -149,6 +242,15 @@ var snow_tiles: Dictionary = {}
 # (Vector2i -> true), bloqueadas em scorched_tiles até o fim do duelo.
 var ember_tiles: Dictionary = {}
 var lava_tiles: Dictionary = {}
+# Costa do Farol (TideMod): casas alagadas pela maré (peça comum ali não captura)
+# e poças de maré (dão ouro a quem pisa). Arquivo das Horas (GearMod): a ampulheta.
+var tide_water: Dictionary = {}
+var tide_pools: Dictionary = {}
+var hourglass_tiles: Dictionary = {}
+# Costa (chefe, Facho do Farol): só peças nesta coluna podem ser capturadas (-1 = sem farol).
+var beacon_col: int = -1
+# Refúgio do Farol (duelo iluminado pelo farol do mapa): nesta coluna ninguém é capturado.
+var refuge_col: int = -1
 # --- Leis do Chefe da Caldeira ---
 # Bigorna: casas-bigorna (Vector2i -> jogadas de resfriamento; 0 = quente, pronta).
 # Peça que começa a vez do dono numa bigorna pronta vira Dama.
@@ -219,7 +321,7 @@ func set_theme_for_duel(is_hard_or_boss: bool) -> void:
 		light_tile_tint = Color(0.85, 0.55, 0.55)
 		dark_tile_tint = Color(0.55, 0.30, 0.32)
 		frame_tint = Color(0.9, 0.65, 0.65)
-		if skin_id == BoardSkin.SKIN_DESERT or skin_id == BoardSkin.SKIN_MINE or skin_id == BoardSkin.SKIN_CUME or skin_id == BoardSkin.SKIN_CALDEIRA:
+		if skin_id == BoardSkin.SKIN_DESERT or skin_id == BoardSkin.SKIN_MINE or skin_id == BoardSkin.SKIN_CUME or skin_id == BoardSkin.SKIN_CALDEIRA or skin_id == BoardSkin.SKIN_COSTA or skin_id == BoardSkin.SKIN_ARQUIVO:
 			# A areia clara tingida de vermelho vira rosa: no deserto o tom é
 			# só um leve escurecimento quente, sem lavar as casas de rosa.
 			light_tile_tint = Color(0.92, 0.80, 0.70)
@@ -248,6 +350,11 @@ func clear_board() -> void:
 	vine_tiles.clear()
 	bridge_tiles.clear()
 	firefly_tiles.clear()
+	tide_water.clear()
+	tide_pools.clear()
+	hourglass_tiles.clear()
+	beacon_col = -1
+	refuge_col = -1
 	hungry_roots_team = 0
 	sand_tiles.clear()
 	sun_tiles.clear()
@@ -350,6 +457,12 @@ func tick_piece_effects(team: int) -> Array:
 				p.rooted_turns -= 1
 			if p.rooted_turns == 0:
 				p.winded = false
+				p.pinched = false
+				p.clocked = false
+			if p.buoy_turns > 0:
+				p.buoy_turns -= 1
+			if p.bookmark_turns > 0:
+				p.bookmark_turns -= 1
 			if p.shield_turns > 0:
 				p.shield_turns -= 1
 			if p.temp_king_turns > 0:
@@ -537,6 +650,12 @@ func get_all_valid_moves(team: int) -> Array:
 
 # Vaga-lume ao lado (nos 4 lados) = peça protegida contra captura.
 func is_firefly_protected(pos: Vector2i) -> bool:
+	# Facho do Farol: fora da coluna iluminada ninguém é capturado.
+	if beacon_col >= 0 and pos.x != beacon_col:
+		return true
+	# Refúgio do Farol: na coluna acesa ninguém é capturado.
+	if refuge_col >= 0 and pos.x == refuge_col:
+		return true
 	if firefly_tiles.is_empty() and lit_tiles.is_empty():
 		return false
 	var occupant: BoardPiece = grid[pos.y][pos.x] if is_valid_pos(pos.y, pos.x) else EMPTY
@@ -574,7 +693,10 @@ func get_piece_captures(r: int, c: int) -> Array:
 	if piece_obj == EMPTY:
 		return captures
 
-	if piece_obj.rooted_turns > 0 or piece_obj.frozen:
+	if piece_obj.rooted_turns > 0 or piece_obj.frozen or piece_obj.anchored:
+		return captures
+	# Costa: peça comum nadando na maré não captura (a Dama nada; a Bóia também).
+	if not piece_obj.is_king and piece_obj.buoy_turns <= 0 and tide_water.has(Vector2i(c, r)):
 		return captures
 
 	var is_king: bool = piece_obj.is_king
@@ -739,7 +861,7 @@ func get_piece_moves(r: int, c: int) -> Array:
 	if piece_obj == EMPTY:
 		return moves
 
-	if piece_obj.rooted_turns > 0 or piece_obj.frozen:
+	if piece_obj.rooted_turns > 0 or piece_obj.frozen or piece_obj.anchored:
 		return moves
 
 	var is_king: bool = piece_obj.is_king
@@ -951,8 +1073,10 @@ func make_move(move_dict: Dictionary) -> bool:
 	var to_pos: Vector2i = move_dict["to"]
 	var is_cap: bool = move_dict.get("is_capture", false)
 
-	# Bônus de cartas valem só até o próximo movimento.
-	bonus_moves.clear()
+	# Bônus de cartas (Avanço Heroico/Recuar) valem até ESSA peça se mover; se
+	# outra peça jogar antes (passo do Segundo Movimento), o bônus continua.
+	# O resto é limpo no fim do turno (DuelTurnController._conclude_turn).
+	bonus_moves.erase(from_pos)
 	last_capture_prevented = false
 
 	var piece: BoardPiece = grid[from_pos.y][from_pos.x]
@@ -1024,6 +1148,7 @@ func make_move(move_dict: Dictionary) -> bool:
 					"victim_pos": cap_pos
 				}, self)
 				# Dispara evento de peça perdida
+				_forget_piece(cap_piece)
 				pipeline.emit_event(&"piece_lost", {
 					"piece": cap_piece,
 					"pos": cap_pos
@@ -1038,6 +1163,7 @@ func make_move(move_dict: Dictionary) -> bool:
 				piece_destroyed.emit(to_pos, piece)
 				if not is_simulation:
 					counterstrike_hit.emit(to_pos, piece)
+				_forget_piece(piece)
 				if pipeline != null:
 					pipeline.emit_event(&"piece_lost", {"piece": piece, "pos": to_pos}, self)
 				return false
@@ -1104,6 +1230,7 @@ func make_move(move_dict: Dictionary) -> bool:
 			else:
 				crown_pos = _crown_most_advanced(piece.owner_team)
 			if pipeline != null and crown_pos != Vector2i(-1, -1):
+				_note_king(grid[crown_pos.y][crown_pos.x])
 				pipeline.emit_event(&"on_promotion", {"piece": grid[crown_pos.y][crown_pos.x], "pos": crown_pos}, self)
 		nugget_counts[piece.owner_team] = 0 if n >= NUGGETS_FOR_CROWN else n
 		if not is_simulation:
@@ -1130,6 +1257,7 @@ func make_move(move_dict: Dictionary) -> bool:
 			promoted = true
 			if crown_price_team != 0 and piece.owner_team == crown_price_team:
 				_pay_crown_price(piece, to_pos)
+			_note_king(piece)
 			if pipeline != null:
 				pipeline.emit_event(&"on_promotion", {
 					"piece": piece,
@@ -1236,6 +1364,7 @@ func _rope_pull(victim: BoardPiece, at: Vector2i) -> void:
 		grid[ppos.y][ppos.x] = EMPTY
 		grid[at.y][at.x] = partner
 		mine_events.append({"type": "rope", "from": ppos, "to": at, "piece": partner})
+		crown_if_reached_end(at)
 		return
 
 # Trilhos: se `pos` é a ponta de um trilho e a outra ponta está livre, devolve
@@ -1328,6 +1457,9 @@ func clone() -> Board:
 	new_b.water_tiles = water_tiles.duplicate()
 	new_b.ember_tiles = ember_tiles.duplicate()
 	new_b.lava_tiles = lava_tiles.duplicate()
+	new_b.tide_water = tide_water.duplicate()
+	new_b.beacon_col = beacon_col
+	new_b.refuge_col = refuge_col
 	new_b.silenced_turns = silenced_turns.duplicate()
 	new_b.rail_lines = rail_lines
 	new_b.nugget_tiles = nugget_tiles.duplicate()
@@ -1344,3 +1476,16 @@ func clone() -> Board:
 				new_b.grid[r][c] = p.clone()
 
 	return new_b
+
+# Uma Lei agiu: avisa a HUD dizendo de quem ela é (pela abrangência), para
+# brilhar só no quadro do dono quando os dois lados têm a mesma Lei.
+func fire_rule(rule) -> void:
+	if rule == null:
+		return
+	match rule.scope:
+		RuleCard.Scope.PLAYER_ONLY:
+			rule_fired_for_team.emit(rule.id, human_team_color)
+		RuleCard.Scope.AI_ONLY:
+			rule_fired_for_team.emit(rule.id, ai_team_color)
+		_:
+			rule_fired.emit(rule.id)

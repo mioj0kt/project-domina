@@ -10,17 +10,17 @@ extends RefCounted
 # Lei exclusiva do Duelo Forte, lei do chefe — vêm por cima).
 # Cartas = tamanho do baralho de Cartas de Ação da IA.
 
-const BIOMES: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira"]
+const BIOMES: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
 const LATE_LAYER: int = 4        # camada a partir da qual conta como "fim do mapa"
 
 # [começo do mapa, fim do mapa] por bioma
-const STANDARD_RULES: Array = [[0, 0], [1, 1], [2, 2], [2, 3], [3, 3]]
-const STANDARD_CARDS: Array = [[2, 3], [3, 4], [4, 5], [5, 5], [5, 6]]
+const STANDARD_RULES: Array = [[0, 0], [1, 1], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4]]
+const STANDARD_CARDS: Array = [[2, 3], [3, 4], [4, 5], [5, 5], [5, 6], [6, 6], [6, 7]]
 # Duelo Forte e Chefe: um valor por bioma
-const HARD_RULES: Array = [1, 2, 2, 3, 3]
-const HARD_CARDS: Array = [3, 4, 5, 5, 6]
-const BOSS_RULES: Array = [1, 2, 3, 3, 4]
-const BOSS_CARDS: Array = [3, 4, 5, 6, 6]
+const HARD_RULES: Array = [1, 2, 2, 3, 3, 4, 4]
+const HARD_CARDS: Array = [3, 4, 5, 5, 6, 6, 7]
+const BOSS_RULES: Array = [1, 2, 3, 3, 4, 4, 5]
+const BOSS_CARDS: Array = [3, 4, 5, 6, 6, 7, 7]
 
 static func biome_index() -> int:
 	return maxi(0, BIOMES.find(RunManager.map_biome))

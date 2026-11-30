@@ -118,7 +118,17 @@ static func get_all_action_cards() -> Array[ActionCard]:
 		# Caldeira
 		preload("res://scripts/cards/catalog/card_hammer_blow.gd").new(),
 		preload("res://scripts/cards/catalog/card_temper.gd").new(),
-		preload("res://scripts/cards/catalog/card_cool_down.gd").new()
+		preload("res://scripts/cards/catalog/card_cool_down.gd").new(),
+		# Costa do Farol
+		preload("res://scripts/cards/catalog/card_wave.gd").new(),
+		preload("res://scripts/cards/catalog/card_buoy.gd").new(),
+		preload("res://scripts/cards/catalog/card_message_bottle.gd").new(),
+		preload("res://scripts/cards/catalog/card_low_tide.gd").new(),
+		# Arquivo das Horas
+		preload("res://scripts/cards/catalog/card_rewind.gd").new(),
+		preload("res://scripts/cards/catalog/card_bookmark.gd").new(),
+		preload("res://scripts/cards/catalog/card_wind_up.gd").new(),
+		preload("res://scripts/cards/catalog/card_footnote.gd").new()
 	]
 	return cards
 
@@ -308,7 +318,9 @@ const AI_ELIGIBLE_CARD_IDS: Array[String] = [
 	"collapse", "forced_march", "counterstrike", "all_or_nothing", "steal", "silence",
 	"mirror_crystal", "swap", "push",
 	# Cume e Caldeira
-	"freeze", "breathless", "hammer_blow", "temper"
+	"freeze", "breathless", "hammer_blow", "temper",
+	# Costa e Arquivo
+	"wave", "message_bottle", "footnote"
 ]
 
 # Pesos de raridade [comum, rara, épica, lendária] das cartas do inimigo por
@@ -340,6 +352,8 @@ const CARD_BIOME: Dictionary = {
 	"mirror_crystal": "mina", "collapse": "mina",
 	"ice_patch": "cume", "freeze": "cume", "breathless": "cume", "climbing_rope": "cume",
 	"hammer_blow": "caldeira", "temper": "caldeira", "cool_down": "caldeira",
+	"wave": "costa", "buoy": "costa", "message_bottle": "costa", "low_tide": "costa",
+	"rewind": "arquivo", "bookmark": "arquivo", "wind_up": "arquivo", "footnote": "arquivo",
 }
 
 static func card_fits_biome(card_id: String, biome: String) -> bool:

@@ -77,6 +77,30 @@ const BIOMES: Dictionary = {
 		"forge": true,
 		"trans_a": Color("1c1013"), "trans_b": Color("3a1d1d"), "trans_boss": Color("2a1418"), "trans_edge": Color("f0662a"),
 	},
+	"costa": {
+		"top": Color("1d2233"), "bottom": Color("2c2a3a"),
+		"line": Color("2d4a52"), "dot": Color("4f8a8c"), "fill": Color("1f2a36"),
+		"patterns": ["ondas", "losango", "escamas", "diagonal", "chevron", "trama"],
+		# Brisa do mar com espuma (o mesmo vento da areia do Deserto, em verde-água),
+		# brilhos de sol no lugar dos vaga-lumes e bolhinhas subindo.
+		"wind": Color("bfe6e0"), "n_wind": 34,
+		"fireflies": Color("f5d070"), "n_fireflies": 14,
+		"leaves": [Color("bfe6e0"), Color("7cc6c4"), Color("f0a060")], "n_leaves": 0,
+		"spores": Color("bfe6e0"), "n_spores": 50,
+		"trans_a": Color("1d2233"), "trans_b": Color("2d4a52"), "trans_boss": Color("2a1418"), "trans_edge": Color("7cc6c4"),
+	},
+	"arquivo": {
+		"top": Color("10191e"), "bottom": Color("1f2a30"),
+		"line": Color("2c3a40"), "dot": Color("8a6420"), "fill": Color("162228"),
+		"patterns": ["tijolos", "losango", "xadrez", "estrelas", "trama", "chevron"],
+		# Poeira dourada flutuando na luz (vaga-lumes e esporos) e páginas soltas
+		# caindo de lado (o sistema da neve, em papel amarelado e bem ralo).
+		"fireflies": Color("f5d070"), "n_fireflies": 20,
+		"leaves": [Color("f1e6c8"), Color("e0cfa4"), Color("c4ad7c")], "n_leaves": 8,
+		"spores": Color("e0b84a"), "n_spores": 44,
+		"snow": Color("e0cfa4"), "n_snow": 24,
+		"trans_a": Color("10191e"), "trans_b": Color("2c3a40"), "trans_boss": Color("2a1418"), "trans_edge": Color("e0b84a"),
+	},
 	"tutorial": {
 		"top": Color("231a2a"), "bottom": Color("1a1420"),
 		"line": Color("3a2b41"), "dot": Color("5a4561"), "fill": Color("2a2031"),

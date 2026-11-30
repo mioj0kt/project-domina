@@ -18,4 +18,4 @@ func on_game_event(event_name: StringName, _context: Dictionary, board: RefCount
 		return
 	if RunManager != null:
 		RunManager.add_effect_gold(BONUS_GOLD)
-	board.rule_fired.emit(id)
+	board.fire_rule(self)

@@ -13,6 +13,16 @@ var thin_ice: bool = false
 # Caldeira: duelo chamuscado pela erupção (casas em brasa) / na ilha de basalto da maré.
 var embers: bool = false
 var island: bool = false
+# Costa do Farol: a maré (TideMod). Arquivo das Horas: engrenagens, estantes e
+# ampulheta (GearMod). Valem em todo duelo do bioma (inclusive o do chefe).
+var tide: TideMod = null
+var gears: GearMod = null
+# Costa: duelo no nodo onde o farol do mapa mira. Uma coluna fica acesa (ninguém nela
+# é capturado) e o facho anda uma coluna por rodada, indo e voltando.
+var refuge: bool = false
+var _refuge_dir: int = 1
+var _refuge_plies: int = 0
+const REFUGE_EVERY_PLIES: int = 2
 const EMBER_PAIRS: int = 2            # pares espelhados de casas em brasa (+1 em tabuleiro grande)
 const EMBER_TURNS := Vector2i(3, 6)   # rodadas até cada par esfriar
 
@@ -45,6 +55,48 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, _sudden_death_mgr:
 		if RunManager.current_node_scorched:
 			embers = true
 			_place_embers(p_board)
+	refuge = false
+	_refuge_plies = 0
+	if RunManager != null and not TutorialManager.is_active and not (self is DuelBoss) \
+			and RunManager.map_biome == "costa" and RunManager.current_node_lit:
+		refuge = true
+		_refuge_dir = 1 if randf() < 0.5 else -1
+		p_board.refuge_col = int(p_board.cols / 2.0) - (1 if _refuge_dir > 0 else 0)
+	tide = null
+	gears = null
+	if RunManager != null and not TutorialManager.is_active:
+		if RunManager.map_biome == "costa":
+			tide = TideMod.new()
+			tide.setup(p_board, p_human_team, p_ai_team, _strong_tide())
+		elif RunManager.map_biome == "arquivo":
+			gears = GearMod.new()
+			gears.setup(p_board, p_human_team, p_ai_team)
+
+# Refúgio do Farol: conta a jogada e move o facho a cada rodada. true = andou.
+func advance_refuge() -> bool:
+	if not refuge or board == null or board.refuge_col < 0:
+		return false
+	_refuge_plies += 1
+	if _refuge_plies % REFUGE_EVERY_PLIES != 0:
+		return false
+	var nc: int = board.refuge_col + _refuge_dir
+	if nc < 0 or nc >= board.cols:
+		_refuge_dir = -_refuge_dir
+		nc = board.refuge_col + _refuge_dir
+	board.refuge_col = nc
+	return true
+
+func refuge_next_col() -> int:
+	if not refuge or board == null or board.refuge_col < 0:
+		return -1
+	var nc: int = board.refuge_col + _refuge_dir
+	if nc < 0 or nc >= board.cols:
+		nc = board.refuge_col - _refuge_dir
+	return nc
+
+# Lei Maré Viva do Faroleiro: a maré sobe mais e puxa mais rápido.
+func _strong_tide() -> bool:
+	return false
 
 # Ilha de basalto: as três casas de cada quina do tabuleiro viram lava (até o fim do
 # duelo), menos as que já começam com peça (ninguém perde peça; o desenho é simétrico
@@ -100,9 +152,11 @@ func _place_embers(b: Board) -> void:
 
 # Duelo com perigo de terreno (tempestade, ponte, gelo fino): paga mais e dá Lei.
 func is_hazard() -> bool:
-	return sandstorm != null or bridge != null or thin_ice or embers or island
+	return sandstorm != null or bridge != null or thin_ice or embers or island or refuge
 
 func hazard_label() -> String:
+	if refuge:
+		return "FAROL:"
 	if island:
 		return "ILHA:"
 	if embers:
@@ -137,6 +191,12 @@ func get_darkness() -> float:
 func get_status_text() -> String:
 	if sandstorm != null:
 		return sandstorm.get_status_text()
+	if tide != null:
+		if refuge:
+			return "FAROL: NA COLUNA ACESA NINGUÉM É CAPTURADO · " + tide.get_status_text()
+		return tide.get_status_text()
+	if gears != null:
+		return gears.get_status_text()
 	if bridge != null:
 		return bridge.get_status_text()
 	if island:

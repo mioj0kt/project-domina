@@ -90,17 +90,36 @@ func _draw() -> void:
 	MineBossFx.draw_under(self, host, board, board_offset, cell_size)
 	CumeBossFx.draw_under(self, host, board, board_offset, cell_size)
 	CaldeiraBossFx.draw_under(self, host, board, board_offset, cell_size)
+	CostaFx.draw_under(self, host, board, board_offset, cell_size)
+	ArquivoFx.draw_under(self, host, board, board_offset, cell_size)
 	_draw_light_tile_laws(board, board_offset, cell_size)
 
+	# Zona Sagrada / Casas de Poder (canal ZONA): só o contorno do bloco central e o
+	# ícone da Lei no canto. Não pinta as casas (a água/gelo/lava embaixo continua à vista).
 	if board.rule_pipeline != null and (board.rule_pipeline.has_rule("sacred_zone") or board.rule_pipeline.has_rule("power_center")):
-		var center_color = Color(0.85, 0.55, 1.0, 0.4) if board.rule_pipeline.has_rule("sacred_zone") else Color(1.0, 0.85, 0.3, 0.4)
-		var center_border = Color(0.9, 0.6, 1.0, 0.9) if board.rule_pipeline.has_rule("sacred_zone") else Color(1.0, 0.9, 0.4, 0.9)
+		var center_tiles: Array = []
 		for r in range(board.rows):
 			for c in range(board.cols):
 				if board.is_center_tile(r, c):
-					var center_rect = Rect2(board_offset.x + c * cell_size, board_offset.y + r * cell_size, cell_size, cell_size)
-					draw_rect(center_rect, center_color)
-					PixelRenderer.draw_pixel_corners(self, center_rect, center_border, 8.0, 2.0)
+					center_tiles.append(Vector2i(c, r))
+		var zone_rules: Array = board.rule_pipeline.active_rules.filter(func(rr): return rr.id == "sacred_zone" or rr.id == "power_center")
+		var both: bool = board.rule_pipeline.has_rule("sacred_zone") and board.rule_pipeline.has_rule("power_center")
+		var zone_col := Color(0.9, 0.6, 1.0, 0.95) if board.rule_pipeline.has_rule("sacred_zone") else Color(1.0, 0.88, 0.4, 0.95)
+		TileMarks.outline_group(self, center_tiles, board_offset, cell_size, zone_col)
+		if both:
+			# as duas Leis no mesmo bloco: contorno de dentro com a outra cor
+			var inner := Rect2(board_offset + Vector2(center_tiles[0]) * cell_size, Vector2.ONE * cell_size)
+			for ct in center_tiles:
+				inner = inner.merge(Rect2(board_offset + Vector2(ct) * cell_size, Vector2.ONE * cell_size))
+			draw_rect(inner.grow(-maxf(2.0, round(cell_size / 13.0)) * 2.0), Color(1.0, 0.88, 0.4, 0.9), false, maxf(2.0, round(cell_size / 13.0)))
+		if not center_tiles.is_empty():
+			var first: Vector2i = center_tiles[0]
+			for ct in center_tiles:
+				if ct.y < first.y or (ct.y == first.y and ct.x < first.x):
+					first = ct
+			for i in range(zone_rules.size()):
+				var ir := Rect2(board_offset + Vector2(first + Vector2i(i, 0)) * cell_size, Vector2.ONE * cell_size)
+				TileMarks.zone_icon(self, zone_rules[i], ir, zone_col if i == 0 else Color(1.0, 0.88, 0.4))
 
 	if host.current_duel is DuelBoss and host.current_duel.law_id == DuelBoss.LAW_FROG:
 		# Só desenha o destaque vermelho DEPOIS que as moscas terminarem de
@@ -209,10 +228,15 @@ func _draw() -> void:
 	_draw_ricochet_paths(board_offset, cell_size)
 	CumeBossFx.draw_over(self, host, board, board_offset, cell_size)
 	CaldeiraBossFx.draw_over(self, host, board, board_offset, cell_size)
+	CostaFx.draw_over(self, host, board, board_offset, cell_size)
+	ArquivoFx.draw_over(self, host, board, board_offset, cell_size)
 	_draw_gust_preview(board_offset, cell_size)
 	_draw_gust_slide(board, board_offset, cell_size)
 	_draw_silence_badges(board, board_offset, cell_size)
 	_draw_night_and_status(board, board_offset, cell_size)
+	# Foco por Lei: mouse em cima de uma carta de Lei acende só as casas dela
+	if "focus_rule_id" in host and String(host.focus_rule_id) != "":
+		TileMarks.draw_focus(self, TileMarks.tiles_for_rule(host.focus_rule_id, board, host), board, board_offset, cell_size, host.focus_rule_color)
 
 # Terra Queimada: chamas animadas (spritesheet 8 frames de 64x64, loop a 8 fps)
 # sobre as casas em fogo. Cada casa começa num frame diferente pra não piscarem
@@ -607,13 +631,16 @@ func _draw_fire_tiles(board: Board, board_offset: Vector2, cell_size: float) -> 
 			# Sol Escaldante: chão rachado em brasa (arte própria) no lugar das chamas.
 			_draw_fx_frame(sun_sheet, rect, pos, BOSS_FX_FPS)
 			continue
-		# Brasa escura sob as chamas: a casa fica avermelhada e legível.
-		draw_rect(rect, Color(0.45, 0.1, 0.08, 0.5 + 0.06 * sin(t * 6.0 + pos.x + pos.y)))
+		# Canal ZONA de perigo: chamas baixas só na metade de baixo da casa (o chão
+		# continua legível) e contorno vermelho em volta do grupo de casas em fogo.
+		draw_rect(Rect2(rect.position + Vector2(0, rect.size.y * 0.6), Vector2(rect.size.x, rect.size.y * 0.4)), Color(0.45, 0.1, 0.08, 0.35 + 0.06 * sin(t * 6.0 + pos.x + pos.y)))
 		if _fire_tex != null:
 			var f: int = (int(t * FIRE_FPS) + pos.x * 3 + pos.y * 5) % FIRE_FRAMES
-			var src := Rect2(f * FIRE_FRAME_PX, 0, FIRE_FRAME_PX, FIRE_FRAME_PX)
-			draw_texture_rect_region(_fire_tex, rect, src)
-		PixelRenderer.draw_pixel_corners(self, rect, Color(1.0, 0.55, 0.1, 0.95), 8.0, 2.5)
+			var src := Rect2(f * FIRE_FRAME_PX, FIRE_FRAME_PX * 0.35, FIRE_FRAME_PX, FIRE_FRAME_PX * 0.65)
+			draw_texture_rect_region(_fire_tex, Rect2(rect.position + Vector2(rect.size.x * 0.1, rect.size.y * 0.45), Vector2(rect.size.x * 0.8, rect.size.y * 0.55)), src)
+	var fire_only: Array = board.fire_tiles.keys().filter(func(fp): return not board.sun_tiles.has(fp))
+	if not fire_only.is_empty():
+		TileMarks.outline_group(self, fire_only, board_offset, cell_size, Color(TileMarks.DANGER, 0.9))
 
 # Marcas de status na peça: bolha azul = escudo (Lei do Luto); grade violeta = imobilizada (Emboscada);
 # selo dourado com número = Dama temporária (Herdeiro, turnos restantes).
@@ -625,6 +652,8 @@ func _draw_piece_status(piece: BoardPiece, center: Vector2, size: float) -> void
 		CumeBossFx.draw_winded(self, center, size)
 	elif piece.rooted_turns > 0 and piece.dazzled:
 		MineBossFx.draw_dazzle(self, center, size)
+	elif piece.rooted_turns > 0 and (piece.pinched or piece.clocked):
+		pass   # Beliscada / Perdeu a hora: o selo próprio vem do CostaFx / ArquivoFx (sem corrente por cima)
 	elif piece.rooted_turns > 0 and host.board != null and host.board.hungry_roots_team != 0:
 		_draw_roots_front(piece, center, size)
 	elif piece.rooted_turns > 0:
@@ -792,6 +821,10 @@ func _draw_silence_badges(board: Board, board_offset: Vector2, cell_size: float)
 		if n <= 0:
 			continue
 		var mine: bool = team == host.human_team
+		# com cartas na mão, as próprias cartas mostram correntes + cadeado com os
+		# turnos (SilenceLockOverlay); a plaquinha só aparece com a mão vazia
+		if _hand_size(mine) > 0:
+			continue
 		var txt: String = ("SUAS CARTAS SILENCIADAS (%d)" if mine else "CARTAS DO INIMIGO SILENCIADAS (%d)") % n
 		var fs: int = 32
 		var w: float = _BADGE_FONT.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0
@@ -804,6 +837,17 @@ func _draw_silence_badges(board: Board, board_offset: Vector2, cell_size: float)
 		draw_rect(rect, Color(0.22, 0.24, 0.36, 0.95))
 		PixelRenderer.draw_pixel_corners(self, rect.grow(3), Color(0.7, 0.8, 1.0), 8.0, 3.0)
 		draw_string(_BADGE_FONT, Vector2(rect.position.x, rect.position.y + h * 0.5 + 9.0), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.82, 0.88, 1.0))
+
+func _hand_size(mine: bool) -> int:
+	if mine:
+		var ac = host.get("action_cards")
+		if ac != null and ac.card_deck_mgr != null:
+			return ac.card_deck_mgr.hand.size()
+	else:
+		var tc = host.get("turn_controller")
+		if tc != null and tc.ai_deck_mgr != null:
+			return tc.ai_deck_mgr.hand.size()
+	return 0
 
 # Idade (s) das raízes desta peça: começa a contar na 1ª vez que ela é vista
 # enraizada; some do registro quando a peça é liberada.

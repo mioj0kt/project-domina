@@ -16,17 +16,19 @@ const TRACKS := {
 	"mina": "res://assets/audio/musica/mapa/mina.ogg",
 	"cume": "res://assets/audio/musica/mapa/cume.ogg",
 	"caldeira": "res://assets/audio/musica/mapa/caldeira.ogg",
-	"espelho": "res://assets/audio/musica/mapa/espelho.ogg",   # evento Altar de Espelho (tools/music_espelho.py)
+	"espelho": "res://assets/audio/musica/mapa/espelho.ogg",
+	"costa": "res://assets/audio/musica/mapa/costa.ogg",       # tools/music_costa_arquivo.py
+	"arquivo": "res://assets/audio/musica/mapa/arquivo.ogg",   # tools/music_costa_arquivo.py
 }
 # (+6 dB em relação à versão antiga: a trilha estava baixa mesmo no 100%)
-const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0}
+const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0, "costa": -2.0, "arquivo": -2.0}
 const SILENT_DB := -60.0
 # Seções de duelo: musica/duelo/<bioma>/ e musica/duelo/chefe_<bioma>/ (os nomes dos
 # arquivos continuam os que tools/music_*.py geram).
 const DUEL_DIR := "res://assets/audio/musica/duelo/"
 
-const DUEL_SECTIONS := {"floresta": 6, "deserto": 6, "mina": 6, "cume": 6, "caldeira": 6, "boss_floresta": 6, "boss_deserto": 6, "boss_mina": 6, "boss_cume": 6, "boss_caldeira": 6}
-const DUEL_SD_SECTIONS := {"floresta": 2, "deserto": 2, "mina": 2, "cume": 2, "caldeira": 2, "boss_floresta": 2, "boss_deserto": 2, "boss_mina": 2, "boss_cume": 2, "boss_caldeira": 2}   # Morte Súbita: andamento maior, mais seco e urgente
+const DUEL_SECTIONS := {"floresta": 6, "deserto": 6, "mina": 6, "cume": 6, "caldeira": 6, "boss_floresta": 6, "boss_deserto": 6, "boss_mina": 6, "boss_cume": 6, "boss_caldeira": 6, "costa": 6, "arquivo": 6, "boss_costa": 6, "boss_arquivo": 6}
+const DUEL_SD_SECTIONS := {"floresta": 2, "deserto": 2, "mina": 2, "cume": 2, "caldeira": 2, "boss_floresta": 2, "boss_deserto": 2, "boss_mina": 2, "boss_cume": 2, "boss_caldeira": 2, "costa": 2, "arquivo": 2, "boss_costa": 2, "boss_arquivo": 2}   # Morte Súbita: andamento maior, mais seco e urgente
 # Biomas sem seções de duelo próprias usam as de outro (provisório).
 const DUEL_ALIAS := {}
 const DUEL_BASE_DB := -3.0

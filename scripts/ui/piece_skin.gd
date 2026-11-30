@@ -31,6 +31,8 @@ const BIOME_ENEMIES: Dictionary = {
 	"mina": [[8, 3], [6, 5], [11, 4]],        # roxa/azul, ciano/roxa, cinza/verde (cristais)
 	"cume": [[7, 2], [6, 2], [11, 3]],        # azul/prata, ciano/prata, cinza/azul (gelo)
 	"caldeira": [[2, 0], [3, 1], [1, 0]],     # vermelha/dourada, laranja/vermelha, preta/dourada (forja)
+	"costa": [[6, 0], [7, 2], [10, 3]],       # ciano/dourada, azul/prata, marrom/azul (mar e cais)
+	"arquivo": [[10, 0], [4, 7], [1, 0]],     # marrom/dourada, amarela/preta, preta/dourada (papel e latão)
 }
 const CLASSIC_BLACK_CHANCE: float = 0.38
 const CLASSIC_WHITE_CHANCE: float = 0.30

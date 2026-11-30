@@ -20,6 +20,9 @@ func _init() -> void:
 func on_game_event(event_name: StringName, context: Dictionary, board: RefCounted) -> void:
 	if event_name != &"piece_lost":
 		return
+	# "capturada": peça destruída por carta/efeito (perda "unconventional") não conta
+	if context.get("unconventional", false):
+		return
 	var victim: BoardPiece = context.get("piece")
 	var pos: Vector2i = context.get("pos", Vector2i(-1, -1))
 	if victim == null or victim.is_tree or not applies_to_team(victim.owner_team, board.human_team_color):
@@ -41,7 +44,7 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 				best_pos = Vector2i(c, r)
 	if best_pos.x >= 0:
 		board.grid[best_pos.y][best_pos.x].shield_turns = SHIELD_DURATION
-		board.rule_fired.emit(id)
+		board.fire_rule(self)
 
 func try_prevent_capture(victim: BoardPiece, _board: RefCounted) -> bool:
 	if victim.shield_turns > 0:

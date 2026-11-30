@@ -13,6 +13,10 @@ var current_node_bridge: bool = false
 # Caldeira: duelo chamuscado (atingido pela erupção) / duelo na ilha de basalto (maré de lava).
 var current_node_scorched: bool = false
 var current_node_island: bool = false
+# Costa do Farol: o nodo de duelo onde o farol do mapa está mirando, e se o duelo
+# atual é esse (o duelo ganha o Refúgio do Farol).
+var costa_lit_node: Vector2i = Vector2i(-999, -999)
+var current_node_lit: bool = false
 # Caldeira: plano dos obstáculos do mapa (sorteado junto com o mapa; ver MapView).
 #   eruptions: [{"li": camada onde a peça está quando as bombas caem, "edges": [chaves "a->b"],
 #                "nodes": [MapNode duelos chamuscados], "side": -1/+1}]
@@ -54,9 +58,9 @@ var biome_intro_pending: bool = false
 var biome_crossing_pending: bool = false
 
 # Nomes e ordem dos biomas da run (a floresta vem primeiro; o último termina a run).
-const BIOME_ORDER: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira"]
+const BIOME_ORDER: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
 # Para começar direto num bioma: DebugFlags.MAP_BIOME_OVERRIDE = "cume" (ou "mina"...).
-const BIOME_TITLES: Dictionary = {"floresta": "FLORESTA ANTIGA", "deserto": "DESERTO DAS TORRES", "mina": "MINA DOS CRISTAIS", "cume": "CUME CONGELADO", "caldeira": "A CALDEIRA"}
+const BIOME_TITLES: Dictionary = {"floresta": "FLORESTA ANTIGA", "deserto": "DESERTO DAS TORRES", "mina": "MINA DOS CRISTAIS", "cume": "CUME CONGELADO", "caldeira": "A CALDEIRA", "costa": "COSTA DO FAROL", "arquivo": "ARQUIVO DAS HORAS"}
 
 func has_next_biome() -> bool:
 	return BIOME_ORDER.find(map_biome) >= 0 and BIOME_ORDER.find(map_biome) < BIOME_ORDER.size() - 1
@@ -80,6 +84,8 @@ func advance_to_next_biome() -> void:
 	current_node_bridge = false
 	current_node_scorched = false
 	current_node_island = false
+	current_node_lit = false
+	costa_lit_node = Vector2i(-999, -999)
 	caldeira_plan = {}
 	clear_ambush()
 
@@ -112,6 +118,23 @@ var mine_boss_law_id: String = ""
 var cume_boss_law_id: String = ""
 # Idem para o chefe da Caldeira (A Ferreira).
 var caldeira_boss_law_id: String = ""
+# Idem para os chefes da Costa do Farol (o Velho Faroleiro) e do Arquivo das Horas (o Cronista).
+var costa_boss_law_id: String = ""
+var arquivo_boss_law_id: String = ""
+
+func get_costa_boss_law_id(options: Array) -> String:
+	if options.is_empty():
+		return ""
+	if costa_boss_law_id == "" or not options.has(costa_boss_law_id):
+		costa_boss_law_id = options[randi() % options.size()]
+	return costa_boss_law_id
+
+func get_arquivo_boss_law_id(options: Array) -> String:
+	if options.is_empty():
+		return ""
+	if arquivo_boss_law_id == "" or not options.has(arquivo_boss_law_id):
+		arquivo_boss_law_id = options[randi() % options.size()]
+	return arquivo_boss_law_id
 
 func get_caldeira_boss_law_id(options: Array) -> String:
 	if options.is_empty():
@@ -204,6 +227,8 @@ func start_new_run():
 	current_node_bridge = false
 	current_node_scorched = false
 	current_node_island = false
+	current_node_lit = false
+	costa_lit_node = Vector2i(-999, -999)
 	caldeira_plan = {}
 	map_data = []
 	current_node = null
@@ -213,6 +238,8 @@ func start_new_run():
 	mine_boss_law_id = ""
 	cume_boss_law_id = ""
 	caldeira_boss_law_id = ""
+	costa_boss_law_id = ""
+	arquivo_boss_law_id = ""
 	# DebugFlags.MAP_BIOME_OVERRIDE força o bioma inicial (mapa, fundos, transições).
 	map_biome = DebugFlags.MAP_BIOME_OVERRIDE if BIOME_TITLES.has(DebugFlags.MAP_BIOME_OVERRIDE) else "floresta"
 	biome_intro_pending = true   # o 1º mapa também mostra o nome do bioma (FLORESTA)

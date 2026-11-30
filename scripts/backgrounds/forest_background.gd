@@ -407,6 +407,122 @@ const CALDEIRA_GRASS: Array[String] = [
 	"miudezas/09_cinza_soprada_10x6", "miudezas/10_cinza_soprada_8x5", "miudezas/11_cinza_soprada_6x4",
 ]
 
+# --- Costa do Farol e Arquivo das Horas (biomas 6 e 7) ---
+const COSTA_LIGHT_TILES: Array[String] = [
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+]
+const COSTA_DARK_TILES: Array[String] = [
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+]
+const COSTA_TREES_LIGHT: Array[String] = [
+	"palmeiras/palmeira_1_alta_reta_clara", "palmeiras/palmeira_2_inclinada_vento_clara", "palmeiras/palmeira_3_baixa_larga_clara", "palmeiras/palmeira_4_com_cocos_clara",
+	"palmeiras/palmeira_5_jovem_clara", "palmeiras/palmeira_6_seca_clara", "palmeiras/palmeira_1_alta_reta_clara", "palmeiras/palmeira_2_inclinada_vento_clara",
+	"palmeiras/palmeira_3_baixa_larga_clara", "palmeiras/palmeira_4_com_cocos_clara", "palmeiras/palmeira_5_jovem_clara", "palmeiras/palmeira_6_seca_clara",
+	"postes/poste_1_corda_clara", "postes/poste_2_dupla_amarrada_clara", "postes/poste_3_quebrado_clara", "postes/poste_4_sino_boia_clara",
+	"rochas/rocha_1_grande_redonda_clara", "rochas/rocha_2_duas_juntas_clara", "rochas/rocha_3_pontuda_clara",
+]
+const COSTA_BUSHES_LIGHT: Array[String] = [
+	"rochas/rocha_1_grande_redonda_clara", "rochas/rocha_2_duas_juntas_clara", "rochas/rocha_3_pontuda_clara", "rochas/rocha_4_poca_estrela_clara",
+	"rochas/rocha_5_disco_encalhado_clara", "rochas/rocha_6_alga_pendurada_clara",
+]
+const COSTA_TREES_DARK: Array[String] = [
+	"palmeiras/palmeira_1_alta_reta_escura", "palmeiras/palmeira_2_inclinada_vento_escura", "palmeiras/palmeira_3_baixa_larga_escura", "palmeiras/palmeira_4_com_cocos_escura",
+	"palmeiras/palmeira_5_jovem_escura", "palmeiras/palmeira_6_seca_escura", "palmeiras/palmeira_1_alta_reta_escura", "palmeiras/palmeira_2_inclinada_vento_escura",
+	"palmeiras/palmeira_3_baixa_larga_escura", "palmeiras/palmeira_4_com_cocos_escura", "palmeiras/palmeira_5_jovem_escura", "palmeiras/palmeira_6_seca_escura",
+	"postes/poste_1_corda_escura", "postes/poste_2_dupla_amarrada_escura", "postes/poste_3_quebrado_escura", "postes/poste_4_sino_boia_escura",
+	"rochas/rocha_1_grande_redonda_escura", "rochas/rocha_2_duas_juntas_escura", "rochas/rocha_3_pontuda_escura",
+]
+const COSTA_BUSHES_DARK: Array[String] = [
+	"rochas/rocha_1_grande_redonda_escura", "rochas/rocha_2_duas_juntas_escura", "rochas/rocha_3_pontuda_escura", "rochas/rocha_4_poca_estrela_escura",
+	"rochas/rocha_5_disco_encalhado_escura", "rochas/rocha_6_alga_pendurada_escura",
+]
+const COSTA_BIG: Array[String] = [
+	"props/prop_1_barco_virado", "props/prop_2_rede_boias", "props/prop_3_ancora_enterrada", "props/prop_4_bau_molhado",
+	"props/prop_5_remo_quebrado", "props/prop_6_lampiao_apagado", "props/prop_7_duna_pequena", "props/prop_8_monte_conchas",
+	"props/prop_9_concha_espiral", "props/prop_10_capim_praia", "props/prop_11_tronco_sal", "props/prop_12_macao_algas",
+	"props/prop_7_duna_pequena", "props/prop_8_monte_conchas", "props/prop_10_capim_praia", "props/prop_12_macao_algas",
+]
+const COSTA_SMALL: Array[String] = [
+	"miudezas/01_grao_2x2", "miudezas/02_grao_3x2", "miudezas/03_grao_3x3", "miudezas/04_conchinha_coral",
+	"miudezas/05_conchinha_creme", "miudezas/06_conchinha_espiral", "miudezas/07_estrela_mar", "miudezas/11_pegadas_par",
+	"miudezas/12_pegada", "miudezas/13_marca_onda", "miudezas/16_pedaco_rede", "miudezas/17_pena_gaivota",
+	"miudezas/18_disco_enterrado", "miudezas/19_vidro_mar_2x2", "miudezas/20_vidro_mar_3x2",
+]
+const COSTA_GRASS: Array[String] = [
+	"miudezas/08_areia_soprada_10x6", "miudezas/09_areia_soprada_8x5", "miudezas/10_areia_soprada_6x4", "miudezas/13_marca_onda",
+	"miudezas/14_bolha_espuma_3x3", "miudezas/15_bolha_espuma_2x2", "miudezas/01_grao_2x2", "miudezas/02_grao_3x2",
+]
+const ARQUIVO_LIGHT_TILES: Array[String] = [
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+	"casas/casa_clara_1", "casas/casa_clara_2", "casas/casa_clara_3", "casas/casa_clara_4",
+	"casas/casa_clara_5", "casas/casa_clara_6", "casas/casa_clara_7", "casas/casa_clara_8",
+]
+const ARQUIVO_DARK_TILES: Array[String] = [
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+	"casas/casa_escura_1", "casas/casa_escura_2", "casas/casa_escura_3", "casas/casa_escura_4",
+	"casas/casa_escura_5", "casas/casa_escura_6", "casas/casa_escura_7", "casas/casa_escura_8",
+]
+const ARQUIVO_TREES_LIGHT: Array[String] = [
+	"estantes/estante_1_cheia_clara", "estantes/estante_2_torta_clara", "estantes/estante_3_vao_vazio_clara", "estantes/estante_4_alta_escada_clara",
+	"estantes/estante_5_baixa_relogio_clara", "estantes/estante_6_teia_clara", "estantes/estante_1_cheia_clara", "estantes/estante_2_torta_clara",
+	"estantes/estante_3_vao_vazio_clara", "estantes/estante_4_alta_escada_clara", "estantes/estante_5_baixa_relogio_clara", "estantes/estante_6_teia_clara",
+	"relogios/relogio_1_reto_clara", "relogios/relogio_2_torto_rachado_clara", "relogios/relogio_3_parado_1159_clara", "relogios/relogio_4_engrenagens_clara",
+]
+const ARQUIVO_BUSHES_LIGHT: Array[String] = [
+	"livros/livros_1_pilha_alta_clara", "livros/livros_2_pilha_aberto_clara", "livros/livros_3_escrivaninha_clara", "livros/livros_4_atril_clara",
+	"livros/livros_5_globo_clara", "livros/livros_6_carrinho_clara", "moveis/movel_1_poltrona_clara", "moveis/movel_2_fichario_clara",
+	"moveis/movel_3_escada_rolante_clara", "moveis/movel_4_ampulheta_grande_clara", "moveis/movel_5_cesto_pergaminhos_clara", "moveis/movel_6_mesa_candelabro_clara",
+	"moveis/movel_7_esfera_armilar_clara", "moveis/movel_8_caixas_arquivo_clara",
+]
+const ARQUIVO_TREES_DARK: Array[String] = [
+	"estantes/estante_1_cheia_escura", "estantes/estante_2_torta_escura", "estantes/estante_3_vao_vazio_escura", "estantes/estante_4_alta_escada_escura",
+	"estantes/estante_5_baixa_relogio_escura", "estantes/estante_6_teia_escura", "estantes/estante_1_cheia_escura", "estantes/estante_2_torta_escura",
+	"estantes/estante_3_vao_vazio_escura", "estantes/estante_4_alta_escada_escura", "estantes/estante_5_baixa_relogio_escura", "estantes/estante_6_teia_escura",
+	"relogios/relogio_1_reto_escura", "relogios/relogio_2_torto_rachado_escura", "relogios/relogio_3_parado_1159_escura", "relogios/relogio_4_engrenagens_escura",
+]
+const ARQUIVO_BUSHES_DARK: Array[String] = [
+	"livros/livros_1_pilha_alta_escura", "livros/livros_2_pilha_aberto_escura", "livros/livros_3_escrivaninha_escura", "livros/livros_4_atril_escura",
+	"livros/livros_5_globo_escura", "livros/livros_6_carrinho_escura", "moveis/movel_1_poltrona_escura", "moveis/movel_2_fichario_escura",
+	"moveis/movel_3_escada_rolante_escura", "moveis/movel_4_ampulheta_grande_escura", "moveis/movel_5_cesto_pergaminhos_escura", "moveis/movel_6_mesa_candelabro_escura",
+	"moveis/movel_7_esfera_armilar_escura", "moveis/movel_8_caixas_arquivo_escura",
+]
+const ARQUIVO_BIG: Array[String] = [
+	"props/prop_1_castical_vela", "props/prop_2_relogio_bolso", "props/prop_3_pergaminho_lacre", "props/prop_4_tinteiro_derrubado",
+	"props/prop_5_engrenagem_caida", "props/prop_6_caixa_aberta", "props/prop_7_monte_paginas", "props/prop_8_pagina_voando",
+	"props/prop_9_livro_caido", "props/prop_10_fita_marcador", "props/prop_11_pena_grande", "props/prop_12_po_moeda",
+	"props/prop_13_oculos_leitura", "props/prop_14_carimbo_almofada", "props/prop_15_lupa", "props/prop_16_chave_antiga",
+	"props/prop_17_vela_pires", "props/prop_18_xicara_cha", "props/prop_19_cartas_lacradas", "props/prop_20_bussola",
+	"props/prop_21_sineta", "props/prop_22_mapa_enrolado",
+]
+const ARQUIVO_SMALL: Array[String] = [
+	"miudezas/04_pingo_2x2", "miudezas/05_pingo_3x3", "miudezas/06_pingo_escorrido_4x3", "miudezas/07_engrenagem_4x4",
+	"miudezas/08_engrenagem_5x5", "miudezas/09_engrenagem_6x6", "miudezas/10_parafuso", "miudezas/11_mola",
+	"miudezas/12_pagina_rasgada", "miudezas/13_cantinho_dobrado", "miudezas/14_rabisco_1", "miudezas/15_rabisco_2",
+	"miudezas/16_rabisco_3", "miudezas/17_pena_pequena", "miudezas/18_disco_entre_paginas", "miudezas/21_tachinha",
+	"miudezas/22_botao_latao", "miudezas/23_lasca_lacre", "miudezas/24_lasca_lacre_2", "miudezas/25_linha_vermelha",
+	"miudezas/26_ponta_pena", "miudezas/27_farelo_cera", "miudezas/28_agulha_linha", "miudezas/29_mancha_cha",
+]
+const ARQUIVO_GRASS: Array[String] = [
+	"miudezas/01_poeira_1x1", "miudezas/02_poeira_2x2", "miudezas/03_poeira_cruz_3x3", "miudezas/19_grao_areia_2x2",
+	"miudezas/20_grao_areia_3x2", "miudezas/30_brilho_poeira_5x5", "miudezas/12_pagina_rasgada", "miudezas/14_rabisco_1",
+]
+
 # Tudo que muda de um bioma de mapa para outro. "floresta" usa as constantes de
 # cima; "deserto" as DESERT_*. `frame`: "moldura" = faixa 9x13 repetida (floresta);
 # "bordas" = moldura fina em folha (deserto), ver _draw_frame_sheet.
@@ -480,6 +596,33 @@ const THEMES: Dictionary = {
 		"embers": true, "lava_lakes": true, "animated": true,
 		"mountains": CALDEIRA_MOUNTAINS, "mountain_div": 110.0,
 		"landmarks": CALDEIRA_LANDMARKS, "landmark_div": 18.0,
+	},
+	"costa": {
+		"dir": "res://assets/sprites/biomas/costa/",
+		"trail_dir": "res://assets/sprites/biomas/costa/tabuleiro/trilhas_grade/",
+		"tiles_light": COSTA_LIGHT_TILES, "tiles_dark": COSTA_DARK_TILES,
+		"trees_light": COSTA_TREES_LIGHT, "trees_dark": COSTA_TREES_DARK,
+		"bushes_light": COSTA_BUSHES_LIGHT, "bushes_dark": COSTA_BUSHES_DARK,
+		"grass_light": COSTA_GRASS, "grass_dark": COSTA_GRASS,
+		"big_light": COSTA_BIG, "big_dark": COSTA_BIG,
+		"small_light": COSTA_SMALL, "small_dark": COSTA_SMALL,
+		"tree_ground_y": 0.86, "tree_density": 1.5, "grass_scale": 0.7,
+		"frame": "bordas", "frame_pad": Vector2(18, 18),   # borda de 18 px toda FORA das casas (BoardSkin._draw_cume_frame)
+		"clearing_node": "", "clearing_boss": "",
+		"sea": true, "animated": true,
+	},
+	"arquivo": {
+		"dir": "res://assets/sprites/biomas/arquivo/",
+		"trail_dir": "res://assets/sprites/biomas/arquivo/tabuleiro/trilhas_grade/",
+		"tiles_light": ARQUIVO_LIGHT_TILES, "tiles_dark": ARQUIVO_DARK_TILES,
+		"trees_light": ARQUIVO_TREES_LIGHT, "trees_dark": ARQUIVO_TREES_DARK,
+		"bushes_light": ARQUIVO_BUSHES_LIGHT, "bushes_dark": ARQUIVO_BUSHES_DARK,
+		"grass_light": ARQUIVO_GRASS, "grass_dark": ARQUIVO_GRASS,
+		"big_light": ARQUIVO_BIG, "big_dark": ARQUIVO_BIG,
+		"small_light": ARQUIVO_SMALL, "small_dark": ARQUIVO_SMALL,
+		"tree_ground_y": 0.86, "tree_density": 1.7, "grass_scale": 0.7,
+		"frame": "bordas", "frame_pad": Vector2(18, 18),   # borda de 18 px toda FORA das casas (BoardSkin._draw_cume_frame)
+		"clearing_node": "", "clearing_boss": "",
 	},
 }
 
@@ -557,6 +700,7 @@ const ANIM_FPS: float = 5.0
 static var _anim_cache: Dictionary = {}
 var _anim_on: bool = false
 var _anim_tick: int = 0
+var _anim_t: float = 0.0
 
 static func _anim_frames(tex: Texture2D) -> Array:
 	if tex == null:
@@ -640,6 +784,7 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 						_add_walk_cell(hop)
 
 	_plan_lava_lakes(rng, min_col, max_col, min_row, max_row, node_points)
+	_plan_sea(rng, min_col, max_col, min_row, max_row, node_points)
 	_landmark_rects.clear()
 	var half_cols = maxf(float(max_col), float(-min_col))
 	var tree_grounds: Array[Vector2] = []
@@ -713,6 +858,7 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 							_decor.append([gt, gpos, gpos.y])
 
 	_place_mountains(rng, node_points)
+	_place_lighthouse(node_points)
 	if _th.has("landmarks"):
 		_place_mountains(rng, node_points, _th["landmarks"], float(_th.get("landmark_div", 18.0)), 14)
 	if not _lava_cells.is_empty():
@@ -763,6 +909,362 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 const LAKE_DIR := "lagos/"
 var _lake_tiles: Array = []     # [Texture2D, Rect2 mundo]
 var _lake_overlays: Array = []  # [Texture2D, Rect2 mundo] (ilhotas, crosta, coroa, pontes)
+
+# --- Costa: mar entrando pelas laterais -------------------------------------------
+# Casas de água (as mesmas da maré do duelo) vindas das bordas esquerda e direita,
+# com largura que varia de fileira em fileira (baías e enseadas). Nunca cobrem
+# a trilha nem os nós. A espuma bate na casa de areia que encosta na água.
+const SEA_DIR := "tabuleiro/agua/"
+var _sea_cells: Dictionary = {}   # Vector2i -> true
+var _sea_foam: Array = []         # [Vector2i casa de areia, ângulo]
+
+func _sea_cell_ok(cell: Vector2i, node_points: Array) -> bool:
+	var ctr := Vector2(cell.x * _tile, cell.y * _tile)
+	if _covers_walk_cell(Rect2(ctr - Vector2(_tile, _tile) * 0.55, Vector2(_tile, _tile) * 1.1)):
+		return false
+	var crect := Rect2(ctr - Vector2(_tile, _tile) * 0.5, Vector2(_tile, _tile))
+	for rr in reserved_rects:
+		if (rr as Rect2).grow(_tile * 0.3).intersects(crect):
+			return false
+	for np in node_points:
+		if ctr.distance_to(np[0]) < _tile * 1.3:
+			return false
+	return true
+
+func _plan_sea(rng: RandomNumberGenerator, min_col: int, max_col: int, min_row: int, max_row: int, node_points: Array) -> void:
+	_sea_cells.clear()
+	_sea_foam.clear()
+	if not bool(_th.get("sea", false)):
+		return
+	var cols: int = max_col - min_col + 1
+	var max_w: int = clampi(int(cols * 0.32), 2, 6)
+	for side in [0, 1]:
+		# largura por fileira: ondulação lenta + baías largas de vez em quando
+		var ph: float = rng.randf() * TAU
+		var freq: float = rng.randf_range(0.22, 0.38)
+		var bays: Array = []
+		for i in range(rng.randi_range(1, 3)):
+			bays.append([rng.randi_range(min_row, max_row), rng.randf_range(2.0, 5.0), rng.randf_range(1.5, 3.0)])
+		var prev: int = -1
+		for r in range(min_row, max_row + 1):
+			var w: float = 1.2 + 1.1 * (0.5 + 0.5 * sin(float(r) * freq + ph))
+			for b in bays:
+				var d: float = float(r - int(b[0])) / float(b[1])
+				w += float(b[2]) * exp(-d * d)
+			var wi: int = clampi(int(round(w + rng.randf_range(-0.4, 0.4))), 0, max_w)
+			if prev >= 0:
+				wi = clampi(wi, prev - 1, prev + 1)   # costa sem degraus bruscos
+			prev = wi
+			for i in range(wi):
+				var c: int = min_col + i if side == 0 else max_col - i
+				var cell := Vector2i(c, r)
+				if not _sea_cell_ok(cell, node_points):
+					break   # a água não passa da trilha: para na primeira casa proibida
+				_sea_cells[cell] = true
+	# tira casas de areia ilhadas de 1 casa entre a água (ficam feias)
+	for r in range(min_row, max_row + 1):
+		for c in range(min_col, max_col + 1):
+			var cell := Vector2i(c, r)
+			if _sea_cells.has(cell):
+				continue
+			var n: int = 0
+			for dv in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if _sea_cells.has(cell + dv) or not (c + dv.x >= min_col and c + dv.x <= max_col):
+					n += 1
+			if n >= 3 and _sea_cell_ok(cell, node_points):
+				_sea_cells[cell] = true
+	for cc in _sea_cells.keys():
+		_lava_cells[cc] = "LAVA"   # mesmo bloqueio dos lagos: nada de enfeite na água
+		_lava_lake_rects.append(Rect2(Vector2(cc.x * _tile - _tile / 2.0, cc.y * _tile - _tile / 2.0), Vector2(_tile, _tile)))
+	# espuma: na casa de areia, do lado que dá para a água
+	for cc in _sea_cells.keys():
+		for e in [[Vector2i(1, 0), 0.0], [Vector2i(-1, 0), PI], [Vector2i(0, 1), PI / 2.0], [Vector2i(0, -1), -PI / 2.0]]:
+			var nb: Vector2i = cc + e[0]
+			if _sea_cells.has(nb) or nb.x < min_col or nb.x > max_col or nb.y < min_row or nb.y > max_row:
+				continue
+			_sea_foam.append([nb, float(e[1])])
+
+func _draw_sea() -> void:
+	if _sea_cells.is_empty():
+		return
+	for cc in _sea_cells.keys():
+		var dark: bool = ((cc.x + cc.y) % 2 + 2) % 2 == 1
+		var fi: int = (int(_anim_tick * 0.5) + absi(hash(cc)) % 3) % 3
+		var t: Texture2D = _tex(SEA_DIR + ("agua_escura_%d" if dark else "agua_clara_%d") % (fi + 1), _dir)
+		if t != null:
+			draw_texture_rect(t, Rect2(Vector2(cc.x * _tile - _tile / 2.0, cc.y * _tile - _tile / 2.0), Vector2(_tile, _tile)), false)
+	var half := Vector2(_tile, _tile) / 2.0
+	for f in _sea_foam:
+		var cell: Vector2i = f[0]
+		var fi2: int = (int(_anim_tick / 3.0) + absi(hash(cell)) % 2) % 2
+		var ft: Texture2D = _tex(SEA_DIR + "espuma_aviso_%d" % (fi2 + 1), _dir)
+		if ft == null:
+			continue
+		# a arte da espuma encosta na borda ESQUERDA da casa: gira para o lado da água
+		var ang: float = float(f[1])
+		draw_set_transform(Vector2(cell.x * _tile, cell.y * _tile), ang, Vector2.ONE)
+		draw_texture_rect(ft, Rect2(-half, half * 2.0), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# --- Costa: o farol no fim do mapa, ao lado do chefe, varrendo as casas com o facho ---
+const LIGHTHOUSE_TEX := "res://assets/sprites/mapa/farol_costa.png"
+const LIGHTHOUSE_LAMP_Y: float = 0.15     # altura da lanterna no sprite (fração do topo)
+var _beam_layer: Node2D = null
+
+func _place_lighthouse(node_points: Array) -> void:
+	if _beam_layer != null:
+		_beam_layer.queue_free()
+		_beam_layer = null
+	if biome != "costa" or not ResourceLoader.exists(LIGHTHOUSE_TEX):
+		return
+	var boss: Vector2 = Vector2.INF
+	for np in node_points:
+		if np[1]:
+			boss = np[0]
+	if boss == Vector2.INF:
+		# sem chefe no mapa: o nó mais alto (o fim do caminho)
+		for np in node_points:
+			if boss == Vector2.INF or (np[0] as Vector2).y < boss.y:
+				boss = np[0]
+	if boss == Vector2.INF:
+		return
+	var t: Texture2D = load(LIGHTHOUSE_TEX)
+	var k: float = float(_scale)
+	var sz: Vector2 = t.get_size() * k
+	var placed: Vector2 = Vector2.INF
+	# casas ao lado do chefe, preferindo as mais perto da borda (o farol fica na costa)
+	var edge: float = 1.0 if boss.x >= _board_rect.get_center().x else -1.0
+	var offs: Array = []
+	var base_offs: Array = []
+	for dy in [0.4, 1.4, 2.4, 3.4]:
+		for dx in [2.5, 3.5, 4.5]:
+			base_offs.append(Vector2(dx, dy))
+	for o in base_offs:
+		offs.append(Vector2(o.x * edge, o.y))
+	for o in base_offs:
+		offs.append(Vector2(-o.x * edge, o.y))
+	for o in offs:
+		var ground: Vector2 = _snap(boss + o * _tile)
+		var rect := Rect2(Vector2(ground.x - sz.x / 2.0, ground.y - sz.y), sz)
+		if not _board_rect.grow(-_tile * 0.05).encloses(rect):
+			continue   # o farol inteiro dentro do tabuleiro (a moldura cortava a lanterna)
+		if _covers_walk_cell(Rect2(rect.position.x + sz.x * 0.15, rect.position.y + sz.y * 0.35, sz.x * 0.7, sz.y * 0.65)):
+			continue
+		placed = ground
+		break
+	if placed == Vector2.INF:
+		return
+	var center: Vector2 = Vector2(placed.x, placed.y - sz.y / 2.0)
+	var lh_rect := Rect2(center - sz / 2.0, sz)
+	# tira o que estiver na frente do pé do farol (palmeira, pedra...)
+	_decor = _decor.filter(func(d): return not Rect2((d[1] as Vector2) - Vector2(_tile, _tile) * 0.3, Vector2(_tile, _tile) * 0.6).intersects(lh_rect.grow_individual(0, -sz.y * 0.4, 0, 0)))
+	_decor.append([t, center, placed.y, k])
+	var lamp := Vector2(placed.x, placed.y - sz.y * (1.0 - LIGHTHOUSE_LAMP_Y))
+	_beam_layer = _LighthouseBeam.new()
+	_beam_layer.setup(lamp, _tile, _board_rect, k)
+	add_child(_beam_layer)
+
+# Mira o farol num nodo (posição no mundo). Vector2.INF = sem alvo (varre devagar).
+func set_beam_target(world_pos: Vector2) -> void:
+	if _beam_layer != null:
+		_beam_layer.set_target(world_pos)
+
+# Facho do farol em PIXEL ART: o cone é rasterizado numa imagem na resolução da arte
+# (1 texel = 1 pixel de arte), com 3 faixas de brilho e pontilhado (Bayer 4x4) nas
+# bordas, e desenhado ampliado sem filtro. Com alvo, fica parado no nodo, só
+# tremeluzindo entre 3 quadros; o nodo ganha cantoneiras de luz pulsando.
+class _LighthouseBeam:
+	extends Node2D
+	const HALF_W: float = 0.13
+	const SWAY: Array = [0.0, 0.025, 0.0, -0.025]
+	const FRAME_FPS: float = 3.0
+	const IDLE_PERIOD: float = 14.0
+	const BAYER: Array = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+	const COLS: Array = [Color(1.0, 0.78, 0.4, 0.11), Color(1.0, 0.84, 0.5, 0.22), Color(1.0, 0.93, 0.68, 0.38)]
+	var lamp: Vector2
+	var tile: float
+	var area: Rect2
+	var px: float
+	var t: float = 0.0
+	var target: Vector2 = Vector2.INF
+	var _frames: Array = []        # [ImageTexture, origem no mundo]
+	var _idle_tex: ImageTexture = null
+	var _idle_key: int = -9999
+	var _idle_origin: Vector2
+	var _glow: ImageTexture = null
+	var _halo: ImageTexture = null
+	var _badge: Sprite2D = null
+	func setup(p_lamp: Vector2, p_tile: float, p_area: Rect2, p_px: float) -> void:
+		lamp = p_lamp
+		tile = p_tile
+		area = p_area
+		px = p_px
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = m
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_glow = _make_glow()
+		_halo = _make_halo(int(round(tile / px * 0.5)) + 5)
+		# selo no canto do nodo iluminado (mesmo esquema dos selos dos outros biomas);
+		# fica num sprite próprio, por cima dos nodos e sem a mistura aditiva
+		_badge = Sprite2D.new()
+		_badge.texture = _make_badge()
+		_badge.scale = Vector2(px, px)
+		_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_badge.z_index = 15
+		_badge.visible = false
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MIX
+		_badge.material = mat
+		add_child(_badge)
+	func set_target(p: Vector2) -> void:
+		target = p
+		_frames.clear()
+		if _badge != null:
+			_badge.visible = target != Vector2.INF
+		if target == Vector2.INF:
+			return
+		var base: float = (target - lamp).angle()
+		var dist: float = lamp.distance_to(target)
+		var reach: float = dist + tile * 0.9
+		# abertura justa: no nodo o facho tem ~1,6 casa de largura (estreito mesmo de longe)
+		var half: float = clampf(atan(tile * 0.8 / maxf(dist, tile)), 0.035, HALF_W)
+		var sway: float = half * 0.25
+		for k in [0.0, 1.0, 0.0, -1.0]:
+			_frames.append(_raster(base + sway * float(k), reach, half, true))
+	# Cone (lamp, ângulo, alcance) -> imagem em pixels de arte, recortada no tabuleiro.
+	func _raster(ang: float, reach: float, half: float = HALF_W, spot: bool = false) -> Array:
+		var lp: Vector2 = lamp / px
+		var rr: float = reach / px
+		var p1: Vector2 = lp + Vector2(cos(ang - half), sin(ang - half)) * rr
+		var p2: Vector2 = lp + Vector2(cos(ang + half), sin(ang + half)) * rr
+		var ar := Rect2(area.position / px, area.size / px)
+		var x0: int = int(floor(maxf(minf(lp.x, minf(p1.x, p2.x)), ar.position.x)))
+		var x1: int = int(ceil(minf(maxf(lp.x, maxf(p1.x, p2.x)), ar.end.x)))
+		var y0: int = int(floor(maxf(minf(lp.y, minf(p1.y, p2.y)), ar.position.y)))
+		var y1: int = int(ceil(minf(maxf(lp.y, maxf(p1.y, p2.y)), ar.end.y)))
+		var w: int = maxi(1, x1 - x0)
+		var h: int = maxi(1, y1 - y0)
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+		var edges: Array = [[lp, p1], [p1, p2], [p2, lp]]
+		for yy in range(h):
+			var fy: float = float(y0 + yy) + 0.5
+			# vão do triângulo nesta linha
+			var xs: Array = []
+			for e in edges:
+				var a: Vector2 = e[0]
+				var b: Vector2 = e[1]
+				if (a.y <= fy and b.y > fy) or (b.y <= fy and a.y > fy):
+					xs.append(a.x + (fy - a.y) / (b.y - a.y) * (b.x - a.x))
+			if xs.size() < 2:
+				continue
+			var xa: int = maxi(x0, int(floor(minf(xs[0], xs[1]))))
+			var xb: int = mini(x1 - 1, int(ceil(maxf(xs[0], xs[1]))))
+			for xx in range(xa, xb + 1):
+				var v := Vector2(float(xx) + 0.5, fy) - lp
+				var d: float = v.length()
+				if d > rr or d < 2.0:
+					continue
+				var edge: float = 1.0 - absf(angle_difference(ang, v.angle())) / half
+				if edge <= 0.0:
+					continue
+				# com alvo, o facho fica mais forte perto do nodo (é ele que importa);
+				# sem alvo, mais forte perto do farol
+				var along: float = d / rr
+				var inten: float = clampf(edge * 1.4, 0.0, 1.0) * ((0.45 + 0.55 * along * along) if spot else (1.0 - 0.55 * along))
+				var th: float = float(BAYER[(posmod(xx, 4)) + (posmod(y0 + yy, 4)) * 4]) / 16.0
+				var lvl: int = int(floor(inten * 3.0 + th - 0.5))
+				if lvl < 0:
+					continue
+				img.set_pixel(xx - x0, yy, COLS[mini(lvl, 2)])
+		return [ImageTexture.create_from_image(img), Vector2(x0, y0) * px]
+	# auréola pontilhada em volta do nodo iluminado (anel de pixels)
+	func _make_halo(r: int) -> ImageTexture:
+		var n: int = r * 2 + 1
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in range(n):
+			for x in range(n):
+				var d: float = Vector2(x - r, y - r).length()
+				var th: float = float(BAYER[(x % 4) + (y % 4) * 4]) / 16.0
+				if d <= r and d >= r - 6:
+					var k: float = 1.0 - (float(r) - d) / 6.0
+					if k + th - 0.5 > 0.3:
+						img.set_pixel(x, y, COLS[1] if k < 0.7 else COLS[2])
+				elif d < r - 6 and th < 0.25:
+					img.set_pixel(x, y, COLS[0])
+		return ImageTexture.create_from_image(img)
+	static func _make_badge() -> ImageTexture:
+		var rows: Array = [
+			"...#####...",
+			"..#ccycc#..",
+			".#cc#y#cc#.",
+			"#ccc###ccc#",
+			"#ccc#r#ccc#",
+			"#ccc#w#ccc#",
+			"#cc#rrr#cc#",
+			"#cc#www#cc#",
+			".#c#####c#.",
+			"..#ccccc#..",
+			"...#####...",
+		]
+		var pal := {"#": Color("#1c1520"), "c": Color("#2e4a6b"), "y": Color("#ffe08a"), "r": Color("#d0503a"), "w": Color("#f0e6d0")}
+		var img := Image.create(11, 11, false, Image.FORMAT_RGBA8)
+		for y in range(11):
+			for x in range(11):
+				var ch: String = rows[y][x]
+				if pal.has(ch):
+					img.set_pixel(x, y, pal[ch])
+		return ImageTexture.create_from_image(img)
+	func _make_glow() -> ImageTexture:
+		var r: int = 6
+		var img := Image.create(r * 2 + 1, r * 2 + 1, false, Image.FORMAT_RGBA8)
+		for y in range(r * 2 + 1):
+			for x in range(r * 2 + 1):
+				var d: float = Vector2(x - r, y - r).length()
+				if d <= 2.2:
+					img.set_pixel(x, y, Color(1.0, 0.95, 0.7, 0.55))
+				elif d <= 4.2:
+					img.set_pixel(x, y, Color(1.0, 0.85, 0.5, 0.28))
+				elif d <= r and (x + y) % 2 == 0:
+					img.set_pixel(x, y, Color(1.0, 0.8, 0.45, 0.16))
+		return ImageTexture.create_from_image(img)
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+	func _draw() -> void:
+		if not _frames.is_empty():
+			var fr: Array = _frames[int(t * FRAME_FPS) % _frames.size()]
+			var tx: ImageTexture = fr[0]
+			draw_texture_rect(tx, Rect2(fr[1], tx.get_size() * px), false)
+			# auréola pontilhada no nodo + cantoneiras de luz pulsando (em pixels de arte)
+			if _halo != null:
+				var hs: Vector2 = _halo.get_size() * px
+				draw_texture_rect(_halo, Rect2((target - hs / 2.0).snapped(Vector2(px, px)), hs), false, Color(1, 1, 1, 0.8 + 0.2 * float(int(t * 3.0) % 2)))
+			if _badge != null:
+				_badge.position = target + Vector2(30.0, -30.0 + roundf(sin(t * 2.4)) * px)
+			var pulse: int = int(t * 4.0) % 2
+			var half: float = tile * 0.5 + px * (2 + pulse)
+			var arm: float = px * 5.0
+			var c := Color(1.0, 0.92, 0.6, 0.85)
+			for sx in [-1.0, 1.0]:
+				for sy in [-1.0, 1.0]:
+					var corner: Vector2 = (target + Vector2(sx, sy) * half).snapped(Vector2(px, px))
+					draw_rect(Rect2(Vector2(corner.x - (arm if sx > 0 else 0.0), corner.y - (px if sy > 0 else 0.0)), Vector2(arm, px)), c)
+					draw_rect(Rect2(Vector2(corner.x - (px if sx > 0 else 0.0), corner.y - (arm if sy > 0 else 0.0)), Vector2(px, arm)), c)
+		else:
+			# sem duelo à frente: varre devagar, em passos (sem alvo, sem efeito)
+			var key: int = int(round(sin(t * TAU / IDLE_PERIOD) * 6.0))
+			if key != _idle_key:
+				_idle_key = key
+				var fr2: Array = _raster(PI / 2.0 + float(key) * 0.2, tile * 7.0)
+				_idle_tex = fr2[0]
+				_idle_origin = fr2[1]
+			if _idle_tex != null:
+				draw_texture_rect(_idle_tex, Rect2(_idle_origin, _idle_tex.get_size() * px), false)
+		if _glow != null:
+			var gs: Vector2 = _glow.get_size() * px
+			var flick: float = 0.85 + 0.15 * float(int(t * 6.0) % 2)
+			draw_texture_rect(_glow, Rect2((lamp - gs / 2.0).snapped(Vector2(px, px)), gs), false, Color(1, 1, 1, flick))
 
 func _in_lava(p: Vector2, _pad: int = 1) -> bool:
 	var cell := Vector2i(int(roundf(p.x / _tile)), int(roundf(p.y / _tile)))
@@ -1417,7 +1919,9 @@ func _process(delta: float) -> void:
 		_snow_t += delta
 		_snow_layer.queue_redraw()
 	if _anim_on:
-		var tick: int = int(_snow_t * ANIM_FPS)
+		# relógio próprio: o _snow_t só anda quando há neve/brasas (a Costa não tem)
+		_anim_t += delta
+		var tick: int = int(_anim_t * ANIM_FPS)
 		if tick != _anim_tick:
 			_anim_tick = tick
 			queue_redraw()
@@ -1751,6 +2255,7 @@ func _draw() -> void:
 		draw_texture_rect_region(ttex, vis, Rect2((vis.position - trect.position) * k, vis.size * k))
 	for lo in _lake_overlays:
 		draw_texture_rect(lo[0], lo[1], false)
+	_draw_sea()
 
 	if biome == "cume":
 		_draw_terraces()
@@ -1836,6 +2341,12 @@ func _draw_frame_sheet() -> void:
 		# Basalto com grampos de bronze, todo FORA das casas, e lava escorrendo embaixo.
 		BoardSkin._ensure_sheet(BoardSkin.SKIN_CALDEIRA)
 		BoardSkin._draw_cume_frame(self, _board_rect.position, int(round(_board_rect.size.y / _tile)), int(round(_board_rect.size.x / _tile)), _tile, Color.WHITE, BoardSkin.SKIN_CALDEIRA, BoardSkin._CALDEIRA_DRIP)
+		return
+	if biome == "costa" or biome == "arquivo":
+		# Tábuas de cais / lombadas de livros: mesma geometria da borda do Cume.
+		var sk: String = BoardSkin.SKIN_COSTA if biome == "costa" else BoardSkin.SKIN_ARQUIVO
+		BoardSkin._ensure_sheet(sk)
+		BoardSkin._draw_cume_frame(self, _board_rect.position, int(round(_board_rect.size.y / _tile)), int(round(_board_rect.size.x / _tile)), _tile, Color.WHITE, sk)
 		return
 	if biome == "cume":
 		# Pedra escura com neve em cima e sincelos embaixo, toda FORA das casas.

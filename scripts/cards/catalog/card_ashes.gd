@@ -9,10 +9,15 @@ func _init() -> void:
 	rarity = Rarity.COMMON
 	target_type = TargetType.EMPTY_TILE
 
-func is_valid_target(board: Board, target_pos: Vector2i, human_team: int, context: Dictionary = {}) -> bool:
-	if not super.is_valid_target(board, target_pos, human_team, context):
+# Vale para QUALQUER casa em chamas sem peça em cima, mesmo que ela tenha outro
+# efeito por baixo (Casas de Poder/Zona Sagrada, água, neve, cristal, Fortificar,
+# casa clara...). A checagem padrão de EMPTY_TILE recusava casas com efeito.
+func is_valid_target(board: Board, target_pos: Vector2i, _human_team: int, _context: Dictionary = {}) -> bool:
+	if not board.is_valid_pos(target_pos.y, target_pos.x):
 		return false
-	return board.fire_tiles.has(target_pos)
+	if not board.fire_tiles.has(target_pos):
+		return false
+	return board.grid[target_pos.y][target_pos.x] == Board.EMPTY
 
 func can_play(board: Board, human_team: int, context: Dictionary = {}) -> bool:
 	for pos in board.fire_tiles.keys():

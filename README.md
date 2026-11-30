@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <img alt="versão" src="https://img.shields.io/badge/versão-1.0.6--alpha-c99a3a">
+  <img alt="versão" src="https://img.shields.io/badge/versão-1.2.5--alpha-c99a3a">
   <img alt="Godot" src="https://img.shields.io/badge/Godot-4.4-478cbf?logo=godotengine&logoColor=white">
   <img alt="plataforma" src="https://img.shields.io/badge/plataforma-Windows-5a4a6a">
   <img alt="idioma" src="https://img.shields.io/badge/idioma-PT--BR-3a7a5a">
 </p>
 
-> **Status:** alpha `1.0.6`, em desenvolvimento ativo. Muita coisa ainda vai mudar.
+> **Status:** alpha `1.2.5`, em desenvolvimento ativo. Muita coisa ainda vai mudar.
 
 ---
 

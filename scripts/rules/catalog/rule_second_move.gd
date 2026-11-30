@@ -20,3 +20,6 @@ func try_consume_extra_step() -> bool:
 		return false
 	has_used_extra_step = true
 	return true
+
+func reset_extra_step() -> void:
+	has_used_extra_step = false

@@ -25,6 +25,9 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 		&"on_promotion":
 			var p: BoardPiece = context.get("piece")
 			var pos: Vector2i = context.get("pos", Vector2i(-1, -1))
+			# só conta quando foi ELA que coroou (não uma carta/Lei em cima do centro)
+			if context.get("unconventional", false):
+				return
 			if p != null and p.owner_team == board.human_team_color and pos.x >= 0 and board.is_center_tile(pos.y, pos.x):
 				uses += 1
 

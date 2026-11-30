@@ -94,6 +94,8 @@ func on_coin_flip_completed(player_won_white: bool) -> void:
 	# Damas que já existem no começo (Realeza, Guarda Real) nunca contam como
 	# "Dama nova" — o relógio da Morte Súbita não pode nem piscar por causa delas.
 	_host.sudden_death_mgr.snapshot_initial_kings(_host.board)
+	_host.board.sync_crowns(false)   # Damas iniciais não são "coroadas" (Espelho de Almas)
+	_host.board.sync_losses(false)   # registra as peças do começo
 	_host.apply_sudden_death_duel_rules()
 
 	if _host.current_duel is DuelBoss:
@@ -310,37 +312,8 @@ func handle_cell_click(pos: Vector2i) -> void:
 			host.multi_jump_tile = Vector2i(-1, -1)
 			_end_combo(pos, moving_piece)
 
-			# Regra de Segundo Movimento (ou qualquer futura regra que conceda passo extra)
-			var used_extra_step = false
-			var extra_step_rule_id: String = ""
-			if not was_capture and board.rule_pipeline != null:
-				for r in board.rule_pipeline.active_rules:
-					if r.try_consume_extra_step():
-						used_extra_step = true
-						extra_step_rule_id = r.id
-						break
-
-			# Dama Voadora: a mesma Dama faz uma 2ª jogada neste turno.
-			var fly_piece: BoardPiece = board.extra_move_piece
-			board.extra_move_piece = null
-			if not used_extra_step and fly_piece != null and fly_piece == moving_piece and fly_piece.is_king and board.grid[pos.y][pos.x] == fly_piece:
-				var second_moves = board.get_all_valid_moves(host.human_team).filter(func(mv): return mv["from"] == pos)
-				if not second_moves.is_empty():
-					host.multi_jump_tile = pos
-					host.selected_tile = pos
-					host.valid_moves_for_selected = second_moves
-					host.rule_banner_view.pop_rule_trigger(to_center, "MOVA DE NOVO!", Color(0.5, 0.85, 1.0))
-					host.extra_skip_kind = "fly"
-					return
-
-			if used_extra_step:
-				host.rule_banner_view.pop_rule_trigger(to_center, "PASSO EXTRA!", Color(0.4, 0.9, 0.5), extra_step_rule_id)
-				host.extra_skip_kind = "step"
-				# Sem essa checagem, se o jogador não tiver NENHUM movimento
-				# disponível pro passo extra, o jogo ficaria esperando pra
-				# sempre um clique que nunca poderia acontecer (softlock).
-				if await check_game_over():
-					return
+			# Jogadas de bônus que se somam (Dama Voadora, Segundo Movimento...).
+			if await _offer_bonus_move(pos, moving_piece, was_capture):
 				return
 
 			await _process_boss_turn_events()
@@ -392,7 +365,7 @@ func _show_rule_move_banner(piece: BoardPiece, from_pos: Vector2i, to_pos: Vecto
 				continue
 		var banner = r.get_move_trigger_banner(piece, from_pos, to_pos, was_capture)
 		if not banner.is_empty():
-			_host.rule_banner_view.pop_rule_trigger(screen_pos - Vector2(0.0, 34.0 * shown), banner["text"], banner["color"], r.id)
+			_host.rule_banner_view.pop_rule_trigger(screen_pos - Vector2(0.0, 34.0 * shown), banner["text"], banner["color"], r.id, piece.owner_team)
 			shown += 1
 
 # Mesma ideia, para o momento de promoção a Dama.
@@ -409,7 +382,7 @@ func _show_rule_promotion_banner(to_pos: Vector2i, screen_pos: Vector2) -> void:
 			continue
 		var banner = r.get_promotion_trigger_banner(to_pos, piece, _host.board)
 		if not banner.is_empty():
-			_host.rule_banner_view.pop_rule_trigger(screen_pos, banner["text"], banner["color"], r.id)
+			_host.rule_banner_view.pop_rule_trigger(screen_pos, banner["text"], banner["color"], r.id, piece.owner_team if piece != null else -1)
 			return
 
 # Lei da Ascensão: só mira peças INIMIGAS (owner_team diferente do
@@ -422,6 +395,72 @@ func _show_rule_promotion_banner(to_pos: Vector2i, screen_pos: Vector2) -> void:
 # efeito usa rooted_turns (mesma trava da Emboscada); +1 porque o fim do turno em que
 # ela é coroada já desconta um (tick_piece_effects).
 const ASCENSION_FREEZE_TURNS: int = 4
+
+# Última Chance também vale para Dama do jogador morta por perigo de chefe (lava,
+# caldeirão): o modelo já tirou a peça; se a moeda salvar, ela volta para a casa
+# (como peça comum, ou Dama na fileira de coroação) e sai da lista de mortas.
+func _last_chance_boss_kills(killed: Array) -> void:
+	var host = _host
+	var board: Board = host.board
+	for kv in killed.duplicate():
+		var pos: Vector2i = kv[0]
+		var p: BoardPiece = kv[1]
+		if p == null or p.owner_team != host.human_team or not p.is_king or board.grid[pos.y][pos.x] != Board.EMPTY:
+			continue
+		board.grid[pos.y][pos.x] = p
+		if await RuleLastChance.try_save(host, pos, p):
+			killed.erase(kv)
+		else:
+			board.grid[pos.y][pos.x] = Board.EMPTY
+
+# Costa: a âncora cai do alto e crava ao lado da peça.
+func _anchor_drop(pos: Vector2i) -> void:
+	var host = _host
+	if host.current_duel is DuelBossCosta:
+		host.current_duel.set_meta("anchor_anim", {"pos": pos, "t0": Time.get_ticks_msec()})
+	await get_tree().create_timer(0.35).timeout
+	Sfx.play("ancora_cai")
+	Juice.shake(host, 5.0, 0.2)
+	host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "ÂNCORA AO MAR!", Color(0.7, 0.8, 0.95), "anchor")
+	await get_tree().create_timer(0.35).timeout
+
+# Peças empurradas pelo ambiente ([[de, para], ...]) que pararam na fileira de
+# coroação viram Dama (o aviso às Leis/Ascensão vem em resolve_new_crowns).
+func _crown_relocated(moves: Array) -> void:
+	var any: bool = false
+	for mv in moves:
+		if _host.board.crown_if_reached_end(mv[1]):
+			any = true
+	if any:
+		Sfx.play("coroar", -6.0)
+		_host.queue_redraw()
+
+# Damas que surgiram FORA da promoção normal (cartas como Retaliação/Coroação,
+# Leis, chefes...): avisa as Leis (Board.sync_crowns -> Espelho de Almas) e roda
+# a moeda da Lei da Ascensão em cada uma, igual numa promoção comum.
+func resolve_new_crowns() -> void:
+	var host = _host
+	var board = host.board
+	if board == null:
+		return
+	# peças perdidas por fora da captura (cartas, Leis, chefes, fogo...)
+	var lost: Array = board.sync_losses()
+	for l in lost:
+		# Retaliação: "perdeu uma peça no último turno" vale para qualquer perda
+		# do jogador durante o turno do inimigo, não só captura
+		if int(l[1]) == host.human_team and host.current_turn == host.ai_team:
+			host.lost_piece_last_enemy_turn = true
+	var fresh: Array = board.sync_crowns()
+	if fresh.is_empty():
+		return
+	var board_center = host.board_offset + Vector2(board.cols * host.cell_size / 2.0, board.rows * host.cell_size / 2.0)
+	for f in fresh:
+		var piece: BoardPiece = f[0]
+		var pos: Vector2i = f[1]
+		if host.is_game_over or board.grid[pos.y][pos.x] != piece:
+			continue
+		await _maybe_resolve_ascension_law(host, piece, board_center)
+		host.queue_redraw()
 
 func _maybe_resolve_ascension_law(host: Node2D, piece: BoardPiece, center: Vector2) -> bool:
 	var board = host.board
@@ -478,6 +517,7 @@ func play_ai_turn() -> void:
 
 	host.is_ai_thinking = true
 	host.lost_piece_last_enemy_turn = false
+	CardRewind.snapshot(host, host.board)   # Rebobinar: foto do começo do turno do inimigo
 	await get_tree().create_timer(0.3).timeout
 	await get_tree().process_frame
 
@@ -681,6 +721,7 @@ func _maybe_play_ai_card() -> void:
 			await host.ai_card_reveal_view.sequence_finished
 		@warning_ignore("redundant_await")
 		await card.execute(board, target, host.ai_team, context)
+		await resolve_new_crowns()   # carta que coroou (Coroação, Herdeiro...) avisa as Leis
 		return
 
 # Devolve a posição-alvo (Vector2i) escolhida pra essa carta, ou null se a
@@ -716,8 +757,13 @@ func _find_ai_card_target(card: ActionCard, board: Board, host: Node2D) -> Varia
 			return _ai_find_any_own_common_piece(board, host.ai_team)
 		"collapse":
 			return _ai_find_advanced_enemy(card, board, host)
-		"mirror_crystal", "swap", "push":
+		"mirror_crystal", "swap", "push", "wave":
 			return _ai_find_by_simulation(card, board, host)
+		"message_bottle":
+			@warning_ignore("incompatible_ternary")
+			return Vector2i.ZERO if ai_deck_mgr.hand.size() <= 3 else null
+		"footnote":
+			return Vector2i.ZERO
 		"freeze":
 			# Congela quem ameaça capturar agora; senão a peça do jogador mais avançada.
 			for m in board.get_all_valid_moves(host.human_team):
@@ -1237,6 +1283,13 @@ func _process_boss_turn_events() -> void:
 		await _process_sandstorm_events(host.current_duel.sandstorm)
 	if host.current_duel != null and host.current_duel.bridge != null:
 		await _process_bridge_events(host.current_duel.bridge)
+	if host.current_duel != null and host.current_duel.tide != null:
+		await _process_tide_events(host.current_duel.tide, host.current_turn)
+	if host.current_duel != null and host.current_duel.refuge and host.current_duel.advance_refuge():
+		Sfx.play("farol_gira")
+		host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(host.board.refuge_col, 0)), "O FAROL GIRA", Color(0.85, 0.95, 1.0))
+	if host.current_duel != null and host.current_duel.gears != null:
+		await _process_gear_events(host.current_duel.gears)
 	if not (host.current_duel is DuelBoss):
 		return
 
@@ -1247,6 +1300,10 @@ func _process_boss_turn_events() -> void:
 		(boss_duel as DuelBossCume).mover_team = host.current_turn
 	elif boss_duel is DuelBossCaldeira:
 		(boss_duel as DuelBossCaldeira).mover_team = host.current_turn
+	elif boss_duel is DuelBossCosta:
+		(boss_duel as DuelBossCosta).mover_team = host.current_turn
+	elif boss_duel is DuelBossArquivo:
+		(boss_duel as DuelBossArquivo).mover_team = host.current_turn
 	await _process_boss_law_events(boss_duel)
 	if boss_duel.should_trigger_devour:
 		boss_duel.should_trigger_devour = false
@@ -1281,6 +1338,67 @@ func _process_bridge_events(br: BridgeMod) -> void:
 			await get_tree().create_timer(0.5).timeout
 			continue
 		await CardFx.slide(host, moves, 0.5)
+		_crown_relocated(moves)
+
+# Costa do Farol: poças de maré, correnteza e a maré subindo/descendo.
+func _process_tide_events(tm: TideMod, mover: int) -> void:
+	var host = _host
+	for ev in tm.advance(mover):
+		match String(ev["type"]):
+			"pool":
+				var pos: Vector2i = ev["pos"]
+				if int(ev["team"]) == host.human_team:
+					var got: int = RunManager.add_effect_gold(TideMod.POOL_GOLD)
+					host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "POÇA DE MARÉ! +%d" % got if got > 0 else "POÇA DE MARÉ!", Color(0.75, 0.92, 0.88), "tide")
+				else:
+					host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "POÇA SECOU", Color(0.75, 0.92, 0.88), "tide")
+				Sfx.play("agua_respingo")
+				await get_tree().create_timer(0.3).timeout
+			"current":
+				var moves: Array = ev["moves"]
+				host.rule_banner_view.pop_rule_trigger(_cell_center(moves[0][0]), "CORRENTEZA!", Color(0.55, 0.85, 0.9), "tide")
+				if host.current_duel is DuelBoss:
+					host.boss_say("law_current")
+				Sfx.play("correnteza")
+				await CardFx.slide(host, moves, 0.45)
+				_crown_relocated(moves)
+			"tide":
+				var center = host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, host.board.rows * host.cell_size / 2.0)
+				host.rule_banner_view.pop_rule_trigger(center, "A MARÉ SOBE!" if ev["rising"] else "A MARÉ BAIXA", Color(0.55, 0.85, 0.9), "tide")
+				if host.current_duel is DuelBoss and ev["rising"]:
+					host.boss_say("law_tide")
+				Sfx.play("mare_sobe" if ev["rising"] else "correnteza")
+				await get_tree().create_timer(0.45).timeout
+	host.queue_redraw()
+
+# Arquivo das Horas: ampulheta, estantes deslizando e a engrenagem dando meia-volta.
+func _process_gear_events(gm: GearMod) -> void:
+	var host = _host
+	for ev in gm.advance():
+		match String(ev["type"]):
+			"hourglass":
+				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["pos"]), "AMPULHETA! O TEMPO PARA", Color(0.96, 0.82, 0.44), "hourglass")
+				host.sudden_death_mgr.apply_pause(4)
+				Sfx.play("ampulheta")
+				await get_tree().create_timer(0.4).timeout
+			"shelves":
+				Sfx.play("estante_rodinhas")
+				await CardFx.slide(host, ev["moves"], 0.4)
+			"gear":
+				var b: Vector2i = ev["block"]
+				var center: Vector2 = host.board_offset + (Vector2(b) + Vector2(1, 1)) * host.cell_size
+				host.rule_banner_view.pop_rule_trigger(center, "A ENGRENAGEM GIRA!", Color(0.96, 0.78, 0.35), "gear")
+				if host.current_duel is DuelBoss:
+					host.boss_say("law_gear")
+				Sfx.play("engrenagem")
+				Juice.shake(host, 4.0, 0.25)
+				var moves: Array = ev["moves"]
+				if moves.is_empty():
+					await get_tree().create_timer(0.4).timeout
+					continue
+				await CardFx.slide(host, moves, 0.5)
+				_crown_relocated(moves)
+	host.queue_redraw()
 
 # Tempestade de areia: a rajada passa pela fileira marcada e as peças ali deslizam uma
 # casa na diagonal (somem num redemoinho de areia e reaparecem na casa nova).
@@ -1305,6 +1423,7 @@ func _process_sandstorm_events(st: SandstormMod) -> void:
 		slide.tween_method(func(v): host.gust_anim["k"] = v, 0.0, 1.0, 0.6)
 		await slide.finished
 		host.gust_anim = {}
+		_crown_relocated(moves)
 		var tw = create_tween().set_parallel(true)
 		for mv in moves:
 			var to: Vector2i = mv[1]
@@ -1319,9 +1438,69 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 	var host = _host
 	var center = host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, host.board.rows * host.cell_size / 2.0)
 	for ev in boss_duel.advance_turn():
-		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill"]):
+		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill", "crabs", "errata_end", "page_warn", "clock"]):
 			host.boss_say("law_" + str(ev["type"]))
 		match ev["type"]:
+			# ---------------- Costa (o Faroleiro) ----------------
+			"beacon":
+				Sfx.play("farol_gira")
+				host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(int(ev["col"]), 0)), "O FAROL GIRA", Color(1.0, 0.86, 0.45), "beacon")
+				await get_tree().create_timer(0.25).timeout
+			"anchor":
+				await _anchor_drop(ev["pos"])
+			"anchor_free":
+				Sfx.play("ancora_solta")
+				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["pos"]), "ÂNCORA SOLTA!", Color(0.6, 0.95, 0.75), "anchor")
+				await get_tree().create_timer(0.3).timeout
+			"crabs":
+				Sfx.play("caranguejo")
+				await CardFx.slide(host, ev["moves"], 0.4)
+			"crab_pinch":
+				Sfx.play("caranguejo_belisca")
+				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["pos"]), "BELISCADA! PERDE A VEZ", Color(1.0, 0.55, 0.4), "crabs")
+				Juice.shake(host, 3.0, 0.15)
+				await get_tree().create_timer(0.35).timeout
+			# ---------------- Arquivo (o Cronista) ----------------
+			"errata":
+				Sfx.play("errata")
+				host.rule_banner_view.pop_rule_trigger(center, "ERRATA: %s RISCADA!" % str(ev["name"]).to_upper(), Color(0.55, 0.65, 0.95), "errata")
+				await get_tree().create_timer(0.55).timeout
+			"errata_end":
+				host.rule_banner_view.pop_rule_trigger(center, "%s VOLTOU" % str(ev["name"]).to_upper(), Color(0.75, 0.9, 0.7), "errata")
+				await get_tree().create_timer(0.35).timeout
+			"page_warn":
+				host.boss_say("law_page_warn")
+				Sfx.play("pagina_vira", -6.0)
+				host.rule_banner_view.pop_rule_trigger(center, "AS PÁGINAS VÃO VIRAR!", Color(0.95, 0.85, 0.6), "page_turn")
+				await get_tree().create_timer(0.45).timeout
+			"page_turn":
+				Sfx.play("pagina_vira")
+				host.rule_banner_view.pop_rule_trigger(center, "PÁGINA VIRADA!", Color(0.95, 0.85, 0.6), "page_turn")
+				if host.current_duel is DuelBossArquivo:
+					(host.current_duel as DuelBossArquivo).set_meta("page_anim", {"rows": ev["rows"], "t0": Time.get_ticks_msec()})
+				var pmoves: Array = ev["moves"]
+				if pmoves.is_empty():
+					await get_tree().create_timer(0.5).timeout
+				else:
+					await CardFx.slide(host, pmoves, 0.55)
+					_crown_relocated(pmoves)
+			"rewind_page":
+				Sfx.play("pagina_vira", 0.0, 0.7)
+				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["pos"]), "DESESCRITO! A PEÇA VOLTOU", Color(0.95, 0.5, 0.45), "rewind_page")
+				var rp: Vector2i = ev["pos"]
+				host.piece_spawn_scales[rp] = 0.0
+				var twr = create_tween()
+				twr.tween_method(func(v): host.piece_spawn_scales[rp] = v, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				await twr.finished
+				host.piece_spawn_scales.erase(rp)
+			"clock":
+				Sfx.play("relogio_tic")
+				var hits: Array = ev["hit"]
+				if not hits.is_empty():
+					host.boss_say("law_clock_hit")
+					for hp in hits:
+						host.rule_banner_view.pop_rule_trigger(_cell_center(hp), "PERDEU A HORA!", Color(0.96, 0.82, 0.44), "clock_hands")
+					await get_tree().create_timer(0.45).timeout
 			# ---------------- Caldeira (a Ferreira) ----------------
 			"anvil_crown":
 				var mine: bool = int(ev["team"]) == host.human_team
@@ -1354,6 +1533,7 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 				Sfx.play("lava_mare", -10.0, 1.2)
 				for hp2 in ev["tiles"]:
 					Juice.burst(host, _cell_center(hp2), Color(1.0, 0.55, 0.2), 6, 120.0, 0.35, maxf(2.0, host.cell_size / 24.0), 220.0, 80.0)
+				await _last_chance_boss_kills(ev["killed"])
 				if not ev["killed"].is_empty():
 					host.rule_banner_view.pop_rule_trigger(_cell_center(ev["killed"][0][0]), "ENGOLIDA PELA LAVA!", Color(1.0, 0.5, 0.2), "lava_flow")
 					for kv2 in ev["killed"]:
@@ -1366,6 +1546,19 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 			"hammer":
 				var hpos: Vector2i = ev["tiles"][0]
 				await _anvil_strike(hpos, 9.0 if ev["hit"] else 5.0)
+				# Última Chance: a Dama ia ser descoroada pelo martelo (rebaixada).
+				# Salva = continua Dama e a coroa NÃO vai para o chefe.
+				if ev["hit"] and not ev.get("smashed", false) and ev["piece"] != null:
+					var hp: BoardPiece = ev["piece"]
+					hp.is_king = true
+					if await RuleLastChance.try_save(host, hpos, hp, true):
+						var cp0: Vector2i = ev["crown"]
+						if cp0.x >= 0 and host.board.grid[cp0.y][cp0.x] != Board.EMPTY:
+							host.board.grid[cp0.y][cp0.x].is_king = false
+						ev["hit"] = false
+						ev["saved"] = true
+					else:
+						hp.is_king = false
 				if ev["hit"] and ev.get("smashed", false):
 					host.rule_banner_view.pop_rule_trigger(_cell_center(hpos), "ESMAGADA!", Color(1.0, 0.45, 0.35), "hammer")
 					host.board.piece_destroyed.emit(hpos, ev["piece"])
@@ -1397,6 +1590,7 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 				Juice.shake(host, 10.0, 0.35)
 				for cp3 in ev["tiles"]:
 					Juice.burst(host, _cell_center(cp3), Color(1.0, 0.55, 0.15), 12, 260.0, 0.5, maxf(3.0, host.cell_size / 18.0), 380.0, 90.0)
+				await _last_chance_boss_kills(ev["killed"])
 				for kv3 in ev["killed"]:
 					host.board.piece_destroyed.emit(kv3[0], kv3[1])
 				await get_tree().create_timer(0.45).timeout
@@ -1500,6 +1694,7 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 					Juice.burst(host, _cell_center(t), Color(0.92, 0.97, 1.0), 6, 160.0, 0.5, maxf(3.0, host.cell_size / 16.0), 300.0, 90.0)
 				if not amoves.is_empty():
 					await CardFx.slide(host, amoves, 0.45)
+					_crown_relocated(amoves)
 				for sp in ev["snow"]:
 					Juice.dust(host, _cell_center(sp), host.cell_size)
 				if not ev["snow"].is_empty():
@@ -1629,6 +1824,64 @@ func _pop_ricochet(mirror: Vector2i) -> void:
 	var c = host.board_offset + Vector2(mirror.x * host.cell_size + host.cell_size / 2.0, mirror.y * host.cell_size + host.cell_size / 2.0)
 	host.rule_banner_view.pop_rule_trigger(c, "RICOCHETE!", Color(0.72, 0.6, 1.0), "ricochet")
 
+# ==========================================
+# JOGADAS DE BÔNUS DO JOGADOR NO MESMO TURNO
+# ==========================================
+# Fontes que dão mais uma jogada dentro do MESMO turno, e como se somam:
+#   - Combo (captura em cadeia): obrigatório, resolvido antes de chegar aqui.
+#   - Dama Voadora (board.extra_move_piece): a Dama marcada joga de novo logo
+#     depois de se mover. Fica armada o turno todo (se outra peça mexer antes,
+#     por exemplo no passo do Segundo Movimento, a Dama ainda pode usar).
+#   - Segundo Movimento (Lei, try_consume_extra_step): depois de um passo SEM
+#     captura, mais uma jogada com qualquer peça. Uma vez por turno.
+#   - Avanço Heroico / Recuar (board.bonus_moves): direções extras para UMA peça;
+#     valem até essa peça se mover ou o turno acabar (não somem se outra peça
+#     jogar antes).
+#   - Turno Extra (carta Segundo Turno, Moeda da Segunda Chance, Lei Frenesi):
+#     um turno novo inteiro, resolvido em _conclude_turn; o Segundo Movimento
+#     volta a valer nele.
+# Ordem quando várias valem ao mesmo tempo: Dama Voadora primeiro (não gasta o
+# passo da Lei), depois o Segundo Movimento. Ignorar a Dama Voadora ainda deixa
+# o passo da Lei, se ele couber. Devolve true se ofereceu uma jogada de bônus.
+var _bonus_last_was_capture: bool = false
+var _bonus_last_pos: Vector2i = Vector2i(-1, -1)
+
+func _offer_bonus_move(pos: Vector2i, moving_piece: BoardPiece, was_capture: bool) -> bool:
+	var host = _host
+	var board = host.board
+	_bonus_last_was_capture = was_capture
+	_bonus_last_pos = pos
+	var fly_piece: BoardPiece = board.extra_move_piece
+	if fly_piece != null and fly_piece == moving_piece:
+		board.extra_move_piece = null   # a Dama usou a jogada dela agora
+		if fly_piece.is_king and board.grid[pos.y][pos.x] == fly_piece:
+			var second_moves = board.get_all_valid_moves(host.human_team).filter(func(mv): return mv["from"] == pos)
+			if not second_moves.is_empty():
+				host.multi_jump_tile = pos
+				host.selected_tile = pos
+				host.valid_moves_for_selected = second_moves
+				host.extra_skip_kind = "fly"
+				return true
+	return await _offer_extra_step(pos, was_capture)
+
+func _offer_extra_step(pos: Vector2i, was_capture: bool) -> bool:
+	var host = _host
+	var board = host.board
+	if was_capture or board.rule_pipeline == null:
+		return false
+	for r in board.rule_pipeline.active_rules:
+		if r.try_consume_extra_step():
+			var center: Vector2 = host.board_offset + Vector2(pos.x * host.cell_size + host.cell_size / 2.0, pos.y * host.cell_size + host.cell_size / 2.0)
+			host.rule_banner_view.pop_rule_trigger(center, "PASSO EXTRA!", Color(0.4, 0.9, 0.5), r.id)
+			host.extra_skip_kind = "step"
+			# Sem essa checagem, se o jogador não tiver NENHUM movimento
+			# disponível pro passo extra, o jogo ficaria esperando pra
+			# sempre um clique que nunca poderia acontecer (softlock).
+			await check_game_over(false)   # o passo extra não conta turno da Morte Súbita
+			return true
+	return false
+
+
 # Botão "IGNORAR ... EXTRA": o jogador abre mão do passo extra, da 2ª jogada da
 # Dama Voadora ou do turno extra e passa a vez. O turno (e os eventos do chefe)
 # contam normalmente, como se ele tivesse jogado. Se sobrar outro turno extra
@@ -1644,6 +1897,10 @@ func skip_extra() -> void:
 	host.selected_tile = Vector2i(-1, -1)
 	host.valid_moves_for_selected = []
 	host.action_cards.cancel_selection()
+	# Abriu mão da 2ª jogada da Dama Voadora: o passo do Segundo Movimento
+	# (se o passo da Dama foi simples) continua valendo.
+	if kind == "fly" and await _offer_extra_step(_bonus_last_pos, _bonus_last_was_capture):
+		return
 	await _process_boss_turn_events()
 	if kind == "turn":
 		await _conclude_turn(host.human_team)
@@ -1658,6 +1915,9 @@ func _conclude_turn(team_that_moved: int) -> void:
 	var host = _host
 	host.board.extra_move_piece = null
 	host.extra_skip_kind = ""
+	host.board.clear_bonus_moves()   # Avanço Heroico/Recuar valem só no turno em que foram usados
+	if team_that_moved == host.human_team:
+		CardRewind.clear(host)   # o jogador já jogou: não dá mais para rebobinar o turno do inimigo
 
 	# Silêncio / Contragolpe (cartas com efeito por time).
 	for tev in host.board.tick_team_card_effects(team_that_moved):
@@ -1691,11 +1951,28 @@ func _conclude_turn(team_that_moved: int) -> void:
 			"ENRAIZADA!", Color(0.45, 0.85, 0.35), "hungry_roots")
 
 	await _process_card_hazards()
+	# Marca-Página: peça marcada que foi capturada volta para a casa dela
+	for bp in CardBookmark.restore(host, host.board):
+		Sfx.play("pagina_vira")
+		Juice.ring(host, _cell_center(bp), host.cell_size * 0.6, Color(0.9, 0.4, 0.4), 4.0, 0.35)
+		if host.rule_banner_view != null:
+			host.rule_banner_view.pop_rule_trigger(_cell_center(bp), "VOLTOU À PÁGINA!", Color(0.9, 0.45, 0.4))
+	# Nota de Rodapé: Lei riscada volta quando o prazo acaba
+	for fr in CardFootnote.tick(host, host.board):
+		if host.rule_banner_view != null:
+			host.rule_banner_view.pop_rule_trigger(
+				host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, host.board.rows * host.cell_size / 2.0),
+				"%s VOLTOU" % (fr as RuleCard).name.to_upper(), Color(0.95, 0.85, 0.55))
+	# perdas e coroações fora da jogada normal (cartas, Leis, chefes, ambiente)
+	await resolve_new_crowns()
 
-	if await check_game_over():
+	# Turno extra (Segundo Turno, Segunda Chance, Frenesi): o relógio da Morte
+	# Súbita só conta o turno quando a sequência do time acaba (o turno + os
+	# extras valem como UM turno), senão o bônus encurtava o duelo.
+	var extra = host.extra_turns_by_team.get(team_that_moved, 0)
+	if await check_game_over(extra <= 0):
 		return
 
-	var extra = host.extra_turns_by_team.get(team_that_moved, 0)
 	if extra > 0:
 		host.extra_turns_by_team[team_that_moved] = extra - 1
 		host.rule_banner_view.pop_rule_trigger(
@@ -1706,6 +1983,10 @@ func _conclude_turn(team_that_moved: int) -> void:
 		if team_that_moved == host.human_team:
 			host.action_cards.on_turn_started()
 			host.extra_skip_kind = "turn"
+			# turno novo de verdade para as Leis: Segundo Movimento volta a valer,
+			# Usura cobra, Sangue confere se houve captura (igual a um turno comum)
+			if host.board.rule_pipeline != null:
+				host.board.rule_pipeline.emit_event(&"turn_started", {}, host.board)
 		else:
 			play_ai_turn()
 		return
@@ -1833,12 +2114,15 @@ func _check_sudden_death_after_effect() -> void:
 	var sd = host.sudden_death_mgr
 	if sd.is_active or sd.stall_only:
 		return
-	sd.check_conditions(host.board, host.human_team, host.ai_team)
+	sd.check_conditions(host.board, host.human_team, host.ai_team, false)
 	if sd.just_triggered:
 		sd.just_triggered = false
 		await host._on_sudden_death_triggered()
 
-func check_game_over() -> bool:
+# count_turn=false: jogada de bônus no meio do turno (passo do Segundo
+# Movimento, turno extra ainda por vir): checa vitória/derrota e se a Morte
+# Súbita deve ligar, mas NÃO desconta o relógio nem a contagem de impasse.
+func check_game_over(count_turn: bool = true) -> bool:
 	var host = _host
 	var custom_res = host.current_duel.check_custom_victory()
 	if custom_res.ended:
@@ -1850,7 +2134,7 @@ func check_game_over() -> bool:
 		return true
 
 	if host.current_duel.uses_sudden_death():
-		var match_ended_by_points = await host.sudden_death_mgr.process_turn_end(host.board, host.human_team, host.ai_team)
+		var match_ended_by_points = await host.sudden_death_mgr.process_turn_end(host.board, host.human_team, host.ai_team, count_turn)
 
 		# A Morte Súbita acabou de ser ativada NESTA chamada — aguarda de
 		# verdade a resolução de qualquer Lei associada (ex: Empate

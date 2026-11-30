@@ -86,7 +86,8 @@ func _count_total_kings(board: Board) -> int:
 				total += 1
 	return total
 
-func check_conditions(board: Board, human_team: int, ai_team: int) -> void:
+# count_turn=false (jogadas de bônus): não soma jogada na contagem de impasse.
+func check_conditions(board: Board, human_team: int, ai_team: int, count_turn: bool = true) -> void:
 	if is_active:
 		return
 
@@ -104,7 +105,7 @@ func check_conditions(board: Board, human_team: int, ai_team: int) -> void:
 		triggered = true
 	# O anti-impasse só existe no Chefe (stall_only); duelos normais seguem as
 	# regras de sempre (1 peça restante / nova Dama).
-	if stall_only and not triggered and _update_stall(board, human_count + ai_count - _count_inert_men(board)):
+	if stall_only and not triggered and count_turn and _update_stall(board, human_count + ai_count - _count_inert_men(board)):
 		triggered = true
 		triggered_by_stall = true
 	if triggered:
@@ -162,10 +163,12 @@ func _update_stall(board: Board, total: int) -> bool:
 	return only_kings
 
 # Assíncrona: aguarde (await) — a contagem visual roda antes do resultado.
-func process_turn_end(board: Board, human_team: int, ai_team: int) -> bool:
-	check_conditions(board, human_team, ai_team)
+# count_turn=false: jogada de bônus (passo extra, turno extra ainda por vir) —
+# pode LIGAR a Morte Súbita, mas não desconta o relógio.
+func process_turn_end(board: Board, human_team: int, ai_team: int, count_turn: bool = true) -> bool:
+	check_conditions(board, human_team, ai_team, count_turn)
 
-	if not is_active:
+	if not is_active or not count_turn:
 		return false
 
 	if pause_ticks > 0:

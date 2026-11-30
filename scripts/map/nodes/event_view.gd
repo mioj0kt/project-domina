@@ -213,6 +213,26 @@ const STATUE_AMBUSH_BONUS: int = 50
 const SMELT_GOLD: int = 22
 const SMELT_STIR_GOLD: int = 10
 const ASH_SWEEP_GOLD: int = 20
+# ---- Costa do Farol
+const BOTTLE_THROW_GOLD: int = 18
+const BOAT_GRATEFUL_CHANCE: float = 0.7
+const BOAT_AMBUSH_BONUS: int = 20
+const BOAT_NET_GOLD: int = 15
+const WRECK_WIN_CHANCE: float = 0.5
+const WRECK_LOSS_CHANCE: float = 0.3
+const WRECK_WIN_GOLD: int = 55
+const WRECK_LOSS_GOLD: int = 18
+const WRECK_AMBUSH_BONUS: int = 15
+const WRECK_WAIT_GOLD: int = 15
+# ---- Arquivo das Horas
+const CLOCK_WIND_LAW_CHANCE: float = 0.45
+const CLOCK_AMBUSH_BONUS: int = 18
+const CLOCK_SET_GOLD: int = 20
+const LIBRARIAN_BORROW_COST: int = 15
+# Eventos sem bioma (da floresta) que também aparecem nos biomas novos, para o
+# sorteio não girar só entre três cenas.
+const SHARED_EVENTS: Array = ["merchant", "altar", "traveler", "forge"]
+const SHARED_BIOMES: Array = ["costa", "arquivo"]
 
 var hud_bar: HUDBar
 var inventory_ui: InventoryUI
@@ -882,6 +902,62 @@ func _build_events() -> Array[Dictionary]:
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
+		# ---------------- Costa do Farol ----------------
+		{
+			"id": "sand_bottle", "biome": "costa", "title": "A GARRAFA NA AREIA",
+			"text": "Uma garrafa lacrada meio enterrada na areia, com um papel enrolado dentro. A maré já tentou levar ela duas vezes.",
+			"choices": [
+				{"id": "open", "label": "QUEBRAR O LACRE", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
+				{"id": "throw", "label": "DEVOLVER AO MAR", "hint": "+%d ouro" % BOTTLE_THROW_GOLD},
+				{"id": "skip", "label": "DEIXAR ONDE ESTÁ", "hint": "Segue viagem"},
+			]
+		},
+		{
+			"id": "capsized_boat", "biome": "costa", "title": "O BARCO VIRADO",
+			"text": "Um barco de pesca virado na areia. Lá debaixo, alguém pede ajuda.",
+			"choices": [
+				{"id": "flip", "label": "DESVIRAR O BARCO", "hint": "%d%%: 1 carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(BOAT_GRATEFUL_CHANCE), _pct(1.0 - BOAT_GRATEFUL_CHANCE)]},
+				{"id": "net", "label": "LEVAR A REDE E IR EMBORA", "hint": "+%d ouro" % BOAT_NET_GOLD},
+				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
+			]
+		},
+		{
+			"id": "shallow_wreck", "biome": "costa", "title": "O NAUFRÁGIO RASO",
+			"text": "Os restos de um naufrágio perto da areia, com um baú preso entre as tábuas. A maré está subindo.",
+			"choices": [
+				{"id": "dive", "label": "IR ATÉ O BAÚ AGORA", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(WRECK_WIN_CHANCE), WRECK_WIN_GOLD, _pct(WRECK_LOSS_CHANCE), WRECK_LOSS_GOLD, _pct(1.0 - WRECK_WIN_CHANCE - WRECK_LOSS_CHANCE)]},
+				{"id": "wait", "label": "ESPERAR A MARÉ BAIXAR", "hint": "+%d ouro (o que sobrar na areia)" % WRECK_WAIT_GOLD},
+				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
+			]
+		},
+		# ---------------- Arquivo das Horas ----------------
+		{
+			"id": "blank_book", "biome": "arquivo", "title": "O LIVRO EM BRANCO",
+			"text": "Num atril, um livro com todas as páginas em branco. Ele escreve sozinho o nome de uma das suas Leis, e apaga.",
+			"choices": [
+				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
+				{"id": "tear", "label": "ARRANCAR AS PÁGINAS", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
+				{"id": "skip", "label": "FECHAR O LIVRO", "hint": "Segue viagem"},
+			]
+		},
+		{
+			"id": "stopped_clock", "biome": "arquivo", "title": "O RELÓGIO PARADO",
+			"text": "Um relógio de pé parado em um minuto para a meia-noite, com o pêndulo suspenso no ar. A chave de dar corda está do lado.",
+			"choices": [
+				{"id": "wind", "label": "DAR CORDA", "hint": "%d%%: 1 Lei nova  /  %d%%: EMBOSCADA" % [_pct(CLOCK_WIND_LAW_CHANCE), _pct(1.0 - CLOCK_WIND_LAW_CHANCE)]},
+				{"id": "set", "label": "ACERTAR OS PONTEIROS", "hint": "+%d ouro" % CLOCK_SET_GOLD},
+				{"id": "skip", "label": "NÃO MEXER", "hint": "Segue viagem"},
+			]
+		},
+		{
+			"id": "faceless_librarian", "biome": "arquivo", "title": "A BIBLIOTECÁRIA SEM ROSTO",
+			"text": "Um balcão de empréstimos no meio das estantes. Alguém atende, mas não tem rosto.",
+			"choices": [
+				{"id": "borrow", "label": "PEGAR EMPRESTADO (%d ouro)" % LIBRARIAN_BORROW_COST, "hint": "Escolha 1 entre 3 cartas", "requires": "gold_%d" % LIBRARIAN_BORROW_COST, "pick": "offer:0:3"},
+				{"id": "return", "label": "DEVOLVER UMA CARTA", "hint": "Você escolhe a carta: +%d a +%d ouro, conforme a raridade" % [_sell_value_r(ActionCard.Rarity.COMMON), _sell_value_r(ActionCard.Rarity.LEGENDARY)], "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "skip", "label": "SAIR EM SILÊNCIO", "hint": "Segue viagem"},
+			]
+		},
 	]
 
 func _pick_event() -> Dictionary:
@@ -899,6 +975,8 @@ func _pick_event() -> Dictionary:
 	# Cada bioma tem os seus eventos (a floresta é o padrão de quem não declara "biome").
 	var biome: String = RunManager.map_biome
 	var biome_events = all.filter(func(e): return String(e.get("biome", "floresta")) == biome)
+	if SHARED_BIOMES.has(biome):
+		biome_events += all.filter(func(e): return SHARED_EVENTS.has(String(e["id"])))
 	if biome_events.is_empty():
 		biome_events = all
 	var seen: Array = RunManager.seen_event_ids
@@ -960,6 +1038,8 @@ const EVENT_TINTS := {
 	"relics": Color("#7a5a8a"), "obelisk": Color("#8a8a5a"),
 	"scribe": Color("#6a7a5a"), "oasis": Color("#2a8a7a"), "bandits": Color("#8a3a3a"),
 	"crystal_vein": Color("#7a4ab0"), "mirror_shard": Color("#4a8aa8"), "echo_miner": Color("#6a5a7a"),
+	"sand_bottle": Color("#3a7a9a"), "capsized_boat": Color("#4a6a8a"), "shallow_wreck": Color("#2a6a7a"),
+	"blank_book": Color("#7a6a4a"), "stopped_clock": Color("#8a6a2a"), "faceless_librarian": Color("#5a4a3a"),
 	"ore_cart": Color("#8a6a3a"), "echo_chamber": Color("#5a4a9a"), "prospectors": Color("#7a4a3a"), "mirror_altar": Color("#4a9a8a"),
 }
 
@@ -1235,7 +1315,7 @@ func _show_event() -> void:
 func _choice_color(choice_id: String) -> Color:
 	match choice_id:
 		"skip": return Color(0.45, 0.45, 0.5)
-		"pry", "tome", "rob", "search", "eat", "potion", "drink", "wish", "run", "open", "time", "shadow", "cross", "mix", "light", "descend", "pack", "soak", "follow", "ride", "ring", "fish", "jump", "egg", "grab", "plug": return Color(0.9, 0.5, 0.3)
+		"pry", "tome", "rob", "search", "eat", "potion", "drink", "wish", "run", "open", "time", "shadow", "cross", "mix", "light", "descend", "pack", "soak", "follow", "ride", "ring", "fish", "jump", "egg", "grab", "plug", "flip", "dive", "wind": return Color(0.9, 0.5, 0.3)
 		"setup", "challenge", "hit", "deny", "report", "crown", "tear", "mixed": return Color(0.85, 0.35, 0.35)
 		_: return Color(0.4, 0.85, 0.5)
 
@@ -1421,6 +1501,22 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 			return [
 				{"key": "law", "chance": GEYSER_PLUG_LAW_CHANCE, "label": "NOVA LEI", "kind": "good"},
 				{"key": "ambush", "chance": 1.0 - GEYSER_PLUG_LAW_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"capsized_boat.flip":
+			return [
+				{"key": "card", "chance": BOAT_GRATEFUL_CHANCE, "label": "CARTA", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - BOAT_GRATEFUL_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"shallow_wreck.dive":
+			return [
+				{"key": "win", "chance": WRECK_WIN_CHANCE, "label": "+%d OURO" % WRECK_WIN_GOLD, "kind": "good"},
+				{"key": "loss", "chance": WRECK_LOSS_CHANCE, "label": "-%d OURO" % WRECK_LOSS_GOLD, "kind": "bad"},
+				{"key": "ambush", "chance": 1.0 - WRECK_WIN_CHANCE - WRECK_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"stopped_clock.wind":
+			return [
+				{"key": "law", "chance": CLOCK_WIND_LAW_CHANCE, "label": "NOVA LEI", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - CLOCK_WIND_LAW_CHANCE, "label": "MEIA-NOITE", "kind": "danger"},
 			]
 	return []
 
@@ -2104,6 +2200,52 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			if outcome == "law":
 				return "A pedra segura, o gêiser engasga e cospe uma Lei que estava presa lá no fundo. %s" % _give_random_law()
 			return _start_ambush("ambushed", GEYSER_AMBUSH_BONUS, "A pedra voa longe. O gêiser estoura, e o barulho chama gente.")
+		# ---------------- Costa do Farol ----------------
+		"sand_bottle":
+			if choice_id == "throw":
+				RunManager.add_gold(BOTTLE_THROW_GOLD)
+				return "A garrafa some no mar. A onda seguinte devolve outra coisa no lugar dela: uma bolsinha encharcada. +%d de ouro." % BOTTLE_THROW_GOLD
+			return "O papel diz só: \"Para quem achar. Eu não precisei.\" Enrolada nele, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "DA GARRAFA")
+		"capsized_boat":
+			if choice_id == "net":
+				RunManager.add_gold(BOAT_NET_GOLD)
+				return "Presas nas boias da rede, umas moedas de quem pescou antes: +%d de ouro. A voz debaixo do barco fica quieta." % BOAT_NET_GOLD
+			if outcome == "card":
+				return "O barco vira de volta. Um pescador sem linha sai de baixo, tossindo areia: \"Eu disse que dividia.\" %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DA PESCARIA")
+			return _start_ambush("ambushed", BOAT_AMBUSH_BONUS, "O barco vira. Não tinha pescador nenhum ali embaixo, só um bando esperando quem viesse ajudar.")
+		"shallow_wreck":
+			if choice_id == "wait":
+				RunManager.add_gold(WRECK_WAIT_GOLD)
+				return "A maré sobe, leva o baú embora e, quando desce, deixa umas moedas espalhadas na areia: +%d de ouro." % WRECK_WAIT_GOLD
+			if outcome == "win":
+				RunManager.add_gold(WRECK_WIN_GOLD)
+				return "Você chega no baú antes da água. A tampa cede e ele está cheio de moedas velhas: +%d de ouro." % WRECK_WIN_GOLD
+			if outcome == "loss":
+				return "A maré chega primeiro. Uma onda te arrasta de volta pra areia e leva %d de ouro junto." % _lose_gold(WRECK_LOSS_GOLD)
+			return _start_ambush("ambushed", WRECK_AMBUSH_BONUS, "O baú tinha dono. O dono estava escondido atrás das tábuas.")
+		# ---------------- Arquivo das Horas ----------------
+		"blank_book":
+			if choice_id == "tear":
+				return "As páginas saem em branco, menos uma. Nela, desenhada à mão, uma carta inteira. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "DA PÁGINA")
+			return _monk_swap_law("O livro")
+		"stopped_clock":
+			if choice_id == "set":
+				RunManager.add_gold(CLOCK_SET_GOLD)
+				return "O ponteiro se mexe um minuto pra trás. De dentro da caixa do pêndulo caem moedas que estavam presas: +%d de ouro." % CLOCK_SET_GOLD
+			if outcome == "law":
+				return "O relógio bate meia-noite. Na última badalada, uma Lei cai de dentro da caixa do pêndulo. %s" % _give_random_law()
+			return _start_ambush("ambushed", CLOCK_AMBUSH_BONUS, "O relógio bate meia-noite, e a badalada acorda quem dormia entre as estantes.")
+		"faceless_librarian":
+			if choice_id == "borrow":
+				RunManager.spend_gold(LIBRARIAN_BORROW_COST)
+				return "\"Prazo de devolução: nunca.\" (-%d de ouro). %s" % [LIBRARIAN_BORROW_COST, _give_card(_offer_or_random(ActionCard.Rarity.COMMON), "EMPRESTADA")]
+			var ret = _take_chosen_card()
+			if ret != null:
+				var ret_gold: int = _sell_value(ret)
+				RunManager.add_gold(ret_gold)
+				preview_hbox.add_child(_labeled_card_visual("DEVOLVIDA", ret, Color(1.0, 0.6, 0.6, 0.8)))
+				return "Ela guarda a carta numa gaveta e paga a multa ao contrário: %d de ouro." % ret_gold
+			return "Ela passa a mão por cima das suas cartas, sem olhar: \"Nenhuma dessas é daqui.\""
 		"glassblower":
 			if choice_id == "buy":
 				RunManager.spend_gold(MERCHANT_BUY_COST)

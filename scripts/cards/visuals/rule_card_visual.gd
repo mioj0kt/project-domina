@@ -122,6 +122,11 @@ func _build_card() -> void:
 		var fx := BossLawFx.new(scaled_size)
 		fx.position = -_card_size / 2.0
 		card_root.add_child(fx)
+	# Errata do Cronista: a Lei aparece riscada enquanto estiver fora do jogo.
+	if rule != null and not rule.boss_law:
+		var er := ErrataOverlay.new(rule, scaled_size)
+		er.position = -_card_size / 2.0
+		card_root.add_child(er)
 
 func _build_flat_panel(bg_color: Color, border_color: Color, panel_size: Vector2) -> Control:
 	var p = PanelContainer.new()

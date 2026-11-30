@@ -19,6 +19,9 @@ const RUN_OVER_SCENE_PATH: String = "res://scenes/run_over_view.tscn"
 const EMPTY_TILE: Vector2i = Vector2i(-1, -1)
 
 # ---------- Tabuleiro e duelo ----------
+# Foco por Lei (mouse em cima de uma carta de Lei): id da Lei e cor do contorno.
+var focus_rule_id: String = ""
+var focus_rule_color: Color = Color(1.0, 0.85, 0.4)
 var cell_size: float = 64.0
 var board_offset: Vector2 = Vector2.ZERO
 var board: Board
@@ -168,6 +171,10 @@ func _ready() -> void:
 	turn_controller.start_match_flow()
 
 func _exit_tree() -> void:
+	# Errata do Cronista no meio do duelo: a Lei não pode ficar riscada fora dele
+	if current_duel is DuelBossArquivo:
+		(current_duel as DuelBossArquivo).restore_errata()
+	CardFootnote.restore_all(self)   # Nota de Rodapé no meio do duelo: a Lei volta inteira
 	PieceSkin.human_team = Board.WHITE   # fora do duelo, a peça do jogador é a "branca" da lógica
 	PieceSkin.reset_enemy()
 	if RunManager.rules_updated.is_connected(_on_run_rules_updated):
@@ -185,6 +192,10 @@ func _create_duel(node_type: int) -> DuelBase:
 				return DuelBossCume.new()
 			if RunManager.map_biome == "caldeira":
 				return DuelBossCaldeira.new()
+			if RunManager.map_biome == "costa":
+				return DuelBossCosta.new()
+			if RunManager.map_biome == "arquivo":
+				return DuelBossArquivo.new()
 			return DuelBoss.new()
 		MapNode.NodeType.DueloForte:
 			return DuelHard.new()
@@ -243,6 +254,10 @@ func _setup_board(size: Vector2i, node_type: int) -> void:
 		board.skin_id = BoardSkin.SKIN_CUME
 	elif RunManager.map_biome == "caldeira":
 		board.skin_id = BoardSkin.SKIN_CALDEIRA
+	elif RunManager.map_biome == "costa":
+		board.skin_id = BoardSkin.SKIN_COSTA
+	elif RunManager.map_biome == "arquivo":
+		board.skin_id = BoardSkin.SKIN_ARQUIVO
 	else:
 		board.skin_id = BoardSkin.SKIN_WOOD
 	board.set_theme_for_duel(node_type == MapNode.NodeType.DueloForte or node_type == MapNode.NodeType.Chefe)
@@ -250,6 +265,7 @@ func _setup_board(size: Vector2i, node_type: int) -> void:
 	board.capture_prevented.connect(_on_board_capture_prevented)
 	board.counterstrike_hit.connect(_on_counterstrike_hit)
 	board.rule_fired.connect(_on_rule_fired)
+	board.rule_fired_for_team.connect(_on_rule_fired_for_team)
 	board.trap_sprung.connect(_on_trap_sprung)
 
 # Leis e baralho da IA, conforme a dificuldade do duelo (ver DuelBase.get_enemy_*).
@@ -389,6 +405,7 @@ func _setup_modules(max_dim: int) -> void:
 	rule_banner_view = RuleTriggerBannerView.new()
 	add_child(rule_banner_view)
 	rule_banner_view.rule_fired.connect(_on_rule_fired)
+	rule_banner_view.rule_fired_for_team.connect(_on_rule_fired_for_team)
 
 func _setup_ui() -> void:
 	var ui_layer = CanvasLayer.new()
@@ -811,6 +828,18 @@ func _on_rule_fired(rule_id: String) -> void:
 	if hud_bar != null and hud_bar.flash_rule(rule_id):
 		return
 	if enemy_hud_bar != null:
+		enemy_hud_bar.flash_rule(rule_id)
+
+# Mesma coisa, mas a Lei tem dono: brilha só no quadro de quem a usou (com
+# Movimento Reverso dos dois lados, a jogada do inimigo não acende a sua).
+func _on_rule_fired_for_team(rule_id: String, team: int) -> void:
+	if rule_id == "":
+		return
+	Sfx.play("lei")
+	if team == human_team:
+		if hud_bar != null:
+			hud_bar.flash_rule(rule_id)
+	elif enemy_hud_bar != null:
 		enemy_hud_bar.flash_rule(rule_id)
 
 # ==========================================

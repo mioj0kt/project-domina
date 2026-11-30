@@ -6,7 +6,7 @@ extends RefCounted
 ## partir do progresso permanente (MetaProgress), então nada precisa ser salvo à
 ## parte e quem já avançou antes desta versão já recebe o que conquistou.
 
-const BIOME_NAMES := {"floresta": "Floresta", "deserto": "Deserto", "mina": "Mina", "cume": "Cume", "caldeira": "Caldeira"}
+const BIOME_NAMES := {"floresta": "Floresta", "deserto": "Deserto", "mina": "Mina", "cume": "Cume", "caldeira": "Caldeira", "costa": "Costa", "arquivo": "Arquivo"}
 
 # Cor da peça (índice de PieceSkin.SKINS) -> condição.
 const COLOR_REQ: Array = [
@@ -85,7 +85,7 @@ static func star_hint(i: int) -> String:
 # ---------------------------------------------------------------------
 const RETRATOS := "res://assets/sprites/retratos/"
 const CENA := "res://assets/sprites/events/cena/"
-const BOSS_ORDER: Array = ["floresta", "deserto", "mina", "cume", "caldeira"]
+const BOSS_ORDER: Array = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
 
 static var _faces: Array = []
 

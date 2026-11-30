@@ -21,4 +21,4 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 		return
 	var team: int = board.human_team_color
 	main_node.extra_turns_by_team[team] = main_node.extra_turns_by_team.get(team, 0) + 1
-	board.rule_fired.emit(id)
+	board.fire_rule(self)

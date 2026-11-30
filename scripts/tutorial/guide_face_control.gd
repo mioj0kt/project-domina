@@ -21,6 +21,8 @@ const TEXTURES := {
 	"boss_mina": "res://assets/sprites/retratos/boss_mina_talk.png",
 	"boss_cume": "res://assets/sprites/retratos/boss_cume_talk.png",
 	"boss_caldeira": "res://assets/sprites/retratos/boss_caldeira_talk.png",
+	"boss_costa": "res://assets/sprites/retratos/boss_costa_talk.png",
+	"boss_arquivo": "res://assets/sprites/retratos/boss_arquivo_talk.png",
 }
 var fallback_tint: Color = Color.WHITE
 const FALLBACK_PATH := "res://assets/sprites/retratos/evil_talk.png"

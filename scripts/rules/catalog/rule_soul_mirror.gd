@@ -23,5 +23,5 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 					if p != Board.EMPTY and p.owner_team == board.human_team_color and not p.is_king:
 						p.is_king = true
 						used = true
-						board.rule_fired.emit(id)
+						board.fire_rule(self)
 						return

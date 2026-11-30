@@ -29,7 +29,7 @@ func on_game_event(event_name: StringName, context: Dictionary, board: RefCounte
 			var piece: BoardPiece = context.get("piece")
 			if piece != null and piece.owner_team == board.human_team_color and charges < MAX_CHARGES:
 				charges += 1
-				board.rule_fired.emit(id)
+				board.fire_rule(self)
 		&"piece_captured":
 			var attacker: BoardPiece = context.get("attacker")
 			if attacker != null and attacker.owner_team == board.human_team_color:

@@ -229,7 +229,6 @@ static func _draw_flow_warning(ci: CanvasItem, duel: DuelBossCaldeira, board: Bo
 		var pulse: float = 0.5 + 0.5 * sin(t * 4.0)
 		for r in range(board.rows):
 			var rect: Rect2 = cell_rect(off, cell, Vector2i(duel.flow_warn_col, r))
-			ci.draw_rect(rect, Color(1.0, 0.45, 0.15, 0.14 + 0.10 * pulse))
 			# setas de pixel saindo da fonte (para cima acima dela, para baixo abaixo)
 			if r == duel.flow_warn_row:
 				continue
@@ -244,8 +243,8 @@ static func _draw_flow_warning(ci: CanvasItem, duel: DuelBossCaldeira, board: Bo
 	var fast: float = 0.5 + 0.5 * sin(t * 9.0)
 	for p in duel.flow_next_tiles():
 		var nr: Rect2 = cell_rect(off, cell, p)
-		ci.draw_rect(nr, Color(1.0, 0.25, 0.1, 0.20 + 0.20 * fast))
-		PixelRenderer.draw_pixel_corners(ci, nr, Color(1.0, 0.4, 0.2, 0.75 + 0.25 * fast), 9.0, 3.0)
+		ci.draw_rect(nr, Color(1.0, 0.25, 0.1, 0.08 + 0.08 * fast))
+		TileMarks.warn(ci, nr, Color(TileMarks.DANGER, 0.95), 9.0)
 
 # Caldeirão: as casas onde o respingo vai cair (bolhas de lava pulsando no chão).
 static func _draw_cauldron_targets(ci: CanvasItem, duel: DuelBossCaldeira, off: Vector2, cell: float) -> void:
@@ -256,8 +255,7 @@ static func _draw_cauldron_targets(ci: CanvasItem, duel: DuelBossCaldeira, off: 
 	var pulse: float = 0.5 + 0.5 * sin(t * 7.0)
 	for p in duel.cauldron_targets:
 		var r: Rect2 = cell_rect(off, cell, p)
-		ci.draw_rect(r, Color(1.0, 0.4, 0.1, 0.30 + 0.25 * pulse))
-		PixelRenderer.draw_pixel_corners(ci, r, Color(C_LAVA_HI, 0.8 + 0.2 * pulse), 12.0, 3.5)
+		TileMarks.warn(ci, r, Color(TileMarks.DANGER, 0.95), 7.0)
 		# alvo de respingo: anel de pixels + gota caindo
 		var c: Vector2 = r.get_center()
 		var rad: float = cell * (0.22 + 0.06 * pulse)

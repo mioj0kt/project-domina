@@ -55,4 +55,8 @@ func refresh(hand: Array[ActionCard]) -> void:
 		wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visual.scale = Vector2(CARD_SCALE, CARD_SCALE)
 		wrapper.add_child(visual)
+		var lock := SilenceLockOverlay.new()
+		lock.for_human = false
+		lock.size = wrapper.custom_minimum_size
+		wrapper.add_child(lock)
 		cards_hbox.add_child(wrapper)

@@ -268,6 +268,12 @@ func _create_card_widget(card: ActionCard, idx: int) -> Control:
 	container.add_child(border_bg)
 	_update_card_border(border_bg, idx == selected_card_idx)
 
+	# Silêncio: correntes + cadeado por cima da carta enquanto durar
+	var lock := SilenceLockOverlay.new()
+	lock.for_human = true
+	lock.size = Vector2(WIDGET_W, WIDGET_H)
+	container.add_child(lock)
+
 	container.mouse_entered.connect(func():
 		_hover_idx = idx
 		pass # o tooltip é mostrado por _update_tooltip() quando a mão termina de abrir

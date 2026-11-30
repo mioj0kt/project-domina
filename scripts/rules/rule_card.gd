@@ -44,6 +44,8 @@ var _cost_override: int = -1
 # Lei exclusiva de Chefe: ganha o efeito BossLawFx (brilho, varredura e faíscas)
 # na carta e destaque no tooltip.
 var boss_law: bool = false
+# Errata (chefe do Arquivo): a Lei está riscada (fora do pipeline por alguns turnos).
+var erratum: bool = false
 
 # "Para trás" no tabuleiro: o jogador avança para cima (y diminui), então o
 # recuo dele é +y; para a IA é o contrário. Lei dada à IA (AI_ONLY) inverte.
@@ -99,6 +101,10 @@ func king_lands_before_victim(_piece: BoardPiece) -> bool:
 # passo extra agora e já o consome. Padrão: não concede.
 func try_consume_extra_step() -> bool:
 	return false
+
+# Turno extra começando (Segundo Turno, Frenesi...): libera de novo o passo extra.
+func reset_extra_step() -> void:
+	pass
 
 # Banner de "gatilho" exibido quando a regra influenciou um movimento simples
 # ({"text": String, "color": Color}) ou uma promoção. Vazio = sem banner.

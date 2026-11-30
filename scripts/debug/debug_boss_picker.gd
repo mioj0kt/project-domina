@@ -23,6 +23,10 @@ const BOSSES: Array = [
 	["caldeira", "CALDEIRA", "A FERREIRA DA CALDEIRA", "caldeira_boss_law_id", [
 		["anvil", "Bigorna"], ["foundry", "Fundição"], ["crown_price", "Preço da Coroa"], ["lava_flow", "Escorrida"],
 		["hammer", "Martelada"], ["boiling_cauldron", "Caldeirão Fervente"]]],
+	["costa", "COSTA", "O VELHO FAROLEIRO", "costa_boss_law_id", [
+		["spring_tide", "Maré Viva"], ["beacon", "Facho do Farol"], ["anchor", "Âncora"], ["crabs", "Caranguejos"]]],
+	["arquivo", "ARQUIVO", "O CRONISTA", "arquivo_boss_law_id", [
+		["errata", "Errata"], ["page_turn", "Página Virada"], ["rewind_page", "Voltar Uma Página"], ["clock_hands", "Ponteiros"]]],
 ]
 const DUEL_SCENE: String = "res://scenes/main.tscn"
 const BOSS_BOARD := Vector2i(10, 10)

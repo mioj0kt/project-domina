@@ -67,6 +67,10 @@ const SPEAKERS: Dictionary = {
 	# caldeira
 	"APRENDIZ": ["O APRENDIZ", Color("#f0b070"), Color(1.0, 0.70, 0.40)],
 	"VIDREIRA": ["A VIDREIRA", Color("#f6c48a"), Color(1.0, 0.78, 0.50)],
+	# costa
+	"VOZ DO BARCO": ["UMA VOZ DEBAIXO DO BARCO", Color("#9fd3e0"), Color(0.62, 0.86, 0.95), ""],
+	# arquivo
+	"BIBLIOTECÁRIA": ["A BIBLIOTECÁRIA (SEM ROSTO)", Color("#d8c8a8"), Color(0.88, 0.80, 0.64), ""],
 }
 
 # Biomas do palco: casas do tabuleiro e cenário espalhado em volta da clareira.
@@ -76,11 +80,15 @@ const BIOMES: Dictionary = {
 	"mina": {"skin": "mine", "shade": Color(0.03, 0.02, 0.07, 0.36)},
 	"cume": {"skin": "cume", "shade": Color(0.55, 0.68, 0.90, 0.08)},
 	"caldeira": {"skin": "caldeira", "shade": Color(0.16, 0.03, 0.02, 0.26)},
+	"costa": {"skin": "costa", "shade": Color(0.10, 0.16, 0.22, 0.06)},
+	"arquivo": {"skin": "arquivo", "shade": Color(0.08, 0.05, 0.02, 0.30)},
 }
 const DESERT: String = "res://assets/sprites/biomas/deserto/tabuleiro/"
 const MINE: String = "res://assets/sprites/biomas/mina/"
 const CUME: String = "res://assets/sprites/biomas/cume/tabuleiro/"
 const CALDEIRA: String = "res://assets/sprites/biomas/caldeira/tabuleiro/"
+const COSTA: String = "res://assets/sprites/biomas/costa/tabuleiro/"
+const ARQUIVO: String = "res://assets/sprites/biomas/arquivo/tabuleiro/"
 # Sprites com quadro `_2` que NÃO tocam em loop: o segundo quadro é trocado na hora certa
 # (olhos da esfinge acendendo, hieróglifos acendendo, cristal rachando, rodas do carrinho).
 const NO_LOOP: Array = ["sphinx", "obelisk", "vein_cristal", "sarcophagus",
@@ -381,6 +389,46 @@ const SCRIPTS: Dictionary = {
 		"target": "altar", "cam": Vector2(0, -80),
 		"lines": [["", "Um altar de obsidiana coberto de cinza, com marcas de mãos de quem já passou por aqui."], ["", "No meio, uma fresta de lava respira devagar, como se esperasse alguma coisa."]],
 	},
+	# ---------------------------------------------------------------- costa
+	"sand_bottle": {
+		"actors": {"bottle": ["props/garrafa_mensagem", Vector2i(1, -1), false, true, 0.6],
+			"shells": ["props/prop_8_monte_conchas", Vector2i(3, -1), false], "rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -2), false]},
+		"target": "bottle", "cam": Vector2(0, -40),
+		"lines": [["", "Uma garrafa meio enterrada na areia molhada, com a rolha lacrada de cera."], ["", "Tem um papel enrolado lá dentro. A maré já veio buscar ela duas vezes, e devolveu."]],
+	},
+	"capsized_boat": {
+		"actors": {"boat": ["props/prop_1_barco_virado", Vector2i(1, -1), false, false, 1.4], "oar": ["props/prop_5_remo_quebrado", Vector2i(3, 0), false, true],
+			"net": ["props/prop_2_rede_boias", Vector2i(-1, -2), false, false, 1.2]},
+		"target": "boat", "cam": Vector2(0, -50),
+		"lines": [["", "Um barco de pesca virado de cabeça pra baixo na areia, com o remo partido do lado."], ["VOZ DO BARCO", "Ei! Aí fora! Tem alguém aí?"],
+			["VOZ DO BARCO", "A onda virou o barco em cima de mim e eu não consigo sair. Me ajuda, que eu divido a pescaria. Juro pela minha linha."]],
+	},
+	"shallow_wreck": {
+		"actors": {"chest": ["props/prop_4_bau_molhado", Vector2i(2, -2), false, false, 1.3], "anchor": ["props/prop_3_ancora_enterrada", Vector2i(0, -2), false, false, 1.2],
+			"rock": ["rochas/rocha_6_alga_pendurada_escura", Vector2i(3, -1), false]},
+		"target": "chest", "cam": Vector2(0, -70),
+		"lines": [["", "Os restos de um naufrágio, a poucos passos da areia. A água bate na cintura de uma peça."], ["", "No meio das tábuas, um baú com as alças de ferro. A maré está começando a subir."]],
+	},
+	# ---------------------------------------------------------------- arquivo
+	"blank_book": {
+		"actors": {"lectern": ["livros/livros_4_atril_clara", Vector2i(1, -1), false, false, 1.3], "quill": ["props/prop_11_pena_grande", Vector2i(2, 0), false, true],
+			"ink": ["props/prop_4_tinteiro_derrubado", Vector2i(3, -1), false, true], "pages": ["props/prop_7_monte_paginas", Vector2i(-1, -2), false]},
+		"target": "lectern", "cam": Vector2(0, -60),
+		"lines": [["", "Num atril, um livro aberto com todas as páginas em branco. A pena do lado ainda está molhada."], ["", "Quando você chega perto, a primeira página escreve sozinha o nome de uma das suas Leis. E apaga."]],
+	},
+	"stopped_clock": {
+		"actors": {"clock": ["relogios/relogio_3_parado_1159_clara", Vector2i(1, -2), false, false, 1.5], "gear": ["props/prop_5_engrenagem_caida", Vector2i(2, 0), false, true],
+			"key": ["props/prop_16_chave_antiga", Vector2i(0, -1), false, true]},
+		"target": "clock", "cam": Vector2(0, -100),
+		"lines": [["", "Um relógio de pé parado em um minuto para a meia-noite. O pêndulo está suspenso no meio do balanço, sem cair."], ["", "Do lado, a chave de dar corda. Ninguém sabe o que acontece quando ele bater a hora."]],
+	},
+	"faceless_librarian": {
+		"actors": {"desk": ["livros/livros_3_escrivaninha_clara", Vector2i(1, -1), false, false, 1.3], "cart": ["livros/livros_6_carrinho_escura", Vector2i(3, -1), false, false, 1.2],
+			"bell": ["props/prop_21_sineta", Vector2i(0, 0), false, true], "lamp": ["props/prop_1_castical_vela", Vector2i(-1, -2), false]},
+		"target": "desk", "cam": Vector2(0, -60),
+		"lines": [["", "Um balcão de empréstimos no meio das estantes. A sineta toca sozinha quando você chega."], ["BIBLIOTECÁRIA", "Shhh. Silêncio, por favor."],
+			["BIBLIOTECÁRIA", "Não procure o meu rosto. Ele está emprestado há muito tempo e ninguém devolveu."], ["BIBLIOTECÁRIA", "Quer levar uma carta? Ou devolver uma que não lê mais?"]],
+	},
 }
 
 # Frase curta que acompanha a ação de cada escolha (evento.escolha). Sem entrada = sem frase.
@@ -476,6 +524,18 @@ const BEATS: Dictionary = {
 	"smelter.melt": "Você deixa uma carta cair no metal...",
 	"ash_altar.offer": "Você empurra uma carta pra dentro da fresta...",
 	"ash_altar.sweep": "Você varre a cinza com a borda.",
+	"sand_bottle.open": "Você quebra o lacre de cera e puxa o papel...",
+	"sand_bottle.throw": "Você joga a garrafa de volta no mar, o mais longe que dá.",
+	"capsized_boat.flip": "Você empurra a borda do barco com toda a força...",
+	"capsized_boat.net": "Você puxa a rede de boias e vai embora devagar.",
+	"shallow_wreck.dive": "Você entra na água, tábua por tábua, até o baú...",
+	"shallow_wreck.wait": "Você senta na areia e espera a maré baixar.",
+	"blank_book.write": "Você encosta a pena na página em branco...",
+	"blank_book.tear": "Você arranca as páginas, uma por uma.",
+	"stopped_clock.wind": "Você gira a chave. Uma volta, duas, três...",
+	"stopped_clock.set": "Você empurra o ponteiro do minuto, devagar.",
+	"faceless_librarian.borrow": "Ela carimba a ficha sem olhar pra você.",
+	"faceless_librarian.return": "Você deixa a carta no balcão.",
 }
 
 var title: String = ""
@@ -543,9 +603,14 @@ func _add_actor(id: String, tex: Texture2D, cell: Vector2i, piece: bool, flat: b
 # Sprite de cena com quadros extras: `<nome>_fala.png` (boca aberta enquanto fala) e
 # `<nome>_2.png` (segundo quadro em loop: fogo, poção, água).
 func _add_scene_actor(id: String, sprite: String, cell: Vector2i, piece: bool, flat: bool = false) -> void:
+	if sprite.begins_with("res://"):
+		_add_actor(id, _tx(sprite), cell, piece, flat)
+		actors[id]["sprite"] = sprite
+		return
 	if sprite.contains("/"):
 		# peça de cenário do tabuleiro do bioma (ex.: "props/prop_09_monte_neve")
-		_add_actor(id, _tx((CALDEIRA if biome == "caldeira" else CUME) + sprite + ".png"), cell, piece, flat)
+		var bdir: String = {"caldeira": CALDEIRA, "costa": COSTA, "arquivo": ARQUIVO}.get(biome, CUME)
+		_add_actor(id, _tx(bdir + sprite + ".png"), cell, piece, flat)
 		actors[id]["sprite"] = sprite
 		return
 	_add_actor(id, _tx(ART + sprite + ".png"), cell, piece, flat)
@@ -679,6 +744,38 @@ func _build_scenery(keep_free: Rect2i = Rect2i()) -> void:
 			tree_k = 0.16
 			bush_k = 0.2
 			small_k = 0.34
+		"costa":
+			var palms: Array = []
+			for n in ["palmeiras/palmeira_1_alta_reta", "palmeiras/palmeira_2_inclinada_vento", "palmeiras/palmeira_3_baixa_larga", "palmeiras/palmeira_4_com_cocos",
+					"palmeiras/palmeira_5_jovem", "palmeiras/palmeira_6_seca", "rochas/rocha_1_grande_redonda", "rochas/rocha_3_pontuda"]:
+				palms.append(n + "_clara")
+				palms.append(n + "_escura")
+			trees = _load_list(COSTA, palms)
+			bushes = _load_list(COSTA, ["rochas/rocha_2_duas_juntas_clara", "rochas/rocha_4_poca_estrela_escura", "rochas/rocha_6_alga_pendurada_clara",
+				"postes/poste_1_corda_clara", "postes/poste_3_quebrado_escura", "props/prop_7_duna_pequena", "props/prop_8_monte_conchas", "props/prop_11_tronco_sal",
+				"props/prop_10_capim_praia"])
+			small = _load_list(COSTA, ["miudezas/04_conchinha_coral", "miudezas/05_conchinha_creme", "miudezas/06_conchinha_espiral", "miudezas/07_estrela_mar",
+				"miudezas/08_areia_soprada_10x6", "miudezas/09_areia_soprada_8x5", "miudezas/11_pegadas_par", "miudezas/13_marca_onda", "miudezas/14_bolha_espuma_3x3",
+				"miudezas/16_pedaco_rede", "miudezas/17_pena_gaivota", "miudezas/19_vidro_mar_2x2", "miudezas/20_vidro_mar_3x2", "props/prop_12_macao_algas", "props/prop_9_concha_espiral"])
+			tree_k = 0.14
+			bush_k = 0.16
+			small_k = 0.3
+		"arquivo":
+			var shelves: Array = []
+			for n in ["estantes/estante_1_cheia", "estantes/estante_2_torta", "estantes/estante_3_vao_vazio", "estantes/estante_4_alta_escada", "estantes/estante_6_teia",
+					"relogios/relogio_1_reto", "relogios/relogio_4_engrenagens", "moveis/movel_7_esfera_armilar"]:
+				shelves.append(n + "_clara")
+				shelves.append(n + "_escura")
+			trees = _load_list(ARQUIVO, shelves)
+			bushes = _load_list(ARQUIVO, ["livros/livros_1_pilha_alta_clara", "livros/livros_2_pilha_aberto_escura", "livros/livros_5_globo_clara", "livros/livros_6_carrinho_escura",
+				"moveis/movel_1_poltrona_clara", "moveis/movel_2_fichario_escura", "moveis/movel_5_cesto_pergaminhos_clara", "moveis/movel_8_caixas_arquivo_escura",
+				"props/prop_7_monte_paginas", "props/prop_1_castical_vela"])
+			small = _load_list(ARQUIVO, ["miudezas/02_poeira_2x2", "miudezas/07_engrenagem_4x4", "miudezas/08_engrenagem_5x5", "miudezas/10_parafuso", "miudezas/11_mola",
+				"miudezas/12_pagina_rasgada", "miudezas/13_cantinho_dobrado", "miudezas/14_rabisco_1", "miudezas/17_pena_pequena", "miudezas/21_tachinha",
+				"miudezas/23_lasca_lacre", "miudezas/29_mancha_cha", "props/prop_8_pagina_voando", "props/prop_9_livro_caido", "props/prop_5_engrenagem_caida"])
+			tree_k = 0.16
+			bush_k = 0.18
+			small_k = 0.32
 		_:
 			for i in range(1, 15):
 				var t := _tx(FOREST + "arvores/arvore_copa_%d.png" % i)
@@ -1924,6 +2021,24 @@ func _on_result(event_id: String, kind: String, gold_delta: int, gained: bool, a
 			if kind == "bad" and actors.has("s2") and not skip:
 				var st: Dictionary = actors["s2"]
 				create_tween().tween_method(func(k: float): st["alpha"] = 1.0 - k, 0.0, 1.0, 0.7)
+		# ------------------------------------------------ costa / arquivo
+		"capsized_boat":
+			if _choice == "flip":
+				shake("boat", 10.0, 0.5)
+				_dust((actors["boat"]["pos"] as Vector2) + Vector2(0, CELL * 0.2), 16)
+		"shallow_wreck":
+			if kind == "bad" or ambush:
+				shake("chest", 8.0, 0.5)
+			elif good:
+				sparkles(actors["chest"]["pos"] as Vector2, Color(1.0, 0.85, 0.35), 18)
+		"stopped_clock":
+			if _choice == "wind":
+				shake("clock", 6.0, 0.6)
+				if good:
+					sparkles(actors["clock"]["pos"] as Vector2, Color(0.95, 0.85, 0.5), 22)
+		"blank_book":
+			if _choice == "write":
+				sparkles(actors["lectern"]["pos"] as Vector2, Color(0.75, 0.6, 1.0), 20)
 		"melted_statue":
 			if _choice == "crown" and actors.has("crown") and not skip:
 				var cr: Dictionary = actors["crown"]
@@ -1956,6 +2071,16 @@ func _biome_ambient(delta: float) -> void:
 		_ambient_t = randf_range(0.06, 0.14)
 		_parts.append({"pos": origin + Vector2(randf_range(80.0, vp.x - 80.0), randf_range(vp.y * 0.35, vp.y - 120.0)), "vel": Vector2(randf_range(-25, 25), randf_range(-90, -35)),
 			"life": 2.6, "max": 2.6, "tex": null, "col": [Color(1.0, 0.55, 0.15), Color(1.0, 0.78, 0.3), Color(0.95, 0.35, 0.1)][randi() % 3], "size": PXS, "grav": -8.0})
+	elif biome == "costa":
+		# respingos de espuma e brisa do mar
+		_ambient_t = randf_range(0.12, 0.25)
+		_parts.append({"pos": origin + Vector2(-10.0, randf_range(vp.y * 0.1, vp.y * 0.8)), "vel": Vector2(randf_range(160, 260), randf_range(-20, 20)),
+			"life": 6.0, "max": 6.0, "tex": null, "col": Color(0.92, 0.97, 1.0, randf_range(0.35, 0.7)), "size": PXS, "grav": 0.0})
+	elif biome == "arquivo":
+		# poeira dourada parada no ar das estantes
+		_ambient_t = randf_range(0.18, 0.34)
+		_parts.append({"pos": origin + Vector2(randf_range(80.0, vp.x - 80.0), randf_range(60.0, vp.y - 200.0)), "vel": Vector2(randf_range(-8, 8), randf_range(-10, 4)),
+			"life": 2.4, "max": 2.4, "tex": null, "col": Color(1.0, 0.86, 0.55, 0.8), "size": PXS, "grav": 0.0})
 	else:
 		_ambient_t = randf_range(0.15, 0.35)
 		var p: Vector2 = origin + Vector2(randf_range(100.0, vp.x - 100.0), randf_range(80.0, vp.y - 200.0))

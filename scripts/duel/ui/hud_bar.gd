@@ -382,8 +382,9 @@ func update_pile_visual_stacks() -> void:
 		var card_ref: ActionCard = deck_mgr_ref.discard_pile[card_idx] if card_idx < deck_mgr_ref.discard_pile.size() else null
 
 		# A última adicionada terá o maior z-index visual e ficará no topo da pilha
-		var card_back = _create_mini_card_back(card_ref, i * -3.0)
-		discard_deck_stack.add_child(card_back)
+		# descarte do jogador fica VIRADO PRA CIMA (dá pra ver o que já foi usado)
+		var card_face = _create_mini_card_back(card_ref, i * -3.0, true)
+		discard_deck_stack.add_child(card_face)
 
 	_set_pile_badge(discard_pile_widget, discard_count > 0)
 
@@ -392,8 +393,8 @@ func _set_pile_badge(pile: Control, has_cards: bool) -> void:
 	if pile != null and pile.has_node("Badge"):
 		pile.get_node("Badge").visible = has_cards
 
-func _create_mini_card_back(card: ActionCard, y_offset: float) -> Control:
-	var visual = ActionCardVisual.new(card, false)
+func _create_mini_card_back(card: ActionCard, y_offset: float, face_up: bool = false) -> Control:
+	var visual = ActionCardVisual.new(card, face_up and card != null)
 	visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visual.scale = Vector2(0.60, 0.60)
 	visual.position = Vector2(5.0, 10.0 + y_offset)
@@ -678,10 +679,21 @@ func _on_rule_slot_hovered(idx: int) -> void:
 	var slot = slot_containers[idx]
 	var screen_pos = slot.global_position + Vector2(slot.size.x + 18.0, 0.0)
 	rule_tooltip.show_tooltip(_current_rules[idx], screen_pos)
+	_set_board_focus(_current_rules[idx])
 
 func _on_rule_slot_unhovered() -> void:
 	if rule_tooltip != null:
 		rule_tooltip.hide_tooltip()
+	_set_board_focus(null)
+
+# Foco por Lei: o tabuleiro acende só as casas desta Lei (BoardRenderer + TileMarks).
+func _set_board_focus(rule) -> void:
+	var main = get_tree().current_scene if is_inside_tree() else null
+	if main == null or not ("focus_rule_id" in main):
+		return
+	main.focus_rule_id = rule.id if rule != null else ""
+	if rule != null:
+		main.focus_rule_color = RuleCard.get_category_color(rule.category)
 
 # Game juice: o slot desta Lei treme/brilha porque ela acabou de agir.
 # Devolve false se a Lei não está neste quadro.

@@ -28,7 +28,7 @@ static var _island_cache: Dictionary = {}   # caminho -> Texture2D
 # ilha_<grupo>_1..5.png. "menu" (as do tutorial) aparecem sempre; as de cada
 # bioma só depois que o jogador visitou aquele bioma pelo menos uma vez.
 const ISLAND_PATTERN := "res://assets/sprites/menu/ilhas/ilha_%s_%d.png"
-const ISLAND_GROUPS: Array[String] = ["menu", "floresta", "deserto", "mina", "cume", "caldeira"]
+const ISLAND_GROUPS: Array[String] = ["menu", "floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
 const ISLAND_VARIANTS: int = 5
 const ISLAND_DEPTHS: Array[Dictionary] = [
 	{"scale": 0.5, "tint": 0.55, "speed": 4.0, "bob": 4.0},
@@ -80,6 +80,20 @@ const BIOME_SKY: Dictionary = {
 		"a": [Color(0.85, 0.30, 0.15, 0.05), Color(0.90, 0.34, 0.16, 0.09), Color(0.96, 0.45, 0.20, 0.13)],
 		"b": [Color(0.40, 0.28, 0.32, 0.04), Color(0.45, 0.32, 0.36, 0.07), Color(0.55, 0.40, 0.42, 0.10)],
 		"stars": [Color("#efe6cf"), Color("#ffe08a"), Color("#ffa53a"), Color("#f0662a"), Color("#b8aeab")],
+	},
+	# Costa do Farol: fim de tarde (lilás no alto, coral no horizonte).
+	"costa": {
+		"top": Color("#1b1a33"), "bottom": Color("#4a2f3f"),
+		"a": [Color(0.94, 0.55, 0.36, 0.05), Color(0.95, 0.58, 0.38, 0.09), Color(0.98, 0.68, 0.42, 0.13)],
+		"b": [Color(0.45, 0.78, 0.78, 0.03), Color(0.48, 0.80, 0.80, 0.06), Color(0.55, 0.86, 0.84, 0.09)],
+		"stars": [Color("#efe6cf"), Color("#f5d070"), Color("#f0a060"), Color("#bfe6e0"), Color("#b79cf0")],
+	},
+	# Arquivo das Horas: penumbra azul-petróleo com poeira dourada.
+	"arquivo": {
+		"top": Color("#0e1a20"), "bottom": Color("#1f3a44"),
+		"a": [Color(0.96, 0.82, 0.44, 0.04), Color(0.96, 0.82, 0.44, 0.07), Color(0.98, 0.86, 0.50, 0.11)],
+		"b": [Color(0.17, 0.32, 0.38, 0.05), Color(0.20, 0.36, 0.42, 0.08), Color(0.26, 0.44, 0.50, 0.12)],
+		"stars": [Color("#f5d070"), Color("#f5d070"), Color("#e0b84a"), Color("#f1e6c8"), Color("#c4ad7c")],
 	},
 }
 static var _nebula_cache: Dictionary = {}
@@ -164,6 +178,11 @@ func _ready() -> void:
 	if biome == "caldeira":
 		_build_caldeira_sky(rng)
 
+	# 3e. Costa: sol baixo, nuvens de fim de tarde e gaivotas. Arquivo: janelas
+	# altas, engrenagens girando ao fundo, livros voando e poeira dourada.
+	if biome == "costa" or biome == "arquivo":
+		_build_drift_sky(rng)
+
 	# 4. Ilhas-tabuleiro e peças voando (da mais longe para a mais perto).
 	if biome != "mina":
 		_build_floaters(rng)
@@ -200,6 +219,8 @@ func _process(delta: float) -> void:
 		_smoke_fx.queue_redraw()
 	if _glow_fx != null:
 		_glow_fx.queue_redraw()
+	if _drift_fx != null:
+		_drift_fx.queue_redraw()
 
 func _build_cave_fx(rng: RandomNumberGenerator) -> void:
 	if _blob_tex == null:
@@ -646,3 +667,89 @@ func _draw_caldeira_smoke() -> void:
 		var a2: float = sin(k * PI) * 0.6
 		_smoke_fx.draw_texture_rect(gt, Rect2(Vector2(-gsz.x + k * travel, float(g[1]) * vp.y + k * 40.0).round(), gsz), false, Color(1, 1, 1, a2))
 
+
+# ---------------------------------------------------------------------------
+# Costa do Farol (assets/sprites/mapa/ceu/costa/) e Arquivo das Horas
+# (assets/sprites/mapa/fundo/arquivo/): peças paradas + coisas cruzando a tela.
+# ---------------------------------------------------------------------------
+const COSTA_SKY_DIR := "res://assets/sprites/mapa/ceu/costa/"
+const ARQUIVO_SKY_DIR := "res://assets/sprites/mapa/fundo/arquivo/"
+var _drift_fx: Node2D = null
+var _drift_static: Array = []   # [Texture2D, pos (frações), escala, alpha]
+var _drift_movers: Array = []   # [[Texture2D...frames], y, velocidade (fração/s), atraso, escala, dir, bob, alpha]
+var _drift_gears: Array = []    # [Texture2D, pos (frações), escala, giro rad/s]
+var _drift_dust: Array = []     # [x, y, vel, fase]
+
+func _sky_tex(dir: String, n: String) -> Texture2D:
+	var p: String = dir + n + ".png"
+	return load(p) if ResourceLoader.exists(p) else null
+
+func _build_drift_sky(rng: RandomNumberGenerator) -> void:
+	_drift_fx = Node2D.new()
+	_drift_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_drift_fx.draw.connect(_draw_drift_sky)
+	add_child(_drift_fx)
+	if biome == "costa":
+		var sun := _sky_tex(COSTA_SKY_DIR, "sol_baixo")
+		if sun != null:
+			# na lateral direita, fora do tabuleiro (no meio embaixo ficava escondido atrás do mapa)
+			_drift_static.append([sun, Vector2(0.905, 0.66), 6.0, 0.95])
+		for i in range(6):
+			var c := _sky_tex(COSTA_SKY_DIR, "nuvem_%d" % (i % 3 + 1))
+			if c != null:
+				_drift_movers.append([[c], rng.randf_range(0.06, 0.55), rng.randf_range(0.006, 0.014), rng.randf() * 60.0, float(3 + i % 2), 1.0, 0.0, 0.75])
+		for i in range(5):
+			var k: int = i % 2 + 1
+			var a := _sky_tex(COSTA_SKY_DIR, "gaivota_%d_a" % k)
+			var b := _sky_tex(COSTA_SKY_DIR, "gaivota_%d_b" % k)
+			if a != null and b != null:
+				_drift_movers.append([[a, b], rng.randf_range(0.1, 0.6), rng.randf_range(0.03, 0.06), rng.randf() * 30.0, 3.0, -1.0 if i % 2 == 0 else 1.0, 10.0, 0.9])
+	else:
+		for i in range(2):
+			var w := _sky_tex(ARQUIVO_SKY_DIR, "janela_%d" % (i + 1))
+			if w != null:
+				_drift_static.append([w, Vector2(0.12 if i == 0 else 0.88, 0.2), 4.0, 0.55])
+		for i in range(5):
+			var g := _sky_tex(ARQUIVO_SKY_DIR, "engrenagem_fundo_%d" % (i % 3 + 1))
+			if g != null:
+				_drift_gears.append([g, Vector2(rng.randf_range(0.05, 0.95), rng.randf_range(0.45, 0.95)), float(3 + i % 2), rng.randf_range(0.08, 0.2) * (1.0 if i % 2 == 0 else -1.0)])
+		for i in range(6):
+			var bk := _sky_tex(ARQUIVO_SKY_DIR, "livro_voando_%d" % (i % 4 + 1))
+			if bk != null:
+				_drift_movers.append([[bk], rng.randf_range(0.08, 0.8), rng.randf_range(0.015, 0.035), rng.randf() * 40.0, 3.0, -1.0 if i % 2 == 0 else 1.0, 14.0, 0.85])
+		for i in range(60):
+			_drift_dust.append([rng.randf(), rng.randf(), rng.randf_range(4.0, 12.0), rng.randf() * TAU])
+
+func _draw_drift_sky() -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	for g in _drift_gears:
+		var tex: Texture2D = g[0]
+		var sz: Vector2 = tex.get_size() * float(g[2])
+		var c: Vector2 = Vector2(g[1]) * vp
+		_drift_fx.draw_set_transform(c, _t * float(g[3]), Vector2.ONE)
+		_drift_fx.draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, Color(1, 1, 1, 0.5))
+	_drift_fx.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for st in _drift_static:
+		var t2: Texture2D = st[0]
+		var sz2: Vector2 = t2.get_size() * float(st[2])
+		var c2: Vector2 = Vector2(st[1]) * vp
+		_drift_fx.draw_texture_rect(t2, Rect2((c2 - sz2 * 0.5).round(), sz2), false, Color(1, 1, 1, float(st[3])))
+	for m in _drift_movers:
+		var frames: Array = m[0]
+		var t3: Texture2D = frames[int(_t * 4.0) % frames.size()]
+		var sc: float = float(m[4])
+		var sz3: Vector2 = t3.get_size() * sc
+		var travel: float = vp.x + sz3.x * 2.0
+		var cycle: float = 1.0 / float(m[2])
+		var k: float = fposmod(_t + float(m[3]), cycle) / cycle
+		var x: float = -sz3.x + k * travel
+		if float(m[5]) < 0.0:
+			x = vp.x - k * travel + sz3.x * 0.0
+		var y: float = float(m[1]) * vp.y + sin(_t * 1.3 + float(m[3])) * float(m[6])
+		var a: float = sin(k * PI) * float(m[7])
+		_drift_fx.draw_texture_rect(t3, Rect2(Vector2(x, y).round(), sz3 * Vector2(-1.0 if float(m[5]) < 0.0 else 1.0, 1.0)), false, Color(1, 1, 1, a))
+	for d in _drift_dust:
+		var dy: float = fposmod(float(d[1]) * vp.y - _t * float(d[2]), vp.y)
+		var dx: float = fposmod(float(d[0]) * vp.x + sin(_t * 0.5 + float(d[3])) * 18.0, vp.x)
+		var a2: float = 0.25 + 0.35 * (0.5 + 0.5 * sin(_t * 1.7 + float(d[3])))
+		_drift_fx.draw_rect(Rect2(Vector2(floorf(dx / 3.0) * 3.0, floorf(dy / 3.0) * 3.0), Vector2(3, 3)), Color(0.96, 0.82, 0.44, a2))

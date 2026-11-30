@@ -23,6 +23,8 @@ const ROCK := {
 	"mina": ["5a4855", "3a2d37", "231a22"],
 	"cume": ["5a4855", "3a2d37", "231a22"],
 	"caldeira": ["4a3a46", "31252f", "1f161d"],
+	"costa": ["a08566", "7a6450", "574536"],
+	"arquivo": ["6a4632", "4e3224", "3a241a"],
 }
 
 var TILE: float = 78.0
@@ -247,7 +249,7 @@ func run(mv: Node) -> void:
 	fb.build([[walk], [landing]], TILE, int(PX), dest_origin.x, dest_origin.x + DEST_COLS - 1, dest_origin.y, dest_origin.y + DEST_ROWS - 1)
 	var base := IslandBase.new()
 	base.biome = to_b
-	if to_b == "cume":
+	if to_b == "cume" or to_b == "costa":
 		base.top_overlap_px = 6.0 * TILE / 26.0
 	dest.add_child(base)
 	dest.move_child(base, 0)
