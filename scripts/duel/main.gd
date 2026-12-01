@@ -177,6 +177,8 @@ func _ready() -> void:
 
 	_start_selection_pulse_loop()
 	turn_controller.start_match_flow()
+	if RunManager.current_node_rasurado and not TutorialManager.is_active and not (current_duel is DuelBoss):
+		_apply_rasurado()
 	if MetaProgress.debug_ele_start != "" and irmao != null:
 		_debug_go_to_ele(MetaProgress.debug_ele_start)
 	MetaProgress.debug_ele_start = ""
@@ -390,6 +392,48 @@ func start_ele_transition() -> void:
 	# ele começa
 	current_turn = ai_team
 	turn_controller.play_ai_turn()
+
+# Duelo rasurado (Arquivo, Capítulo Reescrito): quando o duelo começa, uma Lei do
+# jogador e uma do inimigo estão riscadas (fora do pipeline) por 3 turnos de cada.
+# Usa o mesmo mecanismo da Nota de Rodapé (CardFootnote: risco, contagem e volta).
+const RASURADO_PLIES: int = 6
+func _apply_rasurado() -> void:
+	while is_starting_match:
+		await get_tree().process_frame
+		if is_game_over:
+			return
+	if board == null or board.rule_pipeline == null:
+		return
+	var mine: Array = []
+	var theirs: Array = []
+	for r in board.rule_pipeline.active_rules:
+		if r.boss_law or r.erratum:
+			continue
+		if RunManager.active_rules.has(r):
+			mine.append(r)
+		else:
+			theirs.append(r)
+	var struck: Array = []
+	for pool in [mine, theirs]:
+		if pool.is_empty():
+			continue
+		var pick: RuleCard = pool[randi() % pool.size()]
+		board.rule_pipeline.active_rules.erase(pick)
+		pick.erratum = true
+		var list: Array = get_meta(CardFootnote.META, [])
+		list.append([pick, RASURADO_PLIES])
+		set_meta(CardFootnote.META, list)
+		struck.append(pick.name.to_upper())
+	if struck.is_empty():
+		return
+	Sfx.play("errata")
+	if hud_bar != null:
+		hud_bar.refresh_deck()
+	if enemy_hud_bar != null:
+		enemy_hud_bar.refresh(_enemy_rules)
+	if rule_banner_view != null:
+		var at: Vector2 = board_offset + Vector2(board.cols, board.rows) * cell_size / 2.0
+		rule_banner_view.pop_rule_trigger(at, "DUELO RASURADO: " + " E ".join(struck) + " RISCADA" + ("S" if struck.size() > 1 else ""), Color(0.55, 0.65, 0.95), "errata")
 
 # Debug (TESTAR CHEFE > IRMÃO): espera o duelo do Irmão começar e vai para "ele".
 # "pass" = a passagem inteira na hora; "duel" = pula a passagem (EleTransition.run_quick).

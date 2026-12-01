@@ -53,6 +53,7 @@ static func save(in_node: bool) -> void:
 		"node_flags": {
 			"storm": rm.current_node_storm, "glacier": rm.current_node_glacier, "bridge": rm.current_node_bridge,
 			"scorched": rm.current_node_scorched, "island": rm.current_node_island, "lit": rm.current_node_lit,
+			"rasurado": rm.current_node_rasurado,
 		},
 		"costa_lit_node": rm.costa_lit_node,
 		"boss_laws": {
@@ -71,6 +72,7 @@ static func save(in_node: bool) -> void:
 		"current_node": rm.current_node.id if rm.current_node != null else Vector2i(-999, -999),
 		"map": _map_to_data(rm.map_data),
 		"caldeira_plan": _strip_nodes(rm.caldeira_plan),
+		"arquivo_plan": _strip_nodes(rm.arquivo_plan),
 		"meta_run": {
 			"duels": MetaProgress.run_duels_won, "strong": MetaProgress.run_strong_won,
 			"boss": MetaProgress.run_boss_won, "disc_coroas": MetaProgress.run_discovery_coroas,
@@ -85,7 +87,7 @@ static func save(in_node: bool) -> void:
 	f.close()
 
 const NODE_FIELDS := ["covered", "revealed", "cave_id", "cave_order", "cave_edge", "storm", "storm_id",
-	"glacier", "glacier_id", "bridge", "scorched", "tide", "island", "sunk", "board_layout"]
+	"glacier", "glacier_id", "bridge", "scorched", "tide", "island", "sunk", "board_layout", "rewritten", "rasurado"]
 
 static func _map_to_data(layers: Array) -> Array:
 	var out: Array = []
@@ -170,6 +172,7 @@ static func load_into_run() -> String:
 	rm.current_node_scorched = bool(nf["scorched"])
 	rm.current_node_island = bool(nf["island"])
 	rm.current_node_lit = bool(nf["lit"])
+	rm.current_node_rasurado = bool(nf.get("rasurado", false))
 	rm.costa_lit_node = d["costa_lit_node"]
 	var bl: Dictionary = d["boss_laws"]
 	rm.forest_boss_law_id = bl["forest"]
@@ -229,6 +232,7 @@ static func load_into_run() -> String:
 	rm.current_node = by_id.get(d["current_node"])
 	rm.visited_connections.assign(d["visited_connections"])
 	rm.caldeira_plan = _relink_nodes(d["caldeira_plan"], by_id)
+	rm.arquivo_plan = _relink_nodes(d.get("arquivo_plan", {}), by_id)
 	var mr: Dictionary = d["meta_run"]
 	MetaProgress.run_duels_won = int(mr["duels"])
 	MetaProgress.run_strong_won = int(mr["strong"])

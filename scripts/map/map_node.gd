@@ -46,6 +46,11 @@ var tide: bool = false
 var island: bool = false
 var sunk: bool = false
 
+# Arquivo das Horas: nó reescrito pelo Cronista (Capítulo Reescrito) / duelo que
+# nasceu da reescrita (duelo rasurado: uma Lei de cada lado começa riscada).
+var rewritten: bool = false
+var rasurado: bool = false
+
 # Disposição inicial das peças (ver Board.layout_cells); só duelos comuns/fortes sorteiam.
 var board_layout: String = Board.LAYOUT_CLASSIC
 

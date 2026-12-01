@@ -24,6 +24,12 @@ var current_node_lit: bool = false
 #          "order": [MapNode na ordem em que a lava engole], "safe": [MapNode que não afundam]}
 #   fired: camadas cuja erupção já foi animada; tide_shown: quantos nós a maré já mostrou engolidos.
 var caldeira_plan: Dictionary = {}
+# Arquivo das Horas: Capítulo Reescrito (ver MapView._assign_arquivo_terrain).
+#   rewrites: [{"li": camada onde a peça está quando a pena escreve, "nodes": [MapNode da
+#              fileira seguinte], "to": [NodeType novo de cada um]}]; fired: camadas já reescritas.
+var arquivo_plan: Dictionary = {}
+# O duelo atual nasceu de uma reescrita (duelo rasurado).
+var current_node_rasurado: bool = false
 var _gold: int = 0
 # Com DebugFlags ligadas: ouro infinito (leitura fixa, escritas ignoradas).
 var gold: int:
@@ -87,6 +93,8 @@ func advance_to_next_biome() -> void:
 	current_node_lit = false
 	costa_lit_node = Vector2i(-999, -999)
 	caldeira_plan = {}
+	arquivo_plan = {}
+	current_node_rasurado = false
 	clear_ambush()
 
 var map_data: Array[Array] = []
@@ -230,6 +238,8 @@ func start_new_run():
 	current_node_lit = false
 	costa_lit_node = Vector2i(-999, -999)
 	caldeira_plan = {}
+	arquivo_plan = {}
+	current_node_rasurado = false
 	map_data = []
 	current_node = null
 	visited_connections = []

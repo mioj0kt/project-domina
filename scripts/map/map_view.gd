@@ -91,6 +91,8 @@ func _ready() -> void:
 			_assign_cume_terrain(RunManager.map_data)
 		if _current_biome() == "caldeira":
 			_assign_caldeira_terrain(RunManager.map_data)
+		if _current_biome() == "arquivo":
+			_assign_arquivo_terrain(RunManager.map_data)
 		if not RunManager.map_data.is_empty() and not RunManager.map_data[0].is_empty():
 			RunManager.current_node = RunManager.map_data[0][0]
 
@@ -101,6 +103,7 @@ func _ready() -> void:
 	_build_storms(RunManager.map_data)
 	_build_cume_terrain(RunManager.map_data)
 	_build_caldeira_terrain(RunManager.map_data)
+	_build_arquivo_terrain(RunManager.map_data)
 	_restore_visited_connections()
 	# Salvamento automático: o mapa abriu (entre um nodo e outro)
 	RunSave.save(false)
@@ -1123,6 +1126,128 @@ func _caldeira_on_arrival(node: MapNode) -> void:
 			_update_nodes_visual_state()
 	_caldeira_refresh()
 
+# ---------------------------------------------------------------------------
+# ARQUIVO DAS HORAS: Capítulo Reescrito. A cada REWRITE_EVERY fileiras o Cronista
+# reescreve a fileira seguinte: 1 ou 2 nós trocam de tipo. Um passo antes eles
+# aparecem riscados, com o tipo novo num pedacinho de pergaminho; quando a peça chega
+# na fileira de disparo, a pena escreve e o nó troca. Duelo que nasce da reescrita é
+# "rasurado" (no duelo, uma Lei de cada lado começa riscada). Nunca o começo nem o chefe.
+# ---------------------------------------------------------------------------
+const REWRITE_EVERY: int = 3
+const REWRITE_FIRST: int = 2
+const REWRITE_TWO_CHANCE: float = 0.45
+const REWRITE_TO_DUEL_CHANCE: float = 0.6
+const REWRITE_CALM_TYPES: Array = [MapNode.NodeType.Loja, MapNode.NodeType.Evento, MapNode.NodeType.Altar, MapNode.NodeType.Arcano]
+var rewrite_fx: MapRewrite = null
+
+func _arq_plan() -> Dictionary:
+	return RunManager.arquivo_plan if _current_biome() == "arquivo" else {}
+
+func _assign_arquivo_terrain(layers: Array[Array]) -> void:
+	var n: int = layers.size()
+	var plan: Dictionary = {"rewrites": [], "fired": []}
+	var li: int = REWRITE_FIRST
+	while li + 1 <= n - 2:
+		var row: Array = layers[li + 1].filter(func(x: MapNode): return x.type != MapNode.NodeType.Chefe and x.type != MapNode.NodeType.Começo)
+		if row.is_empty():
+			li += REWRITE_EVERY
+			continue
+		row.shuffle()
+		var picks: Array = row.slice(0, 2 if (row.size() >= 2 and randf() < REWRITE_TWO_CHANCE) else 1)
+		var to: Array = []
+		for nd in picks:
+			var t: int
+			if _is_duel(nd):
+				t = REWRITE_CALM_TYPES[randi() % REWRITE_CALM_TYPES.size()]
+			elif randf() < REWRITE_TO_DUEL_CHANCE:
+				t = MapNode.NodeType.Duelo
+			else:
+				var opts: Array = REWRITE_CALM_TYPES.filter(func(x): return x != nd.type)
+				t = opts[randi() % opts.size()]
+			to.append(t)
+		plan["rewrites"].append({"li": li, "nodes": picks, "to": to})
+		li += REWRITE_EVERY
+	RunManager.arquivo_plan = plan
+
+func _build_arquivo_terrain(_layers: Array[Array]) -> void:
+	rewrite_fx = null
+	var plan: Dictionary = _arq_plan()
+	if plan.is_empty() or plan.get("rewrites", []).is_empty():
+		return
+	var data: Array = []
+	for e in plan["rewrites"]:
+		var pts: Array = []
+		var texs: Array = []
+		var duel_flags: Array = []
+		for j in range((e["nodes"] as Array).size()):
+			var nd: MapNode = e["nodes"][j]
+			pts.append(nd.position)
+			var t: int = int(e["to"][j])
+			texs.append(_map_sprite(_node_sprite_name(t)))
+			duel_flags.append(t == MapNode.NodeType.Duelo)
+		data.append({"li": int(e["li"]), "pts": pts, "new_tex": texs, "to_duel": duel_flags,
+			"done": (plan["fired"] as Array).has(int(e["li"]))})
+	var sock: Texture2D = _map_sprite(_node_sprite_name(MapNode.NodeType.Duelo))
+	rewrite_fx = MapRewrite.new()
+	rewrite_fx.name = "Rewrite"
+	add_child(rewrite_fx)
+	move_child(rewrite_fx, lines_container.get_index() + 1)
+	rewrite_fx.setup(data, float(MAP_SPRITE_SCALE), sock.get_size() if sock != null else Vector2(120, 120))
+	rewrite_fx.set_layer(_cur_layer())
+
+# A fileira que vai ser reescrita fica 2 fileiras acima da peça: a câmera sobe um pouco.
+func _arquivo_camera_bias(node: MapNode) -> float:
+	var plan: Dictionary = _arq_plan()
+	if plan.is_empty():
+		return 0.0
+	for e in plan.get("rewrites", []):
+		if node.id.x == int(e["li"]) - 1 and not (plan["fired"] as Array).has(int(e["li"])):
+			return -TILE_SIZE * 4.0
+	return 0.0
+
+# Troca o tipo do nó (e o rótulo de tamanho que só os duelos têm).
+func _rewrite_node(nd: MapNode, t: int) -> void:
+	var was_duel: bool = _is_duel(nd)
+	nd.type = t as MapNode.NodeType
+	nd.rewritten = true
+	nd.rasurado = (t == MapNode.NodeType.Duelo)
+	if nd.rasurado and not was_duel:
+		nd.board_size = MapGenerator.POSSIBLE_BOARD_SIZES.pick_random()
+		nd.board_layout = Board.LAYOUT_CLASSIC
+	var btn: Button = node_buttons.get(nd)
+	var sl: Label = node_size_labels.get(nd)
+	if _is_duel(nd):
+		if sl == null and btn != null:
+			sl = Label.new()
+			sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			sl.add_theme_font_size_override("font_size", 32)
+			sl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
+			sl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+			sl.add_theme_constant_override("outline_size", 7)
+			sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sl.size = Vector2(btn.size.x, 40)
+			sl.position = Vector2(0, btn.size.y + 6)
+			btn.add_child(sl)
+			node_size_labels[nd] = sl
+		if sl != null:
+			sl.text = nd.get_size_text()
+			sl.visible = true
+	elif sl != null:
+		sl.visible = false
+	_update_nodes_visual_state()
+
+func _arquivo_on_arrival(node: MapNode) -> void:
+	var plan: Dictionary = _arq_plan()
+	if plan.is_empty() or rewrite_fx == null:
+		return
+	var cur: int = node.id.x
+	var i: int = rewrite_fx.index_for_layer(cur)
+	if i >= 0 and not (plan["fired"] as Array).has(cur):
+		(plan["fired"] as Array).append(cur)
+		var e: Dictionary = (plan["rewrites"] as Array)[i]
+		await rewrite_fx.fire(i, func(j: int): _rewrite_node(e["nodes"][j], int(e["to"][j])))
+	rewrite_fx.set_layer(cur)
+
 func _build_covers(layers: Array[Array]) -> void:
 	var groups: Dictionary = {}
 	for layer in layers:
@@ -1263,6 +1388,8 @@ func _set_current_node(node: MapNode, animate_line: bool = true) -> void:
 
 	RunManager.current_node = node
 	_update_nodes_visual_state()
+	if rewrite_fx != null:
+		rewrite_fx.set_layer(node.id.x)
 	_move_camera_to_node(node)
 
 func _update_nodes_visual_state() -> void:
@@ -1380,6 +1507,8 @@ func _on_node_clicked(node: MapNode) -> void:
 
 	# Caldeira: a erupção desta fileira e o avanço da maré acontecem quando a peça chega
 	await _caldeira_on_arrival(node)
+	# Arquivo: o Cronista reescreve a fileira seguinte quando a peça chega
+	await _arquivo_on_arrival(node)
 
 	RunManager.current_board_size = node.board_size
 	RunManager.current_board_layout = node.board_layout
@@ -1390,6 +1519,7 @@ func _on_node_clicked(node: MapNode) -> void:
 	RunManager.current_node_scorched = node.scorched and _is_duel(node)
 	RunManager.current_node_island = node.island and _is_duel(node)
 	RunManager.current_node_lit = _current_biome() == "costa" and _is_duel(node) and node.id == RunManager.costa_lit_node
+	RunManager.current_node_rasurado = node.rasurado and _is_duel(node)
 	# Salvamento automático: entrou no nodo (se sair agora, continua daqui de dentro)
 	RunSave.save(true)
 
@@ -1550,6 +1680,6 @@ func _move_camera_to_node(target_node: MapNode) -> void:
 		_cam_tween.kill()
 	var tween = create_tween()
 	_cam_tween = tween
-	tween.tween_method(_set_cam_y, _cam_y, _camera_target_y(target_node.position.y + _caldeira_camera_bias(target_node)), 0.85)\
+	tween.tween_method(_set_cam_y, _cam_y, _camera_target_y(target_node.position.y + _caldeira_camera_bias(target_node) + _arquivo_camera_bias(target_node)), 0.85)\
 		.set_trans(Tween.TRANS_SINE)\
 		.set_ease(Tween.EASE_OUT)
