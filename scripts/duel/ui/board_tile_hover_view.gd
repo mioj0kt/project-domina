@@ -31,7 +31,8 @@ func setup(p_host: Node2D) -> void:
 	set_process(true)
 
 func _process(_delta: float) -> void:
-	if host == null or host.board == null:
+	# sem dica de casa durante a passagem para "ele" (a tela inteira vira outra coisa)
+	if host == null or host.board == null or (host.get("ele_mode") and host.get("is_starting_match")):
 		tooltip.hide_tooltip()
 		return
 
@@ -113,7 +114,7 @@ func _get_tile_effects(board: Board, row: int, col: int) -> Array:
 	elif board.scorched_tiles.has(pos) and board.ember_tiles.has(pos):
 		effects.append({
 			"title": "CASA EM BRASA",
-			"desc": ("O caldeirão espirrou lava aqui" if host.current_duel is DuelBossCaldeira else "Uma bomba da erupção caiu aqui") + ": nenhuma peça passa ou pousa por %d rodada(s), até a brasa esfriar." % int(board.scorched_tiles[pos]),
+			"desc": ("O caldeirão espirrou lava aqui" if IrmaoRotation.duel_of(host, DuelBossCaldeira) != null else "Uma bomba da erupção caiu aqui") + ": nenhuma peça passa ou pousa por %d rodada(s), até a brasa esfriar." % int(board.scorched_tiles[pos]),
 			"affects": "both",
 			"title_color": Color(1.0, 0.62, 0.32)
 		})
@@ -177,8 +178,8 @@ func _get_tile_effects(board: Board, row: int, col: int) -> Array:
 			"affects": "both",
 			"title_color": Color(1.0, 0.75, 0.35)
 		})
-	if host.current_duel is DuelBossCaldeira:
-		var cd: DuelBossCaldeira = host.current_duel
+	if IrmaoRotation.duel_of(host, DuelBossCaldeira) != null:
+		var cd: DuelBossCaldeira = IrmaoRotation.duel_of(host, DuelBossCaldeira)
 		if cd.flow_next_tiles().has(pos):
 			effects.append({
 				"title": "A LAVA CHEGA AQUI",
@@ -209,7 +210,7 @@ func _get_tile_effects(board: Board, row: int, col: int) -> Array:
 			})
 	var cp: BoardPiece = board.grid[row][col]
 	if cp != Board.EMPTY and not cp.is_tree:
-		var cdp = host.current_duel
+		var cdp = IrmaoRotation.duel_of(host, DuelBossCaldeira)
 		if cdp is DuelBossCaldeira and cdp.law_id == DuelBossCaldeira.LAW_CROWN_PRICE and board.crown_price_team != 0 \
 				and board.crown_price_victim(board.crown_price_team) == pos:
 			effects.append({
@@ -374,13 +375,14 @@ func _add_costa_arquivo_effects(board: Board, pos: Vector2i, effects: Array) -> 
 	var brass := Color(0.96, 0.82, 0.44)
 	if board.tide_water.has(pos):
 		effects.append(_fx("MARÉ", "Casa alagada: peça comum aqui não captura (está nadando). A Dama nada normal. Peça comum que termina 2 jogadas do time na água é puxada pela correnteza para o meio.", sea))
-	elif duel != null and duel.get("tide") != null and duel.tide.warning_tiles().has(pos):
-		effects.append(_fx("A MARÉ VEM AÍ", "A água chega aqui em %d jogada(s)." % duel.tide.plies_to_change(), sea))
+	elif IrmaoRotation.mod_of(host, "tide") != null and IrmaoRotation.mod_of(host, "tide").warning_tiles().has(pos):
+		effects.append(_fx("A MARÉ VEM AÍ", "A água chega aqui em %d jogada(s)." % IrmaoRotation.mod_of(host, "tide").plies_to_change(), sea))
 	if board.tide_pools.has(pos):
 		effects.append(_fx("POÇA DE MARÉ", "Quem parar aqui seca a poça. Se for você, ganha ouro.", sea))
 	var dpiece = board.grid[pos.y][pos.x]
 	if dpiece != Board.EMPTY and dpiece.is_debris:
 		effects.append(_fx("DESTROÇO À DERIVA", "Sobra de naufrágio boiando: bloqueia a casa e acompanha a maré (entra quando ela sobe, sai quando ela desce, e boia ao longo da beira). Pule por cima para quebrar (não é obrigatório).", Color(0.85, 0.75, 0.55)))
+	duel = IrmaoRotation.duel_of(host, DuelBossCosta)
 	if duel is DuelBossCosta and (duel as DuelBossCosta).law_id == DuelBossCosta.LAW_DEBRIS and pos == (duel as DuelBossCosta).debris_next:
 		effects.append(_fx("CHEGA UM DESTROÇO", "A maré traz um destroço para esta casa na próxima chegada.", Color(0.85, 0.75, 0.55)))
 	if board.beacon_col >= 0 and pos.x == board.beacon_col:
@@ -390,10 +392,11 @@ func _add_costa_arquivo_effects(board: Board, pos: Vector2i, effects: Array) -> 
 		effects.append(_fx("REFÚGIO DO FAROL", "O farol do mapa ilumina este duelo: nesta coluna nenhuma peça pode ser capturada (suas e do inimigo). O facho anda uma coluna por rodada.", Color(0.85, 0.95, 1.0)))
 	if board.hourglass_tiles.has(pos):
 		effects.append(_fx("AMPULHETA", "A primeira peça que parar aqui vira a ampulheta: a Morte Súbita fica parada por 2 rodadas (uma vez por duelo).", brass))
-	if duel != null and duel.get("gears") != null:
-		var gm: GearMod = duel.gears
+	if IrmaoRotation.mod_of(host, "gears") != null:
+		var gm: GearMod = IrmaoRotation.mod_of(host, "gears")
 		if gm.block.x >= 0 and pos.x >= gm.block.x and pos.x <= gm.block.x + 1 and pos.y >= gm.block.y and pos.y <= gm.block.y + 1:
 			effects.append(_fx("ENGRENAGEM", "Daqui a %d jogada(s) este bloco dá meia-volta: as peças das duas casas escuras trocam de lugar." % gm.plies_to_turn(), brass))
+	duel = IrmaoRotation.duel_of(host, DuelBossArquivo)
 	if duel is DuelBossArquivo:
 		var da: DuelBossArquivo = duel
 		if da.law_id == DuelBossArquivo.LAW_PAGE_TURN and da.page_rows.has(pos.y):

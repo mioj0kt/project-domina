@@ -6,7 +6,7 @@ extends RefCounted
 ## partir do progresso permanente (MetaProgress), então nada precisa ser salvo à
 ## parte e quem já avançou antes desta versão já recebe o que conquistou.
 
-const BIOME_NAMES := {"floresta": "Floresta", "deserto": "Deserto", "mina": "Mina", "cume": "Cume", "caldeira": "Caldeira", "costa": "Costa", "arquivo": "Arquivo"}
+const BIOME_NAMES := {"floresta": "Floresta", "deserto": "Deserto", "mina": "Mina", "cume": "Cume", "caldeira": "Caldeira", "costa": "Costa", "arquivo": "Arquivo", "irmao": "Lado de Baixo"}
 
 # Cor da peça (índice de PieceSkin.SKINS) -> condição.
 const COLOR_REQ: Array = [
@@ -113,6 +113,8 @@ static func faces() -> Array:
 		var p: String = RETRATOS + "boss_%s_talk.png" % b
 		if ResourceLoader.exists(p):
 			_faces.append({"id": "boss:" + b, "name": BossDialogue.boss_name(b), "path": p, "frame": 32, "req": {"boss": b}})
+	# o Irmão: o mesmo rosto do tutorial, liberado ao derrotá-lo no Lado de Baixo
+	_faces.append({"id": "boss:irmao", "name": BossDialogue.boss_name("irmao"), "path": RETRATOS + "evil_talk.png", "frame": 32, "req": {"boss": "irmao"}})
 	return _faces
 
 static func _event_titles() -> Dictionary:

@@ -31,9 +31,7 @@ static func now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 static func _duel(host) -> DuelBossCaldeira:
-	if host != null and host.current_duel is DuelBossCaldeira:
-		return host.current_duel
-	return null
+	return IrmaoRotation.duel_of(host, DuelBossCaldeira)
 
 static func _px(ci: CanvasItem, p: Vector2, s: Vector2, c: Color) -> void:
 	ci.draw_rect(Rect2(p.round(), s.round()), c)

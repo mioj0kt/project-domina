@@ -27,6 +27,10 @@ const BOSSES: Array = [
 		["spring_tide", "Maré Viva"], ["debris", "Destroços à Deriva"], ["anchor", "Âncora"], ["crabs", "Caranguejos"]]],
 	["arquivo", "ARQUIVO", "O CRONISTA", "arquivo_boss_law_id", [
 		["errata", "Errata"], ["page_turn", "Página Virada"], ["rewind_page", "Voltar Uma Página"], ["clock_hands", "Ponteiros"]]],
+	# O Irmão não tem Lei própria: copia as dos chefes da run (as que faltarem são sorteadas).
+	["irmao", "IRMÃO", "O IRMÃO", "", [
+		["rotation", "Rodízio das Leis da run"], ["ele", "Grimório completo (vencer leva a ele)"],
+		["ele_pass", "ELE: começar já pela passagem"], ["ele_duel", "ELE: direto no duelo (pula a passagem)"]]],
 ]
 const DUEL_SCENE: String = "res://scenes/main.tscn"
 const BOSS_BOARD := Vector2i(10, 10)
@@ -110,7 +114,10 @@ func _open(biome: String, field: String, law_id: String) -> void:
 		RunManager.run_intro_pending = false
 		RunManager.biome_intro_pending = false
 	RunManager.map_biome = biome
-	RunManager.set(field, law_id)
+	MetaProgress.debug_force_complete = law_id.begins_with("ele")
+	MetaProgress.debug_ele_start = {"ele_pass": "pass", "ele_duel": "duel"}.get(law_id, "")
+	if field != "":
+		RunManager.set(field, law_id)
 	RunManager.current_node_type = MapNode.NodeType.Chefe
 	RunManager.current_board_size = BOSS_BOARD
 	RunManager.current_board_layout = Board.LAYOUT_CLASSIC

@@ -38,6 +38,9 @@ var _tooltip_idx: int = -1
 var card_tooltip: ActionCardTooltip
 
 var previous_hand_count: int = 0
+# Mantém a mão aberta até esse instante (duelo contra "ele": a frase nova fica
+# legível por alguns segundos antes de a mão recolher).
+var force_open_until_ms: int = 0
 var selected_card_idx: int = -1
 
 var is_dragging: bool = false
@@ -83,7 +86,7 @@ func setup(p_deck_mgr: CardDeckManager, p_hud_bar: HUDBar = null) -> void:
 func _process(delta: float) -> void:
 	if cards_root == null:
 		return
-	var want_open = _mouse_in_hand_zone()
+	var want_open = _mouse_in_hand_zone() or Time.get_ticks_msec() < force_open_until_ms
 	if want_open != (_expand_target > 0.5):
 		_set_expanded(want_open)
 	_apply_layout(delta)
@@ -99,6 +102,9 @@ func _update_tooltip() -> void:
 		return
 	_tooltip_idx = want
 	if want < 0 or want >= deck_mgr.hand.size() or want >= cards_root.get_child_count():
+		card_tooltip.hide_tooltip()
+		return
+	if ActionCardVisual.is_ele_word(deck_mgr.hand[want]):
 		card_tooltip.hide_tooltip()
 		return
 	var w = cards_root.get_child(want) as Control
@@ -286,6 +292,8 @@ func _create_card_widget(card: ActionCard, idx: int) -> Control:
 
 	container.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			if ActionCardVisual.is_ele_word(card):
+				return   # palavra da frase dele: não dá para jogar nem arrastar
 			if event.pressed:
 				drag_potential_card = card
 				drag_potential_idx = idx

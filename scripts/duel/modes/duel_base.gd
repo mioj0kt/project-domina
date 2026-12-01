@@ -23,6 +23,9 @@ var refuge: bool = false
 var _refuge_dir: int = 1
 var _refuge_plies: int = 0
 const REFUGE_EVERY_PLIES: int = 2
+# Bioma cujos modificadores de duelo (maré, mecanismo) valem aqui; "" = o do mapa.
+# Usado pelo rodízio de Leis do Irmão (IrmaoRotation).
+var mod_biome: String = ""
 const EMBER_PAIRS: int = 2            # pares espelhados de casas em brasa (+1 em tabuleiro grande)
 const EMBER_TURNS := Vector2i(3, 6)   # rodadas até cada par esfriar
 
@@ -65,10 +68,12 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, _sudden_death_mgr:
 	tide = null
 	gears = null
 	if RunManager != null and not TutorialManager.is_active:
-		if RunManager.map_biome == "costa":
+		# mod_biome: o Irmão copiando uma Lei da Costa/Arquivo traz junto a maré/o mecanismo
+		var mb: String = mod_biome if mod_biome != "" else RunManager.map_biome
+		if mb == "costa":
 			tide = TideMod.new()
 			tide.setup(p_board, p_human_team, p_ai_team, _strong_tide(), _tide_max_level())
-		elif RunManager.map_biome == "arquivo":
+		elif mb == "arquivo":
 			gears = GearMod.new()
 			gears.setup(p_board, p_human_team, p_ai_team)
 

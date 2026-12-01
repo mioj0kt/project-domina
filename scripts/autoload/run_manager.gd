@@ -58,9 +58,9 @@ var biome_intro_pending: bool = false
 var biome_crossing_pending: bool = false
 
 # Nomes e ordem dos biomas da run (a floresta vem primeiro; o último termina a run).
-const BIOME_ORDER: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
+const BIOME_ORDER: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo", "irmao"]
 # Para começar direto num bioma: DebugFlags.MAP_BIOME_OVERRIDE = "cume" (ou "mina"...).
-const BIOME_TITLES: Dictionary = {"floresta": "FLORESTA ANTIGA", "deserto": "DESERTO DAS TORRES", "mina": "MINA DOS CRISTAIS", "cume": "CUME CONGELADO", "caldeira": "A CALDEIRA", "costa": "COSTA DO FAROL", "arquivo": "ARQUIVO DAS HORAS"}
+const BIOME_TITLES: Dictionary = {"floresta": "FLORESTA ANTIGA", "deserto": "DESERTO DAS TORRES", "mina": "MINA DOS CRISTAIS", "cume": "CUME CONGELADO", "caldeira": "A CALDEIRA", "costa": "COSTA DO FAROL", "arquivo": "ARQUIVO DAS HORAS", "irmao": "O LADO DE BAIXO"}
 
 func has_next_biome() -> bool:
 	return BIOME_ORDER.find(map_biome) >= 0 and BIOME_ORDER.find(map_biome) < BIOME_ORDER.size() - 1

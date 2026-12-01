@@ -69,8 +69,10 @@ func build(board_rect: Rect2, unit: int, camera: Camera2D) -> void:
 	_camera = camera
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var w: int = int(ceil(board_rect.size.x / float(unit)))
-	if biome != "" and ResourceLoader.exists((BIOME_DIR % biome) + "base_faixa_1.png"):
-		_tex = _make_biome_texture(biome, w, _sand_spots, _falls)
+	# O Lado de Baixo (Irmão) usa a mesma ilha do tutorial
+	var art: String = "tutorial" if biome == "irmao" else biome
+	if art != "" and ResourceLoader.exists((BIOME_DIR % art) + "base_faixa_1.png"):
+		_tex = _make_biome_texture(art, w, _sand_spots, _falls)
 		_height_px = float(ART_HEIGHT * unit)
 		_sand = biome == "deserto" and not _sand_spots.is_empty()
 		_water = biome == "costa" and not _falls.is_empty()

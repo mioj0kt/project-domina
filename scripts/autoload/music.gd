@@ -19,16 +19,17 @@ const TRACKS := {
 	"espelho": "res://assets/audio/musica/mapa/espelho.ogg",
 	"costa": "res://assets/audio/musica/mapa/costa.ogg",       # tools/music_costa_arquivo.py
 	"arquivo": "res://assets/audio/musica/mapa/arquivo.ogg",   # tools/music_costa_arquivo.py
+	"irmao": "res://assets/audio/musica/mapa/irmao.ogg",       # tools/music_irmao.py
 }
 # (+6 dB em relação à versão antiga: a trilha estava baixa mesmo no 100%)
-const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0, "costa": -2.0, "arquivo": -2.0}
+const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0, "costa": -2.0, "arquivo": -2.0, "irmao": -2.0}
 const SILENT_DB := -60.0
 # Seções de duelo: musica/duelo/<bioma>/ e musica/duelo/chefe_<bioma>/ (os nomes dos
 # arquivos continuam os que tools/music_*.py geram).
 const DUEL_DIR := "res://assets/audio/musica/duelo/"
 
-const DUEL_SECTIONS := {"floresta": 6, "deserto": 6, "mina": 6, "cume": 6, "caldeira": 6, "boss_floresta": 6, "boss_deserto": 6, "boss_mina": 6, "boss_cume": 6, "boss_caldeira": 6, "costa": 6, "arquivo": 6, "boss_costa": 6, "boss_arquivo": 6}
-const DUEL_SD_SECTIONS := {"floresta": 2, "deserto": 2, "mina": 2, "cume": 2, "caldeira": 2, "boss_floresta": 2, "boss_deserto": 2, "boss_mina": 2, "boss_cume": 2, "boss_caldeira": 2, "costa": 2, "arquivo": 2, "boss_costa": 2, "boss_arquivo": 2}   # Morte Súbita: andamento maior, mais seco e urgente
+const DUEL_SECTIONS := {"floresta": 6, "deserto": 6, "mina": 6, "cume": 6, "caldeira": 6, "boss_floresta": 6, "boss_deserto": 6, "boss_mina": 6, "boss_cume": 6, "boss_caldeira": 6, "costa": 6, "arquivo": 6, "boss_costa": 6, "boss_arquivo": 6, "irmao": 6, "boss_irmao": 6, "boss_ele": 6}
+const DUEL_SD_SECTIONS := {"floresta": 2, "deserto": 2, "mina": 2, "cume": 2, "caldeira": 2, "boss_floresta": 2, "boss_deserto": 2, "boss_mina": 2, "boss_cume": 2, "boss_caldeira": 2, "costa": 2, "arquivo": 2, "boss_costa": 2, "boss_arquivo": 2, "irmao": 2, "boss_irmao": 2, "boss_ele": 2}   # Morte Súbita: andamento maior, mais seco e urgente
 # Biomas sem seções de duelo próprias usam as de outro (provisório).
 const DUEL_ALIAS := {}
 const DUEL_BASE_DB := -3.0
@@ -124,6 +125,12 @@ func _make_player() -> AudioStreamPlayer:
 	return p
 
 func _go(track: String, fade: float) -> void:
+	_brk_target = 0.0   # trocou de música: nada de quebra pendurada
+	_brk = 0.0
+	if _brk_amp != null:
+		_brk_amp.volume_db = 0.0
+		_brk_pitch.pitch_scale = 1.0
+		_brk_enable(false)
 	var was_duel := _duel_on
 	_muffle(false, 0.2)   # nunca deixa o filtro preso (ex.: moeda interrompida por troca de cena)
 	if was_duel:
@@ -173,6 +180,115 @@ static func set_tension(v: float, _time: float = 1.2) -> void:
 static func muffle(on: bool, time: float = 0.3) -> void:
 	_ensure_inst()
 	_inst._muffle.call_deferred(on, time)
+
+# --- A música quebrando (duelo contra "ele"). amount 0..1: quanto mais alto, mais a
+# trilha falha: cortes curtos (notas faltando), picotes, chiado de bits (LOFI),
+# afinação oscilando e "fita arrastando" (afinação caindo e voltando).
+# Music.set_break(0) desliga tudo e tira os efeitos do caminho.
+static func set_break(amount: float) -> void:
+	_ensure_inst()
+	if _inst != null:
+		_inst._brk_target = clampf(amount, 0.0, 1.0)
+
+# Um tranco na música agora (junto com um rasgo de tela): picote rápido.
+static func glitch(strength: float = 1.0) -> void:
+	_ensure_inst()
+	if _inst != null and _inst._brk > 0.0:
+		_inst._brk_chop(strength)
+
+var _brk: float = 0.0
+var _brk_target: float = 0.0
+var _brk_amp: AudioEffectAmplify = null
+var _brk_dist: AudioEffectDistortion = null
+var _brk_pitch: AudioEffectPitchShift = null
+var _brk_next: float = 0.0
+var _brk_t: float = 0.0
+var _brk_gate: float = 1.0       # 1 = música passa; 0 = cortada
+var _brk_gate_until: float = 0.0
+var _brk_drag: float = 0.0       # 0..1 queda de afinação ("fita arrastando")
+var _brk_chops: int = 0
+var _brk_chop_next: float = 0.0
+
+func _brk_setup() -> void:
+	var bus := AudioServer.get_bus_index("Music")
+	if bus == -1 or _brk_amp != null:
+		return
+	_brk_dist = AudioEffectDistortion.new()
+	_brk_dist.mode = AudioEffectDistortion.MODE_LOFI
+	_brk_dist.pre_gain = 0.0
+	_brk_dist.post_gain = -2.0
+	_brk_dist.drive = 0.0
+	_brk_dist.keep_hf_hz = 16000.0
+	_brk_pitch = AudioEffectPitchShift.new()
+	_brk_pitch.pitch_scale = 1.0
+	_brk_amp = AudioEffectAmplify.new()
+	_brk_amp.volume_db = 0.0
+	for e in [_brk_dist, _brk_pitch, _brk_amp]:
+		AudioServer.add_bus_effect(bus, e)
+	_brk_enable(false)
+
+func _brk_index(e: AudioEffect) -> int:
+	var bus := AudioServer.get_bus_index("Music")
+	for i in range(AudioServer.get_bus_effect_count(bus)):
+		if AudioServer.get_bus_effect(bus, i) == e:
+			return i
+	return -1
+
+func _brk_enable(on: bool) -> void:
+	var bus := AudioServer.get_bus_index("Music")
+	for e in [_brk_dist, _brk_pitch, _brk_amp]:
+		var i := _brk_index(e)
+		if i >= 0:
+			AudioServer.set_bus_effect_enabled(bus, i, on)
+
+func _brk_chop(strength: float) -> void:
+	_brk_chops = randi_range(3, 3 + int(5.0 * clampf(strength, 0.0, 1.0)))
+	_brk_chop_next = 0.0
+
+func _brk_process(delta: float) -> void:
+	if _brk <= 0.0 and _brk_target <= 0.0:
+		return
+	_brk_setup()
+	if _brk_amp == null:
+		return
+	var was_on: bool = _brk > 0.0
+	_brk = move_toward(_brk, _brk_target, delta * 0.25)
+	if _brk <= 0.0:
+		_brk_amp.volume_db = 0.0
+		_brk_pitch.pitch_scale = 1.0
+		_brk_enable(false)
+		return
+	if not was_on:
+		_brk_enable(true)
+	_brk_t += delta
+	# chiado de bits sobe com a quebra
+	_brk_dist.drive = lerpf(0.0, 0.55, _brk)
+	_brk_dist.keep_hf_hz = lerpf(16000.0, 2500.0, _brk)
+	# cortes curtos (notas faltando): mais frequentes e mais longos com a quebra
+	if _brk_t >= _brk_next:
+		_brk_next = _brk_t + randf_range(lerpf(7.0, 0.9, _brk), lerpf(11.0, 2.2, _brk))
+		var kind: float = randf()
+		if kind < 0.55:
+			_brk_gate = 0.0
+			_brk_gate_until = _brk_t + randf_range(0.05, lerpf(0.12, 0.35, _brk))
+		elif kind < 0.8 or _brk < 0.5:
+			_brk_chop(_brk)
+		else:
+			_brk_drag = 1.0   # a fita arrasta
+	# picote: liga/desliga rápido algumas vezes
+	if _brk_chops > 0 and _brk_t >= _brk_chop_next:
+		_brk_chops -= 1
+		_brk_gate = 0.0 if _brk_gate > 0.5 else 1.0
+		_brk_gate_until = _brk_t + 0.045
+		_brk_chop_next = _brk_t + 0.05
+	elif _brk_gate < 1.0 and _brk_t >= _brk_gate_until:
+		_brk_gate = 1.0
+	_brk_amp.volume_db = 0.0 if _brk_gate > 0.5 else -60.0
+	# afinação: oscila cada vez mais, e cai quando a fita arrasta
+	_brk_drag = move_toward(_brk_drag, 0.0, delta * 1.6)
+	var wob: float = sin(_brk_t * 2.3) * 0.012 * _brk + sin(_brk_t * 7.1) * 0.006 * _brk
+	var drag: float = -0.28 * sin(_brk_drag * PI) * _brk
+	_brk_pitch.pitch_scale = clampf(1.0 + wob + drag, 0.6, 1.2)
 
 static func _ensure_inst() -> void:
 	if _inst == null or not is_instance_valid(_inst):
@@ -267,6 +383,7 @@ func _start_section(slot_i: int, fade_in: bool) -> void:
 func _process(delta: float) -> void:
 	if _inst != self:
 		return
+	_brk_process(delta)
 	# fade geral
 	_duel_master = move_toward(_duel_master, _duel_master_target, delta / 1.5)
 	_tension = move_toward(_tension, _tension_target, delta / 2.0)

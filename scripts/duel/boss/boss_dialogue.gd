@@ -408,6 +408,54 @@ const DATA := {
 			"law_gear": ["As engrenagens giraram.", "O mecanismo nunca para."],
 		},
 	},
+	# O IRMÃO (Lado de Baixo): o "vilão" do tutorial. Barulhento, exagerado, CAPS e
+	# MUAHAHA, sem noção. Acha que manda no plano e não manda em nada. Não tem Lei
+	# própria: copia a de cada chefe que o jogador derrotou (IrmaoRotation) e comenta.
+	"irmao": {
+		"name": "O IRMÃO",
+		"tint": Color(1.0, 0.32, 0.26),
+		"voice": "voz_irmao", "intro": "irmao_impacto", "cps": 40.0, "pause": 0.7, "pitch_spread": 0.09,
+		"events": {
+			"start": [
+				"VOCÊ DE NOVO?! Ótimo. Eu ensaiei a risada. MUAHAHAHA!",
+				"Bem-vindo ao LADO DE BAIXO! Fui eu que pintei. Ficou ótimo, né?",
+				"Ele ia odiar ver o estrago que eu ainda faço sozinho. Ia gostar também, no fundo.",
+				"Lembra de mim? O lado MALVADO. Muito malvado. Hoje eu trouxe as Leis de todo mundo!",
+				"Eu juntei tudo que você enfrentou. Revisão final! Vai cair na prova!",
+			],
+			"copy_floresta": ["Essa aqui é do velho da mata. Eu uso melhor. Ele cochila.", "Peguei emprestada do Musgo. Ele nem vai lembrar."],
+			"copy_deserto": ["A do Faraó! Agora EU sou o centro. MUAHAHA!", "Lei de areia. Brilha mais na minha mão."],
+			"copy_mina": ["A do Garimpeiro. Ele nem viu eu pegando. HAHA, viu? Não viu.", "Lá vem coisa da mina. Eco, eco, eco!"],
+			"copy_cume": ["A do Montanhista. Brrr. Que frio maligno!", "Lei gelada! Pra combinar com meu coração."],
+			"copy_caldeira": ["A da Ferreira! Ela ia brigar comigo. Ela não está aqui!", "Fornada nova, saindo QUENTINHA!"],
+			"copy_costa": ["A do Faroleiro. Velho bom. Lei melhor ainda.", "A maré vem comigo agora. SPLASH MALIGNO!"],
+			"copy_arquivo": ["A do Cronista. Ele escreveu que eu ia perder. RASGUEI!", "Lei de papel! Corta mais do que parece."],
+			"law_any": ["Gostou? Fui eu que... bom, peguei.", "MUAHAHA! Funcionou! Funcionou mesmo!", "Isso foi de propósito. Quase tudo é."],
+			"win": [
+				"Ué... eu achei que a gente tava ganhando.",
+				"Ele disse que ia dar certo. Mentiu. Ou eu que não entendi a parte do... deixa pra lá.",
+				"NÃO VALE! Eu tava copiando a errada!",
+				"Tá. Tá bom. Mas a risada foi boa, admite.",
+			],
+			"lose": [
+				"Da outra vez a gente quase teve tudo na mão. Quase! Esse 'quase' me custou séculos.",
+				"MUAHAHAHA! Lado de baixo: um. Você: zero!",
+				"Viu? Eu sou o vilão MESMO. Anota aí.",
+				"Volta pro começo! O Guia te explica tudo de novo, ele adora.",
+			],
+			"capture_boss": ["NHAC! Essa é minha!", "Pra minha coleção!", "Pulei por cima, igual da outra vez!", "MUAHAHA! Captura obrigatória! Eu que fiz!"],
+			"piece_lost": ["EI! Isso é peça minha!", "Ai. Eu nem gostava dessa.", "Captura obrigatória? Quem inventou isso?! ...Ah. Eu.", "Tá, essa doeu."],
+			"multi_capture": ["DUAS?! Isso é contra as regras! Que regras? AS MINHAS!", "Pera, pera, PERA!", "Você tá roubando! Eu sei, porque é o que eu faria!"],
+			"boss_combo": ["COMBO DO MAL!", "Uma, duas... MUAHAHAHA!", "Aprendi isso vendo você!"],
+			"boss_low": ["Tô ficando sem peça. Mas com MUITA atitude.", "Isso faz parte do plano. Que plano? O meu.", "Ele sumia nessas horas também, sabia?"],
+			"player_low": ["Ih, tá sobrando pouquinho aí, hein!", "Desiste? Eu deixo você desistir. Sou bonzinho às vezes.", "MUAHAHA! Quase lá!"],
+			"promote_player": ["Coroou?! Igual o Guia. Deu no que deu.", "Cuidado com essa coroa. Ela vira as coisas.", "Bonita. Me dá?"],
+			"promote_boss": ["COROA DO LADO DE BAIXO!", "Agora sou importante. Mais ainda.", "Olha eu de Dama! Combina comigo!"],
+			"card_player": ["Carta?! Isso é truque de quem não sabe rir!", "Eu também tenho cartas! Muitas! Algumas!", "Ui. Essa eu não conhecia."],
+			"sudden_death": ["MORTE SÚBITA! Adoro esse nome!", "Agora é sério. Mais ou menos sério.", "Corre, corre, CORRE!"],
+			"idle": ["Pensando? Eu nunca penso. Funciona!", "Tô ficando com tédio de ser malvado sozinho.", "Cadê ele? Tava aqui agorinha! Ele some assim, sabia? Sempre sumiu.", "Vai jogar ou vai rezar?"],
+		},
+	},
 }
 
 static func _boss(biome: String) -> Dictionary:
@@ -440,6 +488,8 @@ static func pitch_spread(biome: String) -> float:
 static func pick(biome: String, event: String, _law_id: String = "", last: String = "") -> String:
 	var events: Dictionary = _boss(biome)["events"]
 	var pool: Array = events.get(event, [])
+	if pool.is_empty() and event.begins_with("law_"):
+		pool = events.get("law_any", [])   # o Irmão comenta qualquer Lei copiada
 	if pool.is_empty():
 		return ""
 	var options: Array = pool.filter(func(s): return s != last)

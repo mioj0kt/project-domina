@@ -45,6 +45,32 @@ func _build_card() -> void:
 
 	back_view.visible = not is_face_up
 	front_view.visible = is_face_up
+	if is_ele_word(card):
+		_apply_grey(self)
+
+# Duelo contra "ele": uma Carta que é só uma palavra da frase dele (sem efeito,
+# não dá para jogar). A palavra vai grande na janela da arte e a carta fica cinza.
+static func is_ele_word(c: ActionCard) -> bool:
+	return c != null and c.id.begins_with("ele_word")
+
+const _GREY_SHADER := """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float g = dot(c.rgb, vec3(0.3, 0.59, 0.11));
+	COLOR = vec4(vec3(g) * vec3(0.95, 0.95, 1.0), c.a);
+}
+"""
+static var _grey_mat: ShaderMaterial = null
+func _apply_grey(n: Node) -> void:
+	if _grey_mat == null:
+		_grey_mat = ShaderMaterial.new()
+		_grey_mat.shader = Shader.new()
+		_grey_mat.shader.code = _GREY_SHADER
+	for c in n.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).material = _grey_mat
+		_apply_grey(c)
 
 func _art_scale() -> float:
 	return (CARD_WIDTH * _display_scale) / _BODY.size.x
@@ -96,7 +122,22 @@ func _build_front_view(rarity_slug: String, rar_color: Color) -> Control:
 	var ipath = card.icon_path if card != null else ""
 	if ipath != "" and ResourceLoader.exists(ipath):
 		icon_tex = load(ipath)
-	if icon_tex != null:
+	if is_ele_word(card):
+		var w = Label.new()
+		w.text = card.name
+		w.position = icon_r.position - Vector2(icon_r.size.x * 0.2, 0)
+		w.size = Vector2(icon_r.size.x * 1.4, icon_r.size.y)
+		w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		w.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		w.add_theme_font_override("font", font)
+		var n: int = card.name.length()
+		w.add_theme_font_size_override("font_size", int((32 if n <= 3 else (24 if n <= 6 else 16)) * k))
+		w.add_theme_color_override("font_color", Color(0.95, 0.94, 0.92))
+		w.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+		w.add_theme_constant_override("outline_size", maxi(2, int(2 * k)))
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(w)
+	elif icon_tex != null:
 		holder.add_child(_make_art_rect(icon_tex, icon_r))
 	else:
 		var q = Label.new()

@@ -230,6 +230,12 @@ func tutorial_collapse() -> void:
 	_piles_row.modulate.a = 0.0
 	_set_piles_clickable(false)
 
+# Duelo contra "ele": ninguém tem carta, então as pilhas somem (o espaço fica).
+func hide_piles() -> void:
+	_piles_collapsed = true
+	_piles_row.modulate.a = 0.0
+	_set_piles_clickable(false)
+
 func is_laws_collapsed() -> bool:
 	return _laws_collapsed
 
@@ -425,9 +431,16 @@ func _on_card_played_animation(card: ActionCard) -> void:
 	fly_card.queue_free()
 	update_pile_visual_stacks()
 
+# Duelo contra "ele": o quadro mostra as falas dele no lugar das Leis do jogador.
+var override_rules: Array = []
+
 func refresh_deck() -> void:
 	_refresh_dock_counts()
 	var active_rules: Array[RuleCard] = RunManager.active_rules if RunManager != null else []
+	if not override_rules.is_empty():
+		active_rules = []
+		for r in override_rules:
+			active_rules.append(r)
 	_current_rules = active_rules
 
 	for i in range(6):

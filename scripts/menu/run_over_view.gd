@@ -113,6 +113,8 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "VOCÊ DOMINOU O TABULEIRO!" if won else "FIM DA RUN"
+	if bool(_summary.get("ele", false)):
+		title.text = "O TABULEIRO É SEU"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", C_GOLD if won else Color(0.95, 0.35, 0.38))
@@ -130,6 +132,8 @@ func _build_ui() -> void:
 	var sub := Label.new()
 	# Só a vitória tem subtítulo; na derrota o texto foi removido (e o espaço some junto).
 	sub.text = "O Chefe caiu. Seus feitos rendem Coroas." if won else ""
+	if bool(_summary.get("ele", false)):
+		sub.text = "Ele caiu. A escolha é sua."
 	sub.visible = won
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 22)
@@ -397,10 +401,20 @@ func _run_tally() -> void:
 		await get_tree().create_timer(0.6).timeout
 		_start_tour()
 		await _tour.finished
-	# 1º Chefe derrotado: aviso de que a alpha termina aqui.
-	if bool(_summary["won"]) and not MetaProgress.alpha_end_seen:
+	# O Irmão caiu (fim da run no Lado de Baixo): o jogo lembra o que falta para "ele".
+	if bool(_summary.get("final", false)) and not bool(_summary.get("ele", false)):
 		await get_tree().create_timer(0.5).timeout
-		_show_alpha_end()
+		var rr: int = int(_summary.get("remaining_rules", 0))
+		var rc: int = int(_summary.get("remaining_cards", 0))
+		if rr + rc > 0:
+			var parts: Array = []
+			if rr > 0:
+				parts.append("%d %s" % [rr, "Lei" if rr == 1 else "Leis"])
+			if rc > 0:
+				parts.append("%d %s" % [rc, "Carta" if rc == 1 else "Cartas"])
+			_show_final_note("AINDA FALTA", "O Irmão caiu. Mas ainda falta.\nEle disse que ia faltar.\n\nDesbloqueie TODAS as Leis e Cartas do Grimório (%s %s) e derrote o Irmão de novo." % ["falta" if rr + rc == 1 else "faltam", " e ".join(parts)])
+		else:
+			_show_final_note("NÃO FALTA MAIS NADA", "O Grimório está completo.\n\nDerrote o Irmão de novo.")
 
 # ---------------------------------------------------------------------
 # Mini guia das Coroas (só na primeira vez; reaproveita o MetaTour do Grimório)
@@ -444,6 +458,10 @@ func _pulse_total() -> void:
 # Fim da alpha (aparece uma única vez, ao derrotar o Chefe pela 1ª vez)
 # ---------------------------------------------------------------------
 func _show_alpha_end() -> void:
+	_show_final_note("FIM DA VERSÃO ALPHA", "Infelizmente esta é a versão alpha e a jornada termina por aqui.", true)
+
+# Aviso no fim da run (mesmo painel do antigo aviso de fim da alpha).
+func _show_final_note(title_text: String, body: String, alpha: bool = false) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 150
 	add_child(layer)
@@ -468,14 +486,14 @@ func _show_alpha_end() -> void:
 	panel.add_child(v)
 
 	var title := Label.new()
-	title.text = "FIM DA VERSÃO ALPHA"
+	title.text = title_text
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 42)
 	title.add_theme_color_override("font_color", C_GOLD)
 	v.add_child(title)
 
 	var msg := Label.new()
-	msg.text = "Infelizmente esta é a versão alpha e a jornada termina por aqui.\n\nNo jogo final, a partir daqui você seguiria para novas ilhas com novos temas além da floresta, com chefes únicos e a dificuldade aumentando ainda mais.\n\nAlém de ter novas leis e cartas para desbloquear no grimório."
+	msg.text = body
 	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD
 	msg.add_theme_font_size_override("font_size", 28)
@@ -485,6 +503,7 @@ func _show_alpha_end() -> void:
 	var ok := _make_btn("ENTENDIDO", Color(0.3, 0.9, 0.4))
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ok.pressed.connect(func():
-		MetaProgress.mark_alpha_end_seen()
+		if alpha:
+			MetaProgress.mark_alpha_end_seen()
 		layer.queue_free())
 	v.add_child(ok)

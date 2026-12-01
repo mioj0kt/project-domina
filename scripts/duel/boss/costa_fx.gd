@@ -45,14 +45,10 @@ static func _draw_flipped(ci: CanvasItem, t: Texture2D, r: Rect2, mod: Color = C
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 static func _duel(host) -> DuelBossCosta:
-	if host != null and host.current_duel is DuelBossCosta:
-		return host.current_duel
-	return null
+	return IrmaoRotation.duel_of(host, DuelBossCosta)
 
 static func _tide(host) -> TideMod:
-	if host != null and host.current_duel != null and "tide" in host.current_duel:
-		return host.current_duel.tide
-	return null
+	return IrmaoRotation.mod_of(host, "tide")
 
 # ---------------------------------------------------------------------------
 # Camada de baixo (depois das casas, antes das peças)

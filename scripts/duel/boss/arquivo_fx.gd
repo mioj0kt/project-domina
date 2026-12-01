@@ -29,14 +29,10 @@ static func _blit(ci: CanvasItem, t: Texture2D, center: Vector2, cell: float, al
 	ci.draw_texture_rect(t, Rect2((center - sz / 2.0).round(), sz.round()), false, Color(1, 1, 1, alpha))
 
 static func _duel(host) -> DuelBossArquivo:
-	if host != null and host.current_duel is DuelBossArquivo:
-		return host.current_duel
-	return null
+	return IrmaoRotation.duel_of(host, DuelBossArquivo)
 
 static func _gears(host) -> GearMod:
-	if host != null and host.current_duel != null and "gears" in host.current_duel:
-		return host.current_duel.gears
-	return null
+	return IrmaoRotation.mod_of(host, "gears")
 
 # ---------------------------------------------------------------------------
 # Camada de baixo

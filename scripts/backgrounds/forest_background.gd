@@ -519,6 +519,24 @@ const ARQUIVO_GRASS: Array[String] = [
 	"miudezas/20_grao_areia_3x2", "miudezas/30_brilho_poeira_5x5", "miudezas/12_pagina_rasgada", "miudezas/14_rabisco_1",
 ]
 
+# O Lado de Baixo (bioma do Irmão): o mesmo tabuleiro de plástico do tutorial,
+# fatiado em casas avulsas (tools/slice_irmao_tiles.py). Maioria lisa, poucas marcas
+# (a repetição do nome é o peso do sorteio). Sem enfeite nenhum: é o tabuleiro onde
+# o Guia ensinou, agora do lado de baixo.
+const IRMAO_LIGHT_TILES: Array[String] = [
+	"casas/clara_lisa_1", "casas/clara_lisa_2", "casas/clara_lisa_3", "casas/clara_lisa_4", "casas/clara_lisa_5",
+	"casas/clara_lisa_6", "casas/clara_lisa_7", "casas/clara_lisa_8", "casas/clara_lisa_9", "casas/clara_lisa_10",
+	"casas/clara_lisa_11", "casas/clara_lisa_12", "casas/clara_lisa_13", "casas/clara_lisa_14", "casas/clara_lisa_15",
+	"casas/clara_lisa_16", "casas/clara_lisa_17", "casas/clara_lisa_18", "casas/clara_lisa_19", "casas/clara_lisa_20",
+	"casas/clara_lisa_21", "casas/clara_marca_1", "casas/clara_marca_2", "casas/clara_marca_3", "casas/clara_marca_4",
+]
+const IRMAO_DARK_TILES: Array[String] = [
+	"casas/escura_lisa_2", "casas/escura_lisa_3", "casas/escura_lisa_4", "casas/escura_lisa_5",
+	"casas/escura_lisa_2", "casas/escura_lisa_3", "casas/escura_lisa_4", "casas/escura_lisa_5",
+	"casas/escura_lisa_2", "casas/escura_lisa_3", "casas/escura_lisa_4", "casas/escura_lisa_5",
+	"casas/escura_marca_2", "casas/escura_marca_4", "casas/escura_marca_7", "casas/escura_marca_12",
+]
+
 # Tudo que muda de um bioma de mapa para outro. "floresta" usa as constantes de
 # cima; "deserto" as DESERT_*. `frame`: "moldura" = faixa 9x13 repetida (floresta);
 # "bordas" = moldura fina em folha (deserto), ver _draw_frame_sheet.
@@ -619,6 +637,19 @@ const THEMES: Dictionary = {
 		"tree_ground_y": 0.86, "tree_density": 1.7, "grass_scale": 0.7,
 		"frame": "bordas", "frame_pad": Vector2(18, 18),   # borda de 18 px toda FORA das casas (BoardSkin._draw_cume_frame)
 		"clearing_node": "", "clearing_boss": "",
+	},
+	"irmao": {
+		"dir": "res://assets/sprites/biomas/irmao/",
+		"trail_dir": "",   # trilha de plástico do tutorial (TutorialTrail; ver MapView._draw_lines)
+		"tiles_light": IRMAO_LIGHT_TILES, "tiles_dark": IRMAO_DARK_TILES,
+		"trees_light": [], "trees_dark": [], "bushes_light": [], "bushes_dark": [],
+		"grass_light": [], "grass_dark": [], "big_light": [], "big_dark": [],
+		"small_light": [], "small_dark": [],
+		"tree_ground_y": 0.86, "tree_density": 0.0, "grass_scale": 0.0,
+		# moldura fina do tabuleiro do tutorial (BoardSkin.SKIN_TUTORIAL): 8 px de 32 = 6,5 px de 26
+		"frame": "tutorial", "frame_pad": Vector2(6.5, 6.5),
+		"clearing_node": "", "clearing_boss": "",
+		"plain": true,
 	},
 }
 
@@ -797,12 +828,14 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 			var lava_name: String = String(_lava_cells.get(Vector2i(c, r), ""))
 			if lava_name.begins_with("casas/"):
 				tile_name = lava_name   # casa chamuscada perto de um lago
+			var plain: bool = bool(_th.get("plain", false))
 			if tile_name != "":
 				var tex = _tex(BOARD_DIR + tile_name, _dir)
 				if tex != null:
-					_tiles.append([tex, rect, rng.randf() < 0.5, rng.randf() < 0.5])
-			if lava_name.begins_with("LAVA"):
-				continue   # embaixo do lago de lava (ou da fonte): nada de enfeite
+					# casas de plástico têm brilho de um lado só: nada de espelhar
+					_tiles.append([tex, rect, (not plain) and rng.randf() < 0.5, (not plain) and rng.randf() < 0.5])
+			if lava_name.begins_with("LAVA") or plain:
+				continue   # embaixo do lago de lava (ou da fonte) / tabuleiro liso: nada de enfeite
 
 			var d_path = _distance_to_walk(center)
 			var d_node = _distance_to_nodes(center, node_points)
@@ -2274,6 +2307,8 @@ func _draw() -> void:
 	if _board_rect.size == Vector2.ZERO:
 		return
 
+	if _th["frame"] == "tutorial":
+		BoardSkin.draw_frame(self, _board_rect.position, int(round(_board_rect.size.y / _tile)), int(round(_board_rect.size.x / _tile)), _tile, Color.WHITE, BoardSkin.SKIN_TUTORIAL)
 	for t in _tiles:
 		var tex: Texture2D = t[0]
 		var rect: Rect2 = t[1]
@@ -2306,6 +2341,8 @@ func _draw() -> void:
 		_draw_frame_sheet()
 		if biome == "cume":
 			_draw_altitude_marks()
+	elif _th["frame"] == "tutorial":
+		pass   # já desenhada embaixo das casas
 	else:
 		# Floresta: a moldura vai ANTES da decoração, então a copa das árvores
 		# que passam da borda fica NA FRENTE dela (não por trás).

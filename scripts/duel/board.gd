@@ -62,6 +62,49 @@ func ignite(pos: Vector2i, turns: int, by_player: bool = false) -> void:
 			turns += inferno.EXTRA_TURNS
 	fire_tiles[pos] = maxi(int(fire_tiles.get(pos, 0)), turns)
 
+# O Irmão (chefe do Lado de Baixo) troca de Lei de chefe no meio do duelo: antes da
+# próxima, o tabuleiro esquece tudo que a anterior deixou (casas marcadas, obstáculos
+# neutros, marcas nas peças). O que veio de CARTAS fica (Fortificar, chamas comuns,
+# Isca do Sapo, pontes, alçapões). As peças dos dois lados ficam onde estão.
+func clear_law_state() -> void:
+	# bloqueios que vieram das Leis de chefe (os de Fortificar ficam)
+	for d in [sand_tiles, crystal_tiles, snow_tiles, flow_tiles, crust_tiles, lava_tiles, water_tiles]:
+		for pos in (d as Dictionary).keys():
+			scorched_tiles.erase(pos)
+	for sp in sun_tiles.keys():
+		fire_tiles.erase(sp)
+	for d in [vine_tiles, firefly_tiles, sand_tiles, sun_tiles, quicksand_tiles, crystal_tiles, ice_tiles,
+			cracked_tiles, water_tiles, snow_tiles, lava_tiles, tide_water, tide_pools, hourglass_tiles,
+			anvil_tiles, flow_tiles, crust_tiles, nugget_tiles, nugget_counts]:
+		(d as Dictionary).clear()
+	night_boost_team = 0
+	hungry_roots_team = 0
+	mummy_team = 0
+	crown_price_team = 0
+	beacon_col = -1
+	rope_pairs.clear()
+	rail_lines.clear()
+	mine_events.clear()
+	released_mummies = released_mummies.filter(func(p): return released_mummy_owner.has(p))
+	for r in range(rows):
+		for c in range(cols):
+			var p: BoardPiece = grid[r][c]
+			if p == EMPTY:
+				continue
+			if p.owner_team == NEUTRAL:
+				grid[r][c] = EMPTY   # árvores, cactos, sarcófagos, pedras, estantes, caranguejos, destroços
+				continue
+			p.frost = 0
+			p.frozen = false
+			p.freeze_turns = 0
+			p.winded = false
+			p.polar_shield = false
+			p.anchored = false
+			p.pinched = false
+			p.clocked = false
+			p.dazzled = false
+			p.rooted_turns = 0
+
 # Casas claras acesas (carta Acender Casa): Vector2i(col, row) ->
 # {"turns": turnos restantes, "team": time protegido}. As peças DESSE time nas
 # 4 casas escuras de lado ficam protegidas contra captura (mesma proteção do

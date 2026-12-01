@@ -73,6 +73,14 @@ static var _cache: Dictionary = {}
 ## Cor das peças do jogador. A do adversário não é escolha dele: é a preta
 ## de sempre (estrela vermelha), ou a branca (estrela dourada) se o jogador
 ## ficar com a preta.
+# "Ele" (duelo secreto): peça em preto puro, a única coisa do jogo nessa cor.
+const ELE_IDX: int = 99
+
+static func set_enemy_override(idx: int, star: int) -> void:
+	enemy_idx = idx
+	enemy_star = star
+	version += 1
+
 static func set_player(i: int) -> void:
 	player_idx = clampi(i, 0, SKINS.size() - 1)
 	reset_enemy()
@@ -176,12 +184,16 @@ static func skin_of_team(team: int) -> int:
 	return player_idx if team == human_team else enemy_idx
 
 static func color_of(idx: int) -> Color:
+	if idx == ELE_IDX:
+		return Color(0, 0, 0)
 	return SKINS[idx]["col"]
 
 static func team_color(team: int) -> Color:
 	return color_of(skin_of_team(team))
 
 static func name_of(idx: int) -> String:
+	if idx == ELE_IDX:
+		return "PRETA"
 	return SKINS[idx]["name"]
 
 ## Nome da cor do time branco (true) ou preto (false) da lógica, como aparece na tela.
@@ -219,6 +231,8 @@ static func _body_ramp(idx: int) -> Array:
 		return RAMP_SRC
 	if idx == 1:   # a peça preta original
 		return [Color8(46, 34, 44), Color8(74, 58, 70), Color8(26, 18, 26), Color8(20, 14, 20)]
+	if idx == ELE_IDX:   # preto puro: só um fio de brilho para a silhueta ler no tabuleiro
+		return [Color8(0, 0, 0), Color8(22, 20, 26), Color8(0, 0, 0), Color8(0, 0, 0)]
 	var base: Color = color_of(idx)
 	return [base, base.lightened(0.38), base.darkened(0.24), base.darkened(0.46)]
 

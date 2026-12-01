@@ -121,14 +121,15 @@ func _draw() -> void:
 				var ir := Rect2(board_offset + Vector2(first + Vector2i(i, 0)) * cell_size, Vector2.ONE * cell_size)
 				TileMarks.zone_icon(self, zone_rules[i], ir, zone_col if i == 0 else Color(1.0, 0.88, 0.4))
 
-	if host.current_duel is DuelBoss and host.current_duel.law_id == DuelBoss.LAW_FROG:
+	var frog_duel = host.law_duel_with(DuelBoss.LAW_FROG)
+	if frog_duel != null:
 		# Só desenha o destaque vermelho DEPOIS que as moscas terminarem de
 		# pousar — antes disso, hazard_tiles já está preenchido mas as
 		# moscas ainda estão voando pra lá, então mostrar o vermelho antes
 		# da hora entrega a casa antes da mosca sequer ter chegado.
 		var flies_still_landing = host.frog_animation_view != null and host.frog_animation_view.is_spawning_flies
 		if not flies_still_landing:
-			for pos in host.current_duel.hazard_tiles:
+			for pos in frog_duel.hazard_tiles:
 				var hazard_rect = Rect2(board_offset.x + pos.x * cell_size, board_offset.y + pos.y * cell_size, cell_size, cell_size)
 				draw_rect(hazard_rect, Color(0.85, 0.1, 0.2, 0.35))
 				PixelRenderer.draw_pixel_corners(self, hazard_rect, Color(1.0, 0.2, 0.3, 0.85), 8.0, 2.0)
@@ -217,7 +218,7 @@ func _draw() -> void:
 				MineBossFx.draw_crystal(self, board_offset + Vector2(c * cell_size + cell_size / 2.0, r * cell_size + cell_size / 2.0), cell_size, pos)
 			if piece_obj != Board.EMPTY:
 				# Peças do chefe somem na névoa; árvores e as suas continuam visíveis.
-				if piece_obj.owner_team == host.ai_team and host.current_duel != null and host.current_duel.is_fogged(pos):
+				if piece_obj.owner_team == host.ai_team and host.current_duel != null and host.fog_duel().is_fogged(pos):
 					continue
 				var center = board_offset + Vector2(c * cell_size + cell_size / 2.0, r * cell_size + cell_size / 2.0)
 				var scale_factor = host.piece_spawn_scales.get(pos, 1.0)
@@ -420,7 +421,7 @@ func _draw_gust_preview(board_offset: Vector2, cell_size: float) -> void:
 		var p: BoardPiece = host.board.grid[from.y][from.x]
 		if p == Board.EMPTY:
 			continue
-		if p.owner_team == host.ai_team and host.current_duel.is_fogged(from):
+		if p.owner_team == host.ai_team and host.fog_duel().is_fogged(from):
 			continue
 		var a: Vector2 = board_offset + (Vector2(from) + Vector2(0.5, 0.5)) * cell_size
 		var b: Vector2 = board_offset + (Vector2(to) + Vector2(0.5, 0.5)) * cell_size
@@ -492,15 +493,15 @@ func _draw_gust_slide(board: Board, board_offset: Vector2, cell_size: float) -> 
 			var f: float = float(i) / 10.0
 			var q: Vector2 = a.lerp(pos, f) + Vector2(sin(float(i) * 2.3 + k * 9.0), cos(float(i) * 1.7)) * cell_size * 0.12
 			draw_rect(Rect2(q.round(), Vector2(u, u)), Color(0.95, 0.82, 0.55, 0.25 + 0.55 * f * (1.0 - k * 0.6)))
-		if p.owner_team == host.ai_team and host.current_duel != null and host.current_duel.is_fogged(to) and host.current_duel.is_fogged(from):
+		if p.owner_team == host.ai_team and host.current_duel != null and host.fog_duel().is_fogged(to) and host.fog_duel().is_fogged(from):
 			continue
 		PixelRenderer.draw_piece(self, p, pos, cell_size, 1.0)
 
 # Casas que a lei do chefe do deserto vai afetar no próximo ciclo.
 func _draw_desert_boss_telegraph(board_offset: Vector2, cell_size: float) -> void:
-	if host == null or not (host.current_duel is DuelBossDesert):
+	var duel: DuelBossDesert = IrmaoRotation.duel_of(host, DuelBossDesert)
+	if duel == null:
 		return
-	var duel: DuelBossDesert = host.current_duel
 	if duel.telegraph_tiles.is_empty():
 		return
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 4.0)
@@ -913,7 +914,7 @@ func _draw_light_tile_laws(board: Board, board_offset: Vector2, cell_size: float
 	_draw_lit_tiles(board, board_offset, cell_size, t)
 	if board.firefly_tiles.is_empty():
 		return
-	var duel = host.current_duel
+	var duel = host.law_duel_with(DuelBoss.LAW_FIREFLIES)
 	var now_ms: int = Time.get_ticks_msec()
 	# Zona protegida: as 4 casas de lado de cada vaga-lume brilham de leve.
 	for pos in board.firefly_tiles.keys():
@@ -1030,18 +1031,19 @@ func _draw_vine(rect: Rect2, t: float, pos: Vector2i) -> void:
 func _draw_night_and_status(board: Board, board_offset: Vector2, cell_size: float) -> void:
 	if host.current_duel == null:
 		return
-	var dark: float = host.current_duel.get_darkness()
+	var fd = host.fog_duel()   # a Noite da Coruja pode ser a 2ª Lei do Irmão
+	var dark: float = fd.get_darkness()
 	var area = Rect2(board_offset, Vector2(board.cols * cell_size, board.rows * cell_size))
 	if dark > 0.0:
 		draw_rect(area, Color(0.04, 0.05, 0.16, dark))
 	if dark > 0.0 or host.current_duel.sandstorm != null:
-		var fcol: Color = host.current_duel.fog_color()
+		var fcol: Color = fd.fog_color()
 		# Névoa: cobre TODA casa distante das suas peças por igual (vazia ou
 		# não), com bruma que se move — não dá pra deduzir onde há peças.
 		var t = Time.get_ticks_msec() / 1000.0
 		for r in range(board.rows):
 			for c in range(board.cols):
-				var f: float = host.current_duel.fog_strength(Vector2i(c, r))
+				var f: float = fd.fog_strength(Vector2i(c, r))
 				if f <= 0.0:
 					continue
 				var fr = Rect2(board_offset.x + c * cell_size, board_offset.y + r * cell_size, cell_size, cell_size)
@@ -1056,6 +1058,14 @@ func _draw_night_and_status(board: Board, board_offset: Vector2, cell_size: floa
 						var src = Rect2((clipped.position - br.position) / sz * 128.0, clipped.size / sz * 128.0)
 						draw_texture_rect_region(_get_mist_tex(), clipped, src, Color(fcol.r, fcol.g, fcol.b, f * 0.55).lightened(0.3))
 	var status: String = host.current_duel.get_status_text()
+	if host.irmao != null:
+		# o Irmão avisa quando vai trocar de Lei (e de quem são as próximas)
+		var nb: Array = host.irmao.next_biomes()
+		var irs: String = "O IRMÃO TROCA DE LEIS EM %d RODADA(S): %s E %s" % [int(ceil(host.irmao.plies_left() / 2.0)), BossDialogue.boss_name(nb[0]), BossDialogue.boss_name(nb[1])]
+		var st2: String = host.irmao.second.get_status_text() if host.irmao.second != null else ""
+		if st2 != "" and st2 != status:
+			status = st2 if status == "" else status + " · " + st2
+		status = irs if status == "" else irs + " · " + status
 	if status != "":
 		var font = ThemeDB.fallback_font
 		var pos = board_offset + Vector2(0, -12)

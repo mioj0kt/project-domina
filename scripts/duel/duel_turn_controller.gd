@@ -83,6 +83,8 @@ func on_coin_flip_completed(player_won_white: bool) -> void:
 
 	_host.current_duel.setup(_host.board, _host.human_team, _host.ai_team, _host.sudden_death_mgr)
 	_host.current_duel.apply_board_modifiers()
+	if _host.irmao != null:
+		_host.irmao.setup_second(_host)   # o Irmão começa com duas Leis
 
 	# Leis que mexem no tabuleiro inicial (Guarda Real) e a Moeda Fiel —
 	# só depois que as cores foram sorteadas e as peças posicionadas.
@@ -98,10 +100,12 @@ func on_coin_flip_completed(player_won_white: bool) -> void:
 	_host.board.sync_losses(false)   # registra as peças do começo
 	_host.apply_sudden_death_duel_rules()
 
-	if _host.current_duel is DuelBoss:
-		var boss_duel = _host.current_duel as DuelBoss
-		boss_duel.should_spawn_new_flies = false
-		_host.frog_animation_view.spawn_new_flies(boss_duel.hazard_tiles)
+	var frog_duel = _host.law_duel_with(DuelBoss.LAW_FROG)
+	for ld in _host.law_duels():
+		if ld is DuelBoss:
+			(ld as DuelBoss).should_spawn_new_flies = false
+	if frog_duel != null:
+		_host.frog_animation_view.spawn_new_flies(frog_duel.hazard_tiles)
 
 	_host.piece_spawn_scales.clear()
 	var spawn_tween = create_tween().set_parallel(true)
@@ -272,11 +276,12 @@ func handle_cell_click(pos: Vector2i) -> void:
 			elif not was_capture:
 				_combo_captures = 0
 
-			if host.current_duel is DuelBoss and (host.current_duel as DuelBoss).law_id == DuelBoss.LAW_FROG:
+			if host.law_duel_with(DuelBoss.LAW_FROG) != null:
 				await host.frog_animation_view.hop_fly_at(m["from"])
 				await host.frog_animation_view.hop_fly_at(m["to"])
 
-			host.current_duel.on_turn_end(board)
+			for ld in host.law_duels():
+				ld.on_turn_end(board)
 
 			if was_capture and host.hud_bar != null:
 				host.hud_bar.update_gold()
@@ -416,8 +421,9 @@ func _last_chance_boss_kills(killed: Array) -> void:
 # Costa: a âncora cai do alto e crava ao lado da peça.
 func _anchor_drop(pos: Vector2i) -> void:
 	var host = _host
-	if host.current_duel is DuelBossCosta:
-		host.current_duel.set_meta("anchor_anim", {"pos": pos, "t0": Time.get_ticks_msec()})
+	var costa = host.law_duel_of(DuelBossCosta)
+	if costa != null:
+		costa.set_meta("anchor_anim", {"pos": pos, "t0": Time.get_ticks_msec()})
 	await get_tree().create_timer(0.35).timeout
 	Sfx.play("ancora_cai")
 	Juice.shake(host, 5.0, 0.2)
@@ -523,6 +529,8 @@ func play_ai_turn() -> void:
 
 	var layer: int = RunManager.current_node.id.x if RunManager.current_node != null else 0
 	var profile: Dictionary = AiDifficulty.for_duel(RunManager.current_node_type, RunManager.map_biome, layer, TutorialManager.is_active)
+	if host.ele_mode:
+		profile = DuelEle.ai_profile()   # "ele": a busca mais funda do jogo, sem cartas
 	_ai_pending_move = {}
 	if ai_deck_mgr != null:
 		ai_deck_mgr.on_turn_started()
@@ -535,7 +543,7 @@ func play_ai_turn() -> void:
 
 	var board = host.board
 	var search_depth: int = profile["depth"]
-	if max(board.rows, board.cols) >= 10:
+	if max(board.rows, board.cols) >= 10 and not host.ele_mode:
 		search_depth = maxi(2, search_depth - 1)
 	var ai_move: Dictionary = await _search_ai_move(board, search_depth, host.ai_team, Vector2i(-1, -1), profile)
 	# Carta que prepara uma jogada (Recuar, Investida): executa essa jogada, se ainda for válida.
@@ -641,11 +649,12 @@ func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
 		if was_capture and not board.last_capture_prevented and not cap_was_tree:
 			host.lost_piece_last_enemy_turn = true
 
-		if host.current_duel is DuelBoss and (host.current_duel as DuelBoss).law_id == DuelBoss.LAW_FROG:
+		if host.law_duel_with(DuelBoss.LAW_FROG) != null:
 			await host.frog_animation_view.hop_fly_at(ai_move["from"])
 			await host.frog_animation_view.hop_fly_at(ai_move["to"])
 
-		host.current_duel.on_turn_end(board)
+		for ld in host.law_duels():
+			ld.on_turn_end(board)
 
 		if promoted:
 			host.boss_say("promote_boss")
@@ -1290,10 +1299,23 @@ func _process_boss_turn_events() -> void:
 		host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(host.board.refuge_col, 0)), "O FAROL GIRA", Color(0.85, 0.95, 1.0))
 	if host.current_duel != null and host.current_duel.gears != null:
 		await _process_gear_events(host.current_duel.gears)
+	# Irmão: a segunda Lei pode trazer a maré (Costa) ou o mecanismo (Arquivo)
+	var second = host.irmao.second if host.irmao != null else null
+	if second != null and second.tide != null:
+		await _process_tide_events(second.tide, host.current_turn)
+	if second != null and second.gears != null:
+		await _process_gear_events(second.gears)
 	if not (host.current_duel is DuelBoss):
 		return
+	await _process_one_boss(host.current_duel as DuelBoss)
+	if second != null and not host.is_game_over:
+		await _process_one_boss(second)
+	# Irmão: a cada 6 rodadas ele troca as duas Leis copiadas (IrmaoRotation)
+	if host.irmao != null:
+		await host.irmao.after_ply(host)
 
-	var boss_duel = host.current_duel as DuelBoss
+func _process_one_boss(boss_duel: DuelBoss) -> void:
+	var host = _host
 	if boss_duel is DuelBossMine:
 		(boss_duel as DuelBossMine).mover_team = host.current_turn
 	elif boss_duel is DuelBossCume:
@@ -1486,8 +1508,8 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 			"page_turn":
 				Sfx.play("pagina_vira")
 				host.rule_banner_view.pop_rule_trigger(center, "PÁGINA VIRADA!", Color(0.95, 0.85, 0.6), "page_turn")
-				if host.current_duel is DuelBossArquivo:
-					(host.current_duel as DuelBossArquivo).set_meta("page_anim", {"rows": ev["rows"], "t0": Time.get_ticks_msec()})
+				if boss_duel is DuelBossArquivo:
+					boss_duel.set_meta("page_anim", {"rows": ev["rows"], "t0": Time.get_ticks_msec()})
 				var pmoves: Array = ev["moves"]
 				if pmoves.is_empty():
 					await get_tree().create_timer(0.5).timeout
@@ -2072,6 +2094,14 @@ func _process_card_hazards() -> void:
 
 func trigger_game_over(won: bool, rewards: Dictionary = {}, custom_title: String = "", defeat_message: String = "") -> void:
 	var host = _host
+	# O Irmão caiu e o Grimório está completo: em vez do fim do duelo, "ele" entra.
+	if won and host.irmao != null and not host.ele_mode and not TutorialManager.is_active and MetaProgress.grimorio_complete():
+		host.start_ele_transition()
+		return
+	if host.ele_mode:
+		custom_title = "A ESCOLHA É SUA" if won else "ELE FICOU COM A DECISÃO"
+		if not won:
+			defeat_message = "O receptáculo se desfez. A decisão ficou com ele."
 	host.is_game_over = true
 	CoinFlipView.rigged_team = 0
 	host.selected_tile = Vector2i(-1, -1)
@@ -2095,6 +2125,10 @@ func trigger_game_over(won: bool, rewards: Dictionary = {}, custom_title: String
 		if not found.is_empty():
 			rewards = rewards.duplicate()
 			rewards["discoveries"] = found
+	# "Ele" derrotado: sem modal de vitória; a Lei do ritual aparece na hora.
+	if host.ele_mode and won:
+		host._on_game_over_action(true)
+		return
 	host.boss_say("win" if won else "lose")
 	# Fim do duelo: a trilha do duelo some em fade. Na vitória entra a calma do mapa
 	# (continua direto no mapa, sem reiniciar); na derrota fica em silêncio.

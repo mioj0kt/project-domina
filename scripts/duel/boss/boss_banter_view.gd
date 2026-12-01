@@ -21,6 +21,10 @@ const ALWAYS := ["start", "win", "lose", "sudden_death", "multi_capture", "boss_
 var biome: String = "floresta"
 var law_id: String = ""
 var enabled: bool = true
+# Fala que entra logo depois da de começo no lugar da "start_<lei>" (o Irmão
+# apresenta a primeira Lei que copiou: "copy_<bioma>").
+var start_followup: String = ""
+var start_followup2: String = ""   # (o Irmão copia duas Leis: a segunda fala vem depois)
 
 var _root: Control
 var _face: GuideFaceControl
@@ -301,10 +305,32 @@ func react(event: String, force: bool = false) -> void:
 	_queued.clear()
 	say(line)
 	# no começo: primeiro a personalidade, depois a fala que apresenta a lei
-	if event == "start" and law_id != "":
-		var law_line: String = BossDialogue.pick(biome, "start_" + law_id)
+	if event == "start" and (law_id != "" or start_followup != ""):
+		var law_line: String = BossDialogue.pick(biome, start_followup if start_followup != "" else "start_" + law_id)
 		if law_line != "":
 			_queued.append(law_line)
+		if start_followup2 != "":
+			queue_line(BossDialogue.pick(biome, start_followup2))
+
+# Cala o chefe: esconde a fala atual, esvazia a fila e para de reagir ao jogo
+# (só `say()` direto continua funcionando — usado em cenas roteirizadas).
+func hush() -> void:
+	enabled = false
+	_queued.clear()
+	_typing = false
+	if _face != null:
+		_face.talking = false
+	if _hide_tween != null and _hide_tween.is_valid():
+		_hide_tween.kill()
+	if _bubble != null:
+		var tw := create_tween()
+		tw.tween_property(_bubble, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(func(): _bubble.visible = false)
+
+# Fala extra que entra depois da atual (sem interromper).
+func queue_line(text: String) -> void:
+	if text != "":
+		_queued.append(text)
 
 # Digitação letra a letra com "blip" de voz (estilo Undertale). Cada chefe tem a
 # sua voz, a sua velocidade e o seu jeito de segurar nas pontuações; o tom de cada

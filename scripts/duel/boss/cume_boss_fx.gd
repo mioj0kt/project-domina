@@ -37,9 +37,7 @@ static func now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 static func _duel(host) -> DuelBossCume:
-	if host != null and host.current_duel is DuelBossCume:
-		return host.current_duel
-	return null
+	return IrmaoRotation.duel_of(host, DuelBossCume)
 
 # ---------------------------------------------------------------------------
 # Camada de baixo (depois das casas, antes das peças)

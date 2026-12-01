@@ -101,6 +101,16 @@ const BIOMES: Dictionary = {
 		"snow": Color("e0cfa4"), "n_snow": 24,
 		"trans_a": Color("10191e"), "trans_b": Color("2c3a40"), "trans_boss": Color("2a1418"), "trans_edge": Color("e0b84a"),
 	},
+	# O Lado de Baixo (Irmão): o fundo do tutorial "virado", em vinho, com brasas vermelhas
+	"irmao": {
+		"top": Color("24101a"), "bottom": Color("170b12"),
+		"line": Color("3d1a26"), "dot": Color("6e2a32"), "fill": Color("2a121c"),
+		"patterns": ["losango", "xadrez", "escamas", "estrelas", "diagonal", "trama", "chevron"],
+		"fireflies": Color("ff6a4a"), "n_fireflies": 16,
+		"leaves": [Color("7c3a49"), Color("5a2a35"), Color("d9a441")], "n_leaves": 0,
+		"spores": Color("c4505a"), "n_spores": 40,
+		"trans_a": Color("24101a"), "trans_b": Color("3d1a26"), "trans_boss": Color("2a1418"), "trans_edge": Color("ff6a4a"),
+	},
 	"tutorial": {
 		"top": Color("231a2a"), "bottom": Color("1a1420"),
 		"line": Color("3a2b41"), "dot": Color("5a4561"), "fill": Color("2a2031"),

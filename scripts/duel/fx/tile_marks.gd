@@ -80,6 +80,9 @@ static func tiles_for_rule(rule_id: String, board: Board, host) -> Array:
 	if board == null:
 		return out
 	var duel = host.current_duel if host != null and "current_duel" in host else null
+	# no Irmão a Lei pode ser a segunda copiada: usa o modo que tem essa Lei
+	if host != null and host.has_method("law_duel_with") and host.law_duel_with(rule_id) != null:
+		duel = host.law_duel_with(rule_id)
 	match rule_id:
 		# ---- Leis de jogador/inimigo com casas próprias
 		"sacred_zone", "power_center":

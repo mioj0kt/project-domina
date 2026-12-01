@@ -45,10 +45,10 @@ static func now() -> float:
 # ---------------------------------------------------------------------------
 static func draw_under(ci: CanvasItem, host, board: Board, off: Vector2, cell: float) -> void:
 	_draw_rails(ci, board, off, cell)
-	if host == null or not (host.current_duel is DuelBossMine):
+	var duel: DuelBossMine = IrmaoRotation.duel_of(host, DuelBossMine)
+	if duel == null:
 		_draw_nuggets(ci, board, off, cell)
 		return
-	var duel: DuelBossMine = host.current_duel
 	match duel.law_id:
 		DuelBossMine.LAW_LANTERN:
 			_draw_lantern(ci, duel, board, off, cell)

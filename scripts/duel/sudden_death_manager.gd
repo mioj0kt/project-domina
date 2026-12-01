@@ -14,9 +14,12 @@ var just_triggered: bool = false
 
 # Anti-impasse (SÓ NO CHEFE, quando stall_only = true): sobraram poucas peças (ou só Damas) e ninguém captura há várias
 # jogadas — a IA foge e o duelo nunca acabaria. Liga a Morte Súbita (pontos).
-const STALL_PLIES: int = 10          # jogadas seguidas sem mudar o nº de peças
-const STALL_LONG_PLIES: int = 20     # sem captura por tanto tempo = impasse com QUALQUER nº de peças
-const STALL_MAX_PIECES: int = 6      # só vale com no máximo isso de peças no tabuleiro...
+# Os limites crescem com o tabuleiro (configure): num tabuleiro maior as peças levam
+# mais tempo para se alcançar, então o impasse demora mais para ser declarado.
+#   6x6: 10 / 18 rodadas · 8x8: 12 / 21 · 10x10: 14 / 24 · 12x12: 16 / 28
+var stall_plies: int = 24            # jogadas seguidas sem mudar o nº de peças
+var stall_long_plies: int = 42       # sem captura por tanto tempo = impasse com QUALQUER nº de peças
+var stall_max_pieces: int = 6        # só vale com no máximo isso de peças no tabuleiro...
 # ...ou quando TODAS as peças restantes são Damas (qualquer quantidade).
 # true = as outras condições (1 peça restante, nova Dama) NÃO ligam a Morte
 # Súbita; só o impasse liga. Usado pelo Chefe, que pede eliminação total.
@@ -62,6 +65,10 @@ func reset() -> void:
 func configure(max_dim: int = 8) -> void:
 	max_turns = max(4, max_dim + 2)
 	turns_left = max_turns
+	# impasse: (lado do tabuleiro + 4) rodadas com poucas peças; 1,75x isso com qualquer nº
+	stall_plies = 2 * (max_dim + 4)
+	stall_long_plies = int(round(stall_plies * 1.75))
+	stall_max_pieces = maxi(4, max_dim - 2)
 
 # Guarda quantas Damas já existem quando a partida começa (Realeza, Guarda Real...).
 # Só Dama ACIMA desse número conta como "nova Dama" e liga a Morte Súbita.
@@ -143,13 +150,13 @@ func _update_stall(board: Board, total: int) -> bool:
 	_stall_plies += 1
 	if TutorialManager != null and TutorialManager.is_active:
 		return false
-	if _stall_plies < STALL_PLIES:
+	if _stall_plies < stall_plies:
 		return false
-	if total <= STALL_MAX_PIECES:
+	if total <= stall_max_pieces:
 		return true
 	# Fallback: muitas peças e homens ainda em campo, mas ninguém captura há muito
 	# tempo (ex.: poucas Damas inimigas fugindo de um exército que não as alcança).
-	if _stall_plies >= STALL_LONG_PLIES:
+	if _stall_plies >= stall_long_plies:
 		return true
 	# Muitas peças, mas só Damas em campo (fora as congeladas): também é impasse.
 	var only_kings: bool = true

@@ -85,6 +85,8 @@ func _make_face_holder(tex_path: String) -> Control:
 
 func _build_card() -> void:
 	var cat_color_name = RuleCard.get_category_slug(rule.category if rule != null else 0)
+	if rule != null and rule.card_skin != "":
+		cat_color_name = rule.card_skin
 	var cat_color = RuleCard.get_category_color(rule.category if rule != null else 0)
 	var scaled_size = Vector2(CARD_SIZE, CARD_SIZE) * _display_scale
 
@@ -188,6 +190,8 @@ func _add_front_text(parent_view: Control, rule_ref: RuleCard) -> void:
 	# --- Rodapé: categoria (esquerda) + raridade em losangos (direita) ---
 	var cat_r = _scaled_rect(_CAT_RECT)
 	var cat_col = RuleCard.get_category_color(rule_ref.category).darkened(0.45)
+	if rule_ref.card_skin == "ele":
+		cat_col = Color(0.32, 0.32, 0.36)
 	var cat_label = Label.new()
 	cat_label.text = RuleCard.get_category_name(rule_ref.category)
 	cat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT

@@ -40,7 +40,8 @@ func _cell_center(p: Vector2i) -> Vector2:
 	return host.board_offset + Vector2(p.x * host.cell_size + host.cell_size / 2.0, p.y * host.cell_size + host.cell_size / 2.0)
 
 func _is_nuggets() -> bool:
-	return host != null and host.current_duel is DuelBossMine and host.current_duel.law_id == DuelBossMine.LAW_NUGGETS
+	var d = IrmaoRotation.duel_of(host, DuelBossMine)
+	return d != null and d.law_id == DuelBossMine.LAW_NUGGETS
 
 # Onde fica o contador de cada lado: logo abaixo do encaixe do adversário e logo
 # acima do seu, na coluna do indicador de vez.

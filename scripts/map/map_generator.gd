@@ -45,7 +45,35 @@ const POSSIBLE_BOARD_SIZES: Array[Vector2i] = [
 # Chance de um duelo sortear uma disposição diferente da clássica.
 const SPECIAL_LAYOUT_CHANCE: float = 0.8
 
+# O Lado de Baixo (bioma do Irmão): mapa curto, 5 camadas. Um aquecimento, a
+# última parada (Loja + Altar/Arcano), um duelo forte e o Irmão. Sem eventos "?".
+const IRMAO_LAYERS: Array = [
+	[],
+	[MapNode.NodeType.Duelo, MapNode.NodeType.Duelo],
+	[MapNode.NodeType.Loja, MapNode.NodeType.Altar, MapNode.NodeType.Arcano],
+	[MapNode.NodeType.DueloForte, MapNode.NodeType.Duelo],
+	[],
+]
+
+func _generate_irmao() -> Array[Array]:
+	var layers: Array[Array] = []
+	var last: int = IRMAO_LAYERS.size() - 1
+	for li in range(IRMAO_LAYERS.size()):
+		var current_layer: Array[MapNode] = []
+		if li == 0 or li == last:
+			current_layer.append(_make_node(li, 0, MapNode.NodeType.Começo if li == 0 else MapNode.NodeType.Chefe))
+		else:
+			var types: Array = (IRMAO_LAYERS[li] as Array).duplicate()
+			types.shuffle()
+			for ni in range(types.size()):
+				current_layer.append(_make_node(li, ni, types[ni]))
+		layers.append(current_layer)
+	_connect_layers(layers)
+	return layers
+
 func generate_map() -> Array[Array]:
+	if biome == "irmao":
+		return _generate_irmao()
 	var layers: Array[Array] = []
 
 	for layer_index in range(layers_count):

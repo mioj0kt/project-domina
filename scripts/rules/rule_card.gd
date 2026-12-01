@@ -44,6 +44,9 @@ var _cost_override: int = -1
 # Lei exclusiva de Chefe: ganha o efeito BossLawFx (brilho, varredura e faíscas)
 # na carta e destaque no tooltip.
 var boss_law: bool = false
+# Sprite próprio da carta (front_<skin>.png / back_<skin>.png) no lugar do da categoria.
+# "ele": a Lei de chefe em cinza, das falas do duelo secreto (DuelEle).
+var card_skin: String = ""
 # Errata (chefe do Arquivo): a Lei está riscada (fora do pipeline por alguns turnos).
 var erratum: bool = false
 

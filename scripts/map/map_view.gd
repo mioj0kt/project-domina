@@ -333,6 +333,9 @@ func _show_biome_title() -> void:
 	if _current_biome() == "caldeira":
 		fill = Color("#ffd08a")
 		edge = Color("#5a1a10")
+	if _current_biome() == "irmao":
+		fill = Color("#ff8a72")
+		edge = Color("#3a0710")
 	title.add_theme_color_override("font_color", fill)
 	title.add_theme_color_override("font_outline_color", edge)
 	title.add_theme_constant_override("outline_size", 22)
@@ -358,9 +361,15 @@ func _draw_lines(layers: Array[Array]) -> void:
 	for layer in layers:
 		for node in layer:
 			for child in node.children:
-				var trail = ForestTrail.new()
-				trail.biome = _current_biome()
-				trail.setup(node.position, child.position, MAP_SPRITE_SCALE)
+				var trail
+				if _current_biome() == "irmao":
+					# O Lado de Baixo: a trilha de plástico do tutorial
+					trail = TutorialTrail.new()
+					trail.setup(Vector2i((node.position / TILE_SIZE).round()), Vector2i((child.position / TILE_SIZE).round()), TILE_SIZE)
+				else:
+					trail = ForestTrail.new()
+					trail.biome = _current_biome()
+					trail.setup(node.position, child.position, MAP_SPRITE_SCALE)
 				lines_container.add_child(trail)
 				lines_dictionary[_get_connection_key(node, child)] = trail
 	_refresh_lines()
@@ -369,13 +378,13 @@ func _draw_lines(layers: Array[Array]) -> void:
 # atual) / bloqueado (ramo que ficou pra trás sem ser percorrido) / normal.
 func _refresh_lines() -> void:
 	var current: MapNode = RunManager.current_node
-	var selected_lines: Array[ForestTrail] = []
-	var visited_lines: Array[ForestTrail] = []
+	var selected_lines: Array = []
+	var visited_lines: Array = []
 	for layer in RunManager.map_data:
 		for node in layer:
 			for child in node.children:
 				var key = _get_connection_key(node, child)
-				var line: ForestTrail = lines_dictionary.get(key)
+				var line = lines_dictionary.get(key)
 				if line == null:
 					continue
 				var state = "normal"

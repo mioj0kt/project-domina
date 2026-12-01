@@ -85,6 +85,14 @@ var _debug_console: DebugRuleConsole
 # ---------- Views de animação ----------
 var turn_indicator_view: TurnIndicatorView  # peça que vai para o lado de quem joga
 var mine_overlay: MineBossOverlay = null
+# Chefe do Lado de Baixo: o rodízio de Leis de chefe do Irmão (null nos outros duelos).
+var irmao: IrmaoRotation = null
+var floating_games: FloatingGames = null
+# Depois do Irmão, com o Grimório completo: o duelo secreto contra "ele" (DuelEle).
+var ele_mode: bool = false
+var _ele_lines: Array = []        # RuleCard (falas dele) no quadro do jogador
+var _ele_react_ms: int = -100000
+var _ele_next_slot: int = 0
 # Rajada de areia passando: {"moves": [[de, para]...], "k": 0..1}. O
 # BoardRenderer desliza as peças de "de" até "para" enquanto isso está preenchido.
 var gust_anim: Dictionary = {}     # chefe da Mina: pepitas, vagoneta, desabamento
@@ -169,6 +177,9 @@ func _ready() -> void:
 
 	_start_selection_pulse_loop()
 	turn_controller.start_match_flow()
+	if MetaProgress.debug_ele_start != "" and irmao != null:
+		_debug_go_to_ele(MetaProgress.debug_ele_start)
+	MetaProgress.debug_ele_start = ""
 
 func _exit_tree() -> void:
 	# Errata do Cronista no meio do duelo: a Lei não pode ficar riscada fora dele
@@ -196,6 +207,12 @@ func _create_duel(node_type: int) -> DuelBase:
 				return DuelBossCosta.new()
 			if RunManager.map_biome == "arquivo":
 				return DuelBossArquivo.new()
+			if RunManager.map_biome == "irmao":
+				irmao = IrmaoRotation.new()
+				# fundo: vários jogos de damas acontecendo ao mesmo tempo, flutuando
+				floating_games = FloatingGames.new()
+				add_child(floating_games)
+				return irmao.first_phase()
 			return DuelBoss.new()
 		MapNode.NodeType.DueloForte:
 			return DuelHard.new()
@@ -258,6 +275,8 @@ func _setup_board(size: Vector2i, node_type: int) -> void:
 		board.skin_id = BoardSkin.SKIN_COSTA
 	elif RunManager.map_biome == "arquivo":
 		board.skin_id = BoardSkin.SKIN_ARQUIVO
+	elif RunManager.map_biome == "irmao":
+		board.skin_id = BoardSkin.SKIN_TUTORIAL   # O Lado de Baixo: o tabuleiro de plástico do Guia
 	else:
 		board.skin_id = BoardSkin.SKIN_WOOD
 	board.set_theme_for_duel(node_type == MapNode.NodeType.DueloForte or node_type == MapNode.NodeType.Chefe)
@@ -276,7 +295,12 @@ func _setup_enemy_side() -> void:
 	if TutorialManager.is_active:
 		return
 
-	_enemy_rules.append_array(current_duel.get_enemy_fixed_rules())
+	var fixed: Array = current_duel.get_enemy_fixed_rules()
+	if irmao != null:
+		fixed = irmao.all_fixed_rules(current_duel)   # as duas Leis copiadas
+		irmao.fixed_rules = fixed
+	for fr in fixed:
+		_enemy_rules.append(fr)
 
 	var random_count = current_duel.get_enemy_random_rule_count()
 	if random_count > 0:
@@ -320,6 +344,10 @@ func _enemy_card_depth() -> int:
 # sempre que `rules_updated` dispara, em vez de manter uma lista paralela.
 func _rebuild_duel_pipeline() -> void:
 	var pipeline = RulePipeline.new()
+	if ele_mode:
+		# contra "ele" ninguém tem Lei: só a captura obrigatória (que é do tabuleiro)
+		board.set_rule_pipeline(pipeline)
+		return
 
 	if TutorialManager.is_active:
 		# Lição 1: sem Leis. Lição 3: as Leis COMPRADAS na Loja (RunManager),
@@ -341,6 +369,311 @@ func _rebuild_duel_pipeline() -> void:
 
 	board.set_rule_pipeline(pipeline)
 
+# ---------------------------------------------------------------------------
+# O duelo secreto contra "ele" (depois do Irmão, com o Grimório completo)
+# ---------------------------------------------------------------------------
+func start_ele_transition() -> void:
+	ele_mode = true
+	is_starting_match = true
+	selected_tile = Vector2i(-1, -1)
+	valid_moves_for_selected = []
+	multi_jump_tile = Vector2i(-1, -1)
+	if action_cards != null:
+		action_cards.cancel_selection()
+	# Meta: a vitória sobre o Irmão conta (Coroas do chefe e o 1º desbloqueio dele),
+	# mesmo que a run se perca contra "ele".
+	MetaProgress.register_duel_win(RunManager.current_node_type)
+	MetaProgress.claim_boss_first_win(RunManager.map_biome)
+	await EleTransition.new().run(self)
+	is_starting_match = false
+	Music.play_duel(Music.duel_key("boss_ele") if Music.duel_key("boss_ele") != "" else "boss_irmao")
+	# ele começa
+	current_turn = ai_team
+	turn_controller.play_ai_turn()
+
+# Debug (TESTAR CHEFE > IRMÃO): espera o duelo do Irmão começar e vai para "ele".
+# "pass" = a passagem inteira na hora; "duel" = pula a passagem (EleTransition.run_quick).
+func _debug_go_to_ele(mode: String) -> void:
+	while is_starting_match or is_ai_thinking or current_turn != human_team:
+		await get_tree().process_frame
+		if is_game_over:
+			return
+	await get_tree().create_timer(0.6).timeout
+	if mode == "pass":
+		start_ele_transition()
+		return
+	ele_mode = true
+	is_starting_match = true
+	selected_tile = Vector2i(-1, -1)
+	valid_moves_for_selected = []
+	multi_jump_tile = Vector2i(-1, -1)
+	if action_cards != null:
+		action_cards.cancel_selection()
+	await EleTransition.new().run_quick(self)
+	is_starting_match = false
+	Music.play_duel(Music.duel_key("boss_ele") if Music.duel_key("boss_ele") != "" else "boss_irmao")
+	current_turn = ai_team
+	turn_controller.play_ai_turn()
+
+# Final provisório: tudo escurece e sobra a última fala dele, numa Lei.
+func _play_ele_ending() -> void:
+	# a Lei do ritual aparece na hora, grande, no meio; o resto escurece atrás dela
+	var layer := CanvasLayer.new()
+	layer.layer = 140
+	add_child(layer)
+	var black := ColorRect.new()
+	black.color = Color(0, 0, 0, 0)
+	black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	black.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(black)
+	Music.play("", 1.2)
+	var vp: Vector2 = get_viewport_rect().size
+	var rule: RuleCard = DuelEle.line_rule(DuelEle.REACT["win"][0], 999)
+	var big := RuleCardVisual.new(rule, null, false, 1.25)
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	big.position = vp / 2.0 - Vector2(RuleCardVisual.CARD_SIZE, RuleCardVisual.CARD_SIZE) * 1.25 / 2.0
+	layer.add_child(big)
+	Sfx.play("carta_virar")
+	big.play_flip_reveal(0.0)
+	var tw := create_tween()
+	tw.tween_property(black, "color:a", 1.0, 2.2)
+	await get_tree().create_timer(5.0).timeout
+	var tw2 := create_tween()
+	tw2.tween_property(big, "modulate:a", 0.0, 1.2)
+	await tw2.finished
+	layer.queue_free()
+
+# Tabuleiro limpo, sem Lei de ninguém, as peças de volta à disposição clássica; as
+# dele em preto puro. As Damas que o jogador fez contra o Irmão continuam Damas.
+func reset_board_for_ele(kept_kings: int) -> void:
+	irmao = null
+	board.clear_law_state()
+	board.scorched_tiles.clear()
+	board.fire_tiles.clear()
+	board.trap_tiles.clear()
+	board.bridge_tiles.clear()
+	board.lit_tiles.clear()
+	board.bait_flies.clear()
+	board.released_mummies.clear()
+	board.released_mummy_owner.clear()
+	board.silenced_turns.clear()
+	board.counterstrike_turns.clear()
+	board.refuge_col = -1
+	if frog_animation_view != null:
+		frog_animation_view.active_flies.clear()
+		frog_animation_view.hazard_tiles = []
+		frog_animation_view.queue_redraw()
+	board.layout_id = Board.LAYOUT_CLASSIC
+	board.setup_match(human_team, ai_team)
+	# Damas guardadas: as peças da fileira de trás do jogador viram Damas
+	var mine: Array = []
+	for r in range(board.rows):
+		for c in range(board.cols):
+			var p: BoardPiece = board.grid[r][c]
+			if p != Board.EMPTY and p.owner_team == human_team:
+				mine.append(p)
+	mine.reverse()   # de baixo (fileira de trás do jogador) para cima
+	for i in range(mini(kept_kings, mine.size())):
+		mine[i].is_king = true
+		mine[i].sd_exempt = true
+	PieceSkin.set_enemy_override(PieceSkin.ELE_IDX, 1)
+	current_duel = DuelEle.new()
+	current_duel.setup(board, human_team, ai_team, sudden_death_mgr)
+	sudden_death_mgr.reset()
+	_enemy_rules.clear()
+	_rebuild_duel_pipeline()
+	if enemy_hud_bar != null:
+		enemy_hud_bar.refresh(_enemy_rules)
+		enemy_hud_bar.hide_piles()
+	if hud_bar != null:
+		hud_bar.hide_piles()
+	if enemy_hand_ui != null:
+		enemy_hand_ui.visible = false
+	if action_cards != null and action_cards.card_hand_ui != null:
+		action_cards.card_hand_ui.visible = false
+	extra_turns_by_team.clear()
+	sudden_death_mgr.snapshot_initial_kings(board)
+	board.sync_crowns(false)
+	board.sync_losses(false)
+	queue_redraw()
+
+# As Leis do jogador viram, uma a uma, e o texto de cada uma vira uma fala dele.
+# Pelo menos 3 falas (quem chegou aqui com poucas Leis ouve o começo e o fim).
+func flip_laws_to_ele_lines() -> void:
+	var n: int = clampi(RunManager.active_rules.size(), 3, DuelEle.OPENING.size())
+	var pairs: Array = []
+	for i in range(n - 1):
+		pairs.append(DuelEle.OPENING[i])
+	pairs.append(DuelEle.OPENING[DuelEle.OPENING.size() - 1])   # "Primeiro eu." sempre fecha
+	_ele_lines.clear()
+	var vp: Vector2 = get_viewport_rect().size
+	var layer := CanvasLayer.new()
+	layer.layer = 110   # acima do quadro de Leis (HUD = 80)
+	add_child(layer)
+	for i in range(pairs.size()):
+		var rule: RuleCard = DuelEle.line_rule(pairs[i], i)
+		var big := RuleCardVisual.new(rule, null, false, 1.25)
+		big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		big.position = vp / 2.0 - Vector2(RuleCardVisual.CARD_SIZE, RuleCardVisual.CARD_SIZE) * 1.25 / 2.0
+		layer.add_child(big)
+		Sfx.play("carta_virar")
+		big.play_flip_reveal(0.15)
+		await get_tree().create_timer(2.9 if i < pairs.size() - 1 else 3.3).timeout
+		# a carta vai para o lugar da Lei do jogador
+		var target: Vector2 = Vector2(vp.x * 0.1, vp.y * 0.5)
+		if hud_bar != null and i < hud_bar.slot_containers.size():
+			target = hud_bar.slot_containers[i].get_global_rect().get_center()
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(big, "position", target - Vector2(RuleCardVisual.CARD_SIZE, RuleCardVisual.CARD_SIZE) * 0.25 / 2.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(big, "scale", Vector2(0.2, 0.2), 0.45)
+		tw.tween_property(big, "modulate:a", 0.0, 0.45).set_delay(0.2)
+		await tw.finished
+		big.queue_free()
+		_ele_lines.append(rule)
+		if hud_bar != null:
+			hud_bar.override_rules = _ele_lines.duplicate()
+			hud_bar.refresh_deck()
+			hud_bar.law_board.flash_slot(i, Color(0.82, 0.82, 0.88))
+	layer.queue_free()
+	_ele_next_slot = 0
+
+# Ele reage pelas Leis: reescreve uma das cartas do quadro do jogador e mostra a
+# carta grande por um instante. Sem rosto, sem balão.
+func ele_say(event: String, force: bool = false) -> void:
+	if not DuelEle.REACT.has(event) or _ele_lines.is_empty() or hud_bar == null:
+		return
+	var now: int = Time.get_ticks_msec()
+	if not force and now - _ele_react_ms < 15000:   # reage com calma (uma Lei a cada 15 s no máximo)
+		return
+	var opts: Array = DuelEle.REACT[event]
+	ele_write(opts[randi() % opts.size()])
+
+# Escreve uma fala dele no quadro de Leis do jogador e mostra a carta grande perto
+# de uma borda do tabuleiro (lugar sorteado). Com `grow`, ocupa primeiro os espaços
+# vazios do quadro (quanto mais o duelo avança, mais Leis dele aparecem).
+var ele_grow: bool = false
+func ele_write(pair: Array, popup: bool = true, hold: float = 3.2) -> void:
+	if hud_bar == null:
+		return
+	var now: int = Time.get_ticks_msec()
+	_ele_react_ms = now
+	var rule: RuleCard = DuelEle.line_rule(pair, 100 + (now + _ele_next_slot) % 100000)
+	var slot: int
+	if ele_grow and _ele_lines.size() < hud_bar.slot_containers.size():
+		slot = _ele_lines.size()
+		_ele_lines.append(rule)
+	else:
+		slot = _ele_next_slot % maxi(1, _ele_lines.size())
+		_ele_next_slot += 1
+		if _ele_lines.is_empty():
+			_ele_lines.append(rule)
+		else:
+			_ele_lines[slot] = rule
+	hud_bar.override_rules = _ele_lines.duplicate()
+	hud_bar.refresh_deck()
+	hud_bar.law_board.flash_slot(slot, Color(0.82, 0.82, 0.88))
+	Sfx.play("carta_virar")
+	if popup:
+		ele_popup_card(rule, hold)
+
+# A carta grande aparece encostada numa borda do tabuleiro (lado e ponto sorteados,
+# um pouco torta), por cima dele, para dar para ler sem tirar o olho do jogo.
+func ele_popup_card(rule: RuleCard, hold: float = 3.2) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 110   # acima do quadro de Leis (HUD = 80)
+	add_child(layer)
+	var sc: float = 0.62
+	var big := RuleCardVisual.new(rule, null, true, sc)
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sz: Vector2 = Vector2(RuleCardVisual.CARD_SIZE, RuleCardVisual.CARD_SIZE) * sc
+	big.pivot_offset = sz / 2.0
+	big.position = ele_edge_spot(sz) - sz / 2.0
+	big.rotation = deg_to_rad(randf_range(-6.0, 6.0))
+	big.modulate.a = 0.0
+	big.scale = Vector2(0.85, 0.85)
+	layer.add_child(big)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(big, "modulate:a", 1.0, 0.25)
+	tw.tween_property(big, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.set_parallel(false)
+	tw.tween_interval(hold)
+	tw.tween_property(big, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(layer.queue_free)
+
+# Um ponto na borda do tabuleiro (centro de algo de tamanho `sz`): sorteia o lado e
+# a posição ao longo dele; o objeto fica meio para dentro, meio para fora, sempre
+# inteiro na tela. Evita repetir o mesmo lado duas vezes seguidas.
+var _ele_last_side: int = -1
+func ele_edge_spot(sz: Vector2) -> Vector2:
+	var br := Rect2(board_offset, Vector2(board.cols, board.rows) * cell_size)
+	var vp: Vector2 = get_viewport_rect().size
+	var side: int = randi() % 4
+	if side == _ele_last_side:
+		side = (side + 1 + randi() % 3) % 4
+	_ele_last_side = side
+	var t: float = randf_range(0.15, 0.85)
+	var p: Vector2
+	match side:
+		0: p = Vector2(br.position.x + br.size.x * t, br.position.y + sz.y * 0.15)      # em cima
+		1: p = Vector2(br.end.x - sz.x * 0.15, br.position.y + br.size.y * t)            # direita
+		2: p = Vector2(br.position.x + br.size.x * t, br.end.y - sz.y * 0.15)            # embaixo
+		_: p = Vector2(br.position.x + sz.x * 0.15, br.position.y + br.size.y * t)       # esquerda
+	p.x = clampf(p.x, sz.x / 2.0 + 8.0, vp.x - sz.x / 2.0 - 8.0)
+	p.y = clampf(p.y, sz.y / 2.0 + 8.0, vp.y - sz.y / 2.0 - 8.0)
+	return p
+
+# Modos de Lei de chefe ativos: o do duelo e, no Irmão, a segunda Lei copiada.
+func law_duels() -> Array:
+	var out: Array = []
+	if current_duel != null:
+		out.append(current_duel)
+	if irmao != null and irmao.second != null:
+		out.append(irmao.second)
+	return out
+
+# O modo ativo daquele chefe (classe exata: DuelBoss é a Floresta), ou null.
+func law_duel_of(cls) -> DuelBase:
+	for d in law_duels():
+		if d.get_script() == cls:
+			return d
+	return null
+
+# Quem decide escuridão/névoa: a Noite da Coruja se ela estiver ativa (pode ser a
+# 2ª Lei do Irmão), senão o modo do duelo (tempestade de areia etc.).
+func fog_duel() -> DuelBase:
+	var owl = law_duel_with(DuelBoss.LAW_OWL)
+	return owl if owl != null else current_duel
+
+# O modo ativo que tem aquela Lei (ids de Lei são únicos entre os chefes), ou null.
+func law_duel_with(law: String) -> DuelBase:
+	for d in law_duels():
+		if d is DuelBoss and (d as DuelBoss).law_id == law:
+			return d
+	return null
+
+# Irmão: tira do quadro inimigo a Lei de chefe que ele estava copiando e põe a nova.
+func replace_enemy_fixed_rules(old_rules: Array, new_rules: Array) -> void:
+	var old_ids: Array = old_rules.map(func(r): return r.id)
+	var kept: Array[RuleCard] = []
+	for r in _enemy_rules:
+		if not old_ids.has(r.id):
+			kept.append(r)
+	for r in new_rules:
+		kept.append(r)
+	_enemy_rules = kept
+	_rebuild_duel_pipeline()
+	if enemy_hud_bar != null:
+		enemy_hud_bar.refresh(_enemy_rules)
+
+# O contador de pepitas da Mina só existe quando a Lei é da Mina; o Irmão pode
+# copiar ela no meio do duelo.
+func ensure_mine_overlay() -> void:
+	if mine_overlay == null and law_duel_of(DuelBossMine) != null:
+		mine_overlay = MineBossOverlay.new()
+		add_child(mine_overlay)
+		mine_overlay.setup(self)
+
 func _on_run_rules_updated() -> void:
 	_rebuild_duel_pipeline()
 	clear_board_selection()
@@ -356,7 +689,7 @@ func _setup_modules(max_dim: int) -> void:
 	add_child(turn_indicator_view)
 	turn_indicator_view.setup(self)
 
-	if current_duel is DuelBossMine:
+	if law_duel_of(DuelBossMine) != null:
 		mine_overlay = MineBossOverlay.new()
 		add_child(mine_overlay)
 		mine_overlay.setup(self)
@@ -437,6 +770,9 @@ func _setup_ui() -> void:
 		boss_banter = BossBanterView.new()
 		add_child(boss_banter)
 		boss_banter.setup(RunManager.map_biome, (current_duel as DuelBoss).law_id)
+		if irmao != null:
+			boss_banter.start_followup = "copy_" + String(irmao.current_biomes()[0])
+			boss_banter.start_followup2 = "copy_" + String(irmao.current_biomes()[1])
 		boss_banter.place_near.call_deferred(enemy_hud_bar.law_board)
 
 	tile_hover_view = BoardTileHoverView.new()
@@ -753,6 +1089,9 @@ func _get_common_piece_positions(team: int) -> Array[Vector2i]:
 
 # O Chefe comenta (se este duelo for de Chefe). Sem efeito nos outros duelos.
 func boss_say(event: String, force: bool = false) -> void:
+	if ele_mode:
+		ele_say(event, force)
+		return
 	if boss_banter != null and is_instance_valid(boss_banter):
 		boss_banter.react(event, force)
 
@@ -870,6 +1209,16 @@ func _on_game_over_action(won: bool) -> void:
 		var modal := BossUnlockModal.new(unlock)
 		add_child(modal)
 		await modal.closed
+
+	# "Ele" derrotado: o final (provisório: a escolha ainda não foi decidida).
+	if ele_mode and won:
+		await _play_ele_ending()
+		MetaProgress.mark_ele_defeated()
+		MetaProgress.ele_won_this_run = true
+		MetaProgress.settle_run(true)
+		RunManager.start_new_run()
+		_go_run_over()
+		return
 
 	# Fim de run (derrota ou Chefe derrotado): paga os Coroas e abre a tela de resumo.
 	if not won:

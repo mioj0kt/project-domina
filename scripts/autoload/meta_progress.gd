@@ -72,6 +72,15 @@ var won_rules: Array[String] = []
 var won_cards: Array[String] = []
 # Biomas cujo Chefe o jogador já derrotou (a 1ª vitória libera Leis e Cartas).
 var defeated_bosses: Array[String] = []
+# O duelo secreto: "ele" já foi derrotado alguma vez (salvo). ele_won_this_run só vale
+# até o settle_run da run em que aconteceu (vai para o resumo do fim de run).
+var ele_defeated: bool = false
+var ele_won_this_run: bool = false
+# Debug: trata o Grimório como completo (testar a passagem para "ele").
+var debug_force_complete: bool = false
+# Debug: atalho para "ele" ao abrir o duelo do Irmão: "pass" = começa a passagem
+# na hora; "duel" = pula a passagem e cai direto no duelo contra ele. Consumido pela cena.
+var debug_ele_start: String = ""
 # Só na sessão: o que a 1ª vitória sobre o Chefe acabou de liberar (a cena do
 # duelo mostra e limpa). {biome, rules, cards, coroas}
 var pending_boss_unlock: Dictionary = {}
@@ -123,6 +132,7 @@ func load_data() -> void:
 	won_rules = _to_str_array(cfg.get_value("meta", "won_rules", []))
 	won_cards = _to_str_array(cfg.get_value("meta", "won_cards", []))
 	defeated_bosses = _to_str_array(cfg.get_value("meta", "defeated_bosses", []))
+	ele_defeated = bool(cfg.get_value("meta", "ele_defeated", false))
 	seen_events = _to_str_array(cfg.get_value("meta", "seen_events", []))
 	_sanitize()
 
@@ -145,6 +155,7 @@ func save_data() -> void:
 	cfg.set_value("meta", "won_rules", won_rules)
 	cfg.set_value("meta", "won_cards", won_cards)
 	cfg.set_value("meta", "defeated_bosses", defeated_bosses)
+	cfg.set_value("meta", "ele_defeated", ele_defeated)
 	cfg.set_value("meta", "seen_events", seen_events)
 	cfg.save(SAVE_PATH)
 
@@ -216,6 +227,8 @@ func reset_all() -> void:
 	won_rules.clear()
 	won_cards.clear()
 	defeated_bosses.clear()
+	ele_defeated = false
+	ele_won_this_run = false
 	seen_events.clear()
 	pending_boss_unlock = {}
 	last_summary = {}
@@ -280,6 +293,16 @@ func lockable_rules_total() -> int:
 
 func lockable_total() -> int:
 	return lockable_cards_total() + lockable_rules_total()
+
+# Tudo do Grimório desbloqueado (Leis e Cartas). É o que abre o caminho até "ele":
+# derrotar o Irmão de novo com o Grimório completo leva ao duelo secreto.
+func grimorio_complete() -> bool:
+	return debug_force_complete or (remaining_of(true) + remaining_of(false)) == 0
+
+func mark_ele_defeated() -> void:
+	if not ele_defeated:
+		ele_defeated = true
+		save_data()
 
 # Quantos itens (Cartas ou Leis) ainda faltam desbloquear.
 func remaining_of(is_rule: bool) -> int:
@@ -623,7 +646,12 @@ func settle_run(won: bool = false, ends_run: bool = true) -> int:
 		"gold": RunManager.gold, "laws": _snapshot_names(RunManager.active_rules),
 		"cards": _snapshot_names(RunManager.player_deck),
 		"discovery": run_discovery_coroas, "discoveries": run_discoveries.duplicate(),
+		# fim da run no Lado de Baixo (o Irmão caiu): o resumo lembra o objetivo
+		"final": won and RunManager.map_biome == "irmao",
+		"remaining_rules": remaining_of(true), "remaining_cards": remaining_of(false),
+		"ele": ele_won_this_run,
 	}
+	ele_won_this_run = false
 	var opened := false
 	if ends_run and not grimorio_unlocked and not _tutorial_on():
 		grimorio_unlocked = true

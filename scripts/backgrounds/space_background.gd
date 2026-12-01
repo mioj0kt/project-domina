@@ -51,6 +51,13 @@ var floater_alpha: float = 1.0
 var biome: String = ""
 # sky_top, sky_bottom, nebulosa A (3 níveis), nebulosa B (3 níveis), estrelas
 const BIOME_SKY: Dictionary = {
+	# O Lado de Baixo (Irmão): céu vinho, nebulosa vermelha como o ambiente da cena do Irmão
+	"irmao": {
+		"top": Color("#170a10"), "bottom": Color("#2a0f16"),
+		"a": [Color(0.70, 0.16, 0.18, 0.05), Color(0.75, 0.18, 0.20, 0.09), Color(0.85, 0.24, 0.24, 0.14)],
+		"b": [Color(0.55, 0.20, 0.45, 0.03), Color(0.58, 0.22, 0.48, 0.06), Color(0.66, 0.28, 0.55, 0.09)],
+		"stars": [Color("#f2e3d0"), Color("#f2e3d0"), Color("#ff9a8a"), Color("#e8857a"), Color("#d9a441"), Color("#efe6cf")],
+	},
 	"floresta": {
 		"top": Color("#0f1a16"), "bottom": Color("#18281f"),
 		"a": [Color(0.28, 0.58, 0.36, 0.05), Color(0.30, 0.62, 0.38, 0.09), Color(0.40, 0.72, 0.46, 0.14)],

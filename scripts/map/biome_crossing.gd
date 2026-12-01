@@ -25,6 +25,7 @@ const ROCK := {
 	"caldeira": ["4a3a46", "31252f", "1f161d"],
 	"costa": ["a08566", "7a6450", "574536"],
 	"arquivo": ["6a4632", "4e3224", "3a241a"],
+	"irmao": ["5a4561", "3a2b41", "241a2b"],
 }
 
 var TILE: float = 78.0

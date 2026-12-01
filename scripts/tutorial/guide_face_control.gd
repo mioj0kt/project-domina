@@ -23,6 +23,7 @@ const TEXTURES := {
 	"boss_caldeira": "res://assets/sprites/retratos/boss_caldeira_talk.png",
 	"boss_costa": "res://assets/sprites/retratos/boss_costa_talk.png",
 	"boss_arquivo": "res://assets/sprites/retratos/boss_arquivo_talk.png",
+	"boss_irmao": "res://assets/sprites/retratos/evil_talk.png",   # o Irmão do Guia (mesmo rosto do tutorial)
 }
 var fallback_tint: Color = Color.WHITE
 const FALLBACK_PATH := "res://assets/sprites/retratos/evil_talk.png"

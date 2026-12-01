@@ -18,6 +18,7 @@ var deck_mgr_ref: CardDeckManager
 var draw_deck_stack: Control
 var discard_deck_stack: Control
 var _discard_widget: Control
+var _piles_row: Control
 var _viewer: CanvasLayer
 var _viewer_grid: GridContainer
 var _viewer_title: Label
@@ -152,6 +153,7 @@ func _build_side_panel() -> void:
 	piles_hbox.add_theme_constant_override("separation", 16)
 	piles_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	side_container.add_child(piles_hbox)
+	_piles_row = piles_hbox
 
 	var draw_pile_widget = _create_pile_display()
 	piles_hbox.add_child(draw_pile_widget)
@@ -161,6 +163,13 @@ func _build_side_panel() -> void:
 	piles_hbox.add_child(discard_pile_widget)
 	discard_deck_stack = discard_pile_widget.get_node("StackContainer")
 	_setup_discard_click(discard_pile_widget)
+
+# Duelo contra "ele": ninguém tem carta, então as pilhas somem (o espaço fica).
+func hide_piles() -> void:
+	if _piles_row != null:
+		_piles_row.modulate.a = 0.0
+	if _discard_widget != null:
+		_discard_widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _create_pile_display(icon_file: String = "") -> Control:
 	var root = Control.new()
