@@ -188,7 +188,46 @@ static func muffle(on: bool, time: float = 0.3) -> void:
 static func set_break(amount: float) -> void:
 	_ensure_inst()
 	if _inst != null:
-		_inst._brk_target = clampf(amount, 0.0, 1.0)
+		_inst._brk_target = 0.0 if _inst._airy else clampf(amount, 0.0, 1.0)
+
+# Suspiro: a música respira (eco largo, graves mais leves) e a quebra some na hora.
+# Usado enquanto as peças estão nas formas do outro tabuleiro (duelo contra "ele").
+static func set_airy(on: bool, time: float = 1.4) -> void:
+	_ensure_inst()
+	if _inst != null:
+		_inst._set_airy.call_deferred(on, time)
+
+var _airy: bool = false
+var _airy_rev: AudioEffectReverb = null
+var _airy_hpf: AudioEffectHighPassFilter = null
+
+func _set_airy(on: bool, time: float) -> void:
+	var bus := AudioServer.get_bus_index("Music")
+	if bus == -1:
+		return
+	if _airy_rev == null:
+		_airy_rev = AudioEffectReverb.new()
+		_airy_rev.room_size = 0.85
+		_airy_rev.damping = 0.25
+		_airy_rev.spread = 1.0
+		_airy_rev.wet = 0.0
+		_airy_rev.dry = 1.0
+		_airy_hpf = AudioEffectHighPassFilter.new()
+		_airy_hpf.cutoff_hz = 20.0
+		AudioServer.add_bus_effect(bus, _airy_hpf)
+		AudioServer.add_bus_effect(bus, _airy_rev)
+	_airy = on
+	if on:
+		# a música para de quebrar na hora
+		_brk = 0.0
+		_brk_target = 0.0
+		if _brk_amp != null:
+			_brk_amp.volume_db = 0.0
+			_brk_pitch.pitch_scale = 1.0
+			_brk_enable(false)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_airy_rev, "wet", 0.38 if on else 0.0, time)
+	tw.tween_property(_airy_hpf, "cutoff_hz", 320.0 if on else 20.0, time)
 
 # Um tranco na música agora (junto com um rasgo de tela): picote rápido.
 static func glitch(strength: float = 1.0) -> void:

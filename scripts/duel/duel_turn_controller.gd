@@ -306,7 +306,7 @@ func handle_cell_click(pos: Vector2i) -> void:
 			# lista não conta (ele não é uma captura de verdade).
 			if was_capture and not promoted:
 				var follow_up_all = board.get_piece_captures(pos.y, pos.x)
-				var follow_up_captures = follow_up_all.filter(func(mv): return mv.get("is_capture", false) and not mv.get("optional", false))
+				var follow_up_captures = follow_up_all.filter(func(mv): return mv.get("is_capture", false) and not mv.get("optional", false) and not mv.get("chess", false))
 				if not follow_up_captures.is_empty():
 					host.multi_jump_tile = pos
 					host.selected_tile = pos
@@ -670,7 +670,7 @@ func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
 
 		if was_capture and not promoted:
 			var follow_ups_all = board.get_piece_captures(target_pos.y, target_pos.x)
-			var follow_ups = follow_ups_all.filter(func(m): return m.get("is_capture", false) and not m.get("optional", false))
+			var follow_ups = follow_ups_all.filter(func(m): return m.get("is_capture", false) and not m.get("optional", false) and not m.get("chess", false))
 			if not follow_ups.is_empty():
 				await get_tree().create_timer(0.25).timeout
 				ai_move = follow_ups[0]

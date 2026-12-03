@@ -141,7 +141,7 @@ static func set_map_face(id: String) -> void:
 ## ganham uma moldura maior em volta, para o chapéu não ser cortado.
 static func map_texture() -> Texture2D:
 	if map_face == "" or not PieceUnlocks.face_unlocked(map_face):
-		return player_texture(false)
+		return _marked_texture()
 	if _map_cache.has(map_face):
 		return _map_cache[map_face]
 	var f: Dictionary = PieceUnlocks.face(map_face)
@@ -169,6 +169,77 @@ static func map_texture() -> Texture2D:
 	var tex := ImageTexture.create_from_image(canvas)
 	_map_cache[map_face] = tex
 	return tex
+
+# Formas do outro tabuleiro (duelo contra "ele"): figura em pé sobre o disco, desenhada
+# nas 4 cores da peça branca + um contorno-marcador; aqui vira a cor do time.
+const CHESS_OUTLINE_SRC := Color8(0x3c, 0x30, 0x28)
+static var _chess_cache: Dictionary = {}
+
+static func chess_texture(team: int, form: String) -> Texture2D:
+	var idx: int = skin_of_team(team)
+	var key: String = "%d_%s_%d" % [idx, form, version]
+	if _chess_cache.has(key):
+		return _chess_cache[key]
+	var path: String = "res://assets/sprites/pieces/xadrez_%s.png" % form
+	if not ResourceLoader.exists(path):
+		return team_texture(team, false)
+	var img: Image = (load(path) as Texture2D).get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var to: Array = _body_ramp(idx)
+	var base: Color = to[0]
+	# contorno: escuro em peça clara; claro em peça escura (a silhueta preta dele precisa ler)
+	var outline: Color = base.darkened(0.6) if base.get_luminance() > 0.3 else Color(0.62, 0.58, 0.7)
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			var c: Color = img.get_pixel(x, y)
+			if c.a <= 0.0:
+				continue
+			if absf(c.r - CHESS_OUTLINE_SRC.r) + absf(c.g - CHESS_OUTLINE_SRC.g) + absf(c.b - CHESS_OUTLINE_SRC.b) < 0.02:
+				img.set_pixel(x, y, outline)
+				continue
+			if idx == 0:
+				continue
+			for k in range(RAMP_SRC.size()):
+				var s: Color = RAMP_SRC[k]
+				if absf(c.r - s.r) + absf(c.g - s.g) + absf(c.b - s.b) < 0.02:
+					var n: Color = to[k]
+					n.a = c.a
+					img.set_pixel(x, y, n)
+					break
+	var tex := ImageTexture.create_from_image(img)
+	_chess_cache[key] = tex
+	return tex
+
+# Aparência padrão no mapa: a peça do jogador com a marca dele, o contorno de um losango
+# entalhado no centro (sulco no tom escuro da própria peça), em qualquer cor de peça.
+static var _marked_tex: Texture2D = null
+static var _marked_ver: int = -1
+
+## A peça do jogador com a marca (losango) nos eventos; com aparência desbloqueada, a peça comum.
+static func player_marked_texture() -> Texture2D:
+	if map_face == "" or not PieceUnlocks.face_unlocked(map_face):
+		return _marked_texture()
+	return player_texture(false)
+
+static func _marked_texture() -> Texture2D:
+	var base: Texture2D = player_texture(false)
+	if base == null:
+		return null
+	if _marked_tex != null and _marked_ver == version:
+		return _marked_tex
+	var img: Image = base.get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	var groove: Color = img.get_pixel(15, 5)     # sulco do aro (o tom mais escuro da peça)
+	for y in range(9, 23):
+		for x in range(9, 23):
+			var d: float = absf(float(x) - 15.5) + absf(float(y) - 15.5)
+			if d > 5.0 and d <= 6.0:
+				img.set_pixel(x, y, groove)
+	_marked_tex = ImageTexture.create_from_image(img)
+	_marked_ver = version
+	return _marked_tex
 
 ## Escala da textura do mapa em relação à peça de 32 px (para desenhar no mesmo tamanho de pixel).
 static func map_texture_scale() -> float:

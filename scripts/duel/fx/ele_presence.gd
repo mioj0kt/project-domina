@@ -89,6 +89,12 @@ func setup(p_host: Node2D) -> void:
 	_fx = _Fx.new()
 	_fx.host = host
 	_fx_layer.add_child(_fx)
+	_calm = _Calm.new()
+	_calm.host = host
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_calm.material = add_mat
+	_fx_layer.add_child(_calm)
 	_eye_layer = CanvasLayer.new()
 	_eye_layer.layer = -79   # atrás do tabuleiro, na frente do escuro (-80)
 	add_child(_eye_layer)
@@ -120,6 +126,8 @@ func _count(team: int) -> int:
 
 func stop() -> void:
 	_stopped = true
+	if _chess_left > 0:
+		_chess_clear_forms()
 	_tear.visible = false
 	_fx.visions.clear()
 	_fx.ghost_pieces = false
@@ -151,14 +159,16 @@ func _process(delta: float) -> void:
 	if danger >= 3:
 		stage = 3
 	host.ele_grow = stage >= 1
-	_eye.target = [0.0, 0.0, 0.25, 1.0][danger]
+	_eye.target = 0.0 if _chess_left > 0 else [0.0, 0.0, 0.25, 1.0][danger]
 	# quanto mais perto o jogador está de vencer, mais ele aparece como é
 	var reveal: float = clampf((1.0 - frac) / 0.85, 0.0, 1.0)
 	_fx.reveal = reveal
 	_eye.reveal = reveal
 	# a música dele quebra junto (começa quando ele já perdeu umas peças)
 	Music.set_break(clampf((reveal - 0.1) / 0.9, 0.0, 1.0))
-	_fx.ghost_pieces = danger >= 3
+	_fx.ghost_pieces = danger >= 3 and _chess_left <= 0
+	if _calm != null:
+		_calm.a = move_toward(_calm.a, 1.0 if _chess_left > 0 else 0.0, delta * (0.8 if _chess_left > 0 else 1.6))
 	# lances: conta quando a vez muda; ele fala quando volta a vez do jogador
 	if host.current_turn != _last_turn:
 		_last_turn = host.current_turn
@@ -166,8 +176,142 @@ func _process(delta: float) -> void:
 		if host.current_turn == host.human_team:
 			_since_story += 1
 			_since_words += 1
+			_chess_tick(reveal)
 			_maybe_talk()
-	_glitches(delta)
+	if _chess_left <= 0:
+		_glitches(delta)
+
+# --- as formas do outro tabuleiro -------------------------------------------------
+# De vez em quando o mundo dele cede de verdade: por 2 rodadas, TODAS as peças (dele e
+# do jogador) viram formas de "lá", sorteadas (a Dama vira a coroa), e andam como elas,
+# em qualquer casa. Quanto mais perto o jogador está de vencer, mais seguido acontece.
+# Na volta, peça parada em casa clara escorrega para uma casa escura livre colada nela;
+# se não houver, ela se desmancha ("a forma não fechou").
+const CHESS_ROUNDS: int = 2
+const CHESS_POOL: Array[String] = ["peao", "peao", "torre", "cavalo", "bispo", "rei"]
+var _chess_left: int = 0      # vezes do jogador que ainda faltam na transição
+var _chess_count: int = 0     # quantas transições já aconteceram neste duelo
+var _calm: _Calm = null       # a luz do suspiro
+var _chess_cool: int = 3      # vezes do jogador até poder acontecer de novo
+var _dark_par: int = 1
+
+func _chess_tick(reveal: float) -> void:
+	if _chess_left > 0:
+		_chess_left -= 1
+		if _chess_left == 0:
+			_chess_end()
+		return
+	if stage < 1:
+		return
+	_chess_cool -= 1
+	if _chess_cool > 0:
+		return
+	var chance: float = clampf(0.12 + 0.6 * reveal, 0.0, 0.8)
+	if randf() < chance:
+		_chess_start()
+
+func _cell_center(p: Vector2i) -> Vector2:
+	return host.board_offset + Vector2(p.x * host.cell_size + host.cell_size / 2.0, p.y * host.cell_size + host.cell_size / 2.0)
+
+func _chess_start() -> void:
+	var b: Board = host.board
+	_dark_par = -1
+	for r in range(b.rows):
+		for c in range(b.cols):
+			var p: BoardPiece = b.grid[r][c]
+			if p == Board.EMPTY or (p.owner_team != host.human_team and p.owner_team != host.ai_team):
+				continue
+			if _dark_par < 0:
+				_dark_par = (r + c) % 2
+			p.chess_form = "rainha" if p.is_king else CHESS_POOL[randi() % CHESS_POOL.size()]
+			var col: Color = Color(1.0, 0.95, 0.8) if p.owner_team == host.human_team else Color(0.55, 0.5, 0.65)
+			Juice.burst(host, _cell_center(Vector2i(c, r)), col, 6, 120.0, 0.4, maxf(2.0, host.cell_size / 24.0), 200.0, 60.0)
+	if _dark_par < 0:
+		return
+	_chess_left = CHESS_ROUNDS
+	_chess_count += 1
+	DuelEle.chess_active = true
+	host.selected_tile = Vector2i(-1, -1)
+	host.valid_moves_for_selected = []
+	# um suspiro: o mundo dele para de quebrar, tudo clareia e a música respira
+	_tear.visible = false
+	_fx.visions.clear()
+	Music.set_break(0.0)
+	Music.set_airy(true)
+	if _calm != null:
+		_calm.puff()
+	Sfx.play("vento_nascer", -10.0, 1.25)
+	Sfx.play("coroar", -8.0, 0.8)
+	if host.rule_banner_view != null:
+		host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(int(b.cols / 2.0), int(b.rows / 2.0))), "O OUTRO TABULEIRO", Color(0.85, 0.8, 1.0))
+	host.ele_say("chess_start", true)
+
+# O que ele diz quando o mundo volta ao normal pela primeira vez.
+const FIRST_RETURN: Array = [
+	["VOCÊ VIU", "Você viu como é lindo?"],
+	["PRIMEIRA MÃO", "Pudemos sentir em primeira mão."],
+	["LÁ", "É para lá que a gente vai."],
+]
+
+func _chess_clear_forms() -> void:
+	var b: Board = host.board
+	for r in range(b.rows):
+		for c in range(b.cols):
+			var p: BoardPiece = b.grid[r][c]
+			if p != Board.EMPTY:
+				p.chess_form = ""
+	_chess_left = 0
+	DuelEle.chess_active = false
+	Music.set_airy(false, 0.3)
+
+func _chess_end() -> void:
+	var b: Board = host.board
+	var lost: Array = []
+	# primeiro tira as formas; depois resolve quem ficou em casa clara
+	var stray: Array = []
+	for r in range(b.rows):
+		for c in range(b.cols):
+			var p: BoardPiece = b.grid[r][c]
+			if p == Board.EMPTY:
+				continue
+			p.chess_form = ""
+			if (r + c) % 2 != _dark_par:
+				stray.append(Vector2i(c, r))
+	stray.shuffle()
+	for pos in stray:
+		var p: BoardPiece = b.grid[pos.y][pos.x]
+		var spots: Array = []
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var t: Vector2i = pos + d
+			if b.is_valid_pos(t.y, t.x) and b.grid[t.y][t.x] == Board.EMPTY:
+				spots.append(t)
+		if spots.is_empty():
+			# a forma não fechou: a peça se desmancha
+			b.grid[pos.y][pos.x] = Board.EMPTY
+			b.piece_destroyed.emit(pos, p)
+			lost.append(pos)
+			continue
+		var to: Vector2i = spots[randi() % spots.size()]
+		b.grid[pos.y][pos.x] = Board.EMPTY
+		b.grid[to.y][to.x] = p
+		Juice.ring(host, _cell_center(to), host.cell_size * 0.45, Color(0.85, 0.8, 1.0), 3.0, 0.3)
+		# escorregou para a última fileira: coroa
+		b.crown_if_reached_end(to)
+	DuelEle.chess_active = false
+	Music.set_airy(false, 0.8)
+	_chess_cool = int(lerpf(6.0, 2.0, clampf(_fx.reveal, 0.0, 1.0)))
+	host.selected_tile = Vector2i(-1, -1)
+	host.valid_moves_for_selected = []
+	_tear_burst()
+	if host.rule_banner_view != null:
+		host.rule_banner_view.pop_rule_trigger(_cell_center(Vector2i(int(b.cols / 2.0), int(b.rows / 2.0))),
+			"A FORMA NÃO FECHOU" if not lost.is_empty() else "DE VOLTA AOS DISCOS", Color(0.7, 0.65, 0.85))
+	if _chess_count == 1 and not _talking:
+		_story(FIRST_RETURN)
+	else:
+		host.ele_say("chess_end", true)
+	if host.turn_controller != null:
+		host.turn_controller.check_elimination()
 
 # --- a conversa ----------------------------------------------------------------
 
@@ -572,3 +716,44 @@ class _Eye extends Node2D:
 		var sz: Vector2 = tex.get_size() * px
 		var a: float = clampf(k, 0.0, 1.0) * (0.10 + 0.03 * sin(_t * 1.3))
 		draw_texture_rect(tex, Rect2((vp / 2.0 - sz / 2.0).round(), sz), false, Color(1, 1, 1, a))
+
+
+# A luz do suspiro: um clarão suave por cima do tabuleiro (modo de soma, então clareia
+# sem esconder nada) e partículas de luz subindo devagar, como poeira num raio de sol.
+class _Calm extends Node2D:
+	var host: Node2D
+	var a: float = 0.0
+	var _puff: float = 0.0
+	var _motes: Array = []
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		for i in range(70):
+			_motes.append([randf(), randf(), randf_range(0.015, 0.05), randf() * TAU, randi() % 3])
+
+	func puff() -> void:
+		_puff = 1.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_puff = move_toward(_puff, 0.0, delta * 0.9)
+		for m in _motes:
+			m[1] = fposmod(float(m[1]) - float(m[2]) * delta, 1.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		if a <= 0.01 and _puff <= 0.01:
+			return
+		var vp: Vector2 = get_viewport_rect().size
+		var k: float = a * (0.85 + 0.15 * sin(_t * 0.7))
+		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.16, 0.14, 0.11) * k + Color(0.3, 0.28, 0.24) * _puff)
+		if a <= 0.01:
+			return
+		var u: float = maxf(2.0, roundf(vp.y / 360.0))
+		for m in _motes:
+			var x: float = float(m[0]) * vp.x + sin(_t * 0.6 + float(m[3])) * 18.0
+			var y: float = float(m[1]) * vp.y
+			var tw: float = 0.5 + 0.5 * sin(_t * 2.0 + float(m[3]))
+			var c: Color = [Color(0.5, 0.46, 0.36), Color(0.36, 0.34, 0.3), Color(0.55, 0.5, 0.42)][int(m[4])] * (a * tw)
+			draw_rect(Rect2(Vector2(x, y).snapped(Vector2(u, u)), Vector2(u, u)), c)
+

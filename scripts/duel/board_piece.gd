@@ -25,7 +25,10 @@ var is_cactus: bool = false
 # Rocha do Desabamento (chefe da Mina): também é uma "árvore" neutra (bloqueia,
 # qualquer lado derruba pulando por cima, opcional); só muda o desenho.
 var is_rock: bool = false
-var is_shelf: bool = false   # Arquivo das Horas: estante com rodinhas que desliza pela coluna (GearMod)
+var is_shelf: bool = false
+# Duelo contra "ele": forma do outro tabuleiro que a peça assume por alguns turnos
+# ("peao", "torre", "cavalo", "bispo", "rainha", "rei"; "" = disco normal).
+var chess_form: String = ""   # Arquivo das Horas: estante com rodinhas que desliza pela coluna (GearMod)
 # Lampião (chefe da Mina): a peça presa (rooted_turns) está ofuscada pela luz,
 # não enraizada — só muda o desenho do status.
 var dazzled: bool = false
@@ -165,4 +168,5 @@ func clone() -> BoardPiece:
 	copy.clocked = clocked
 	copy.bookmark_turns = bookmark_turns
 	copy.bookmark_pos = bookmark_pos
+	copy.chess_form = chess_form
 	return copy

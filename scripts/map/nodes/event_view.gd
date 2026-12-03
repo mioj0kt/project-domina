@@ -23,6 +23,10 @@ const CHEST_LOSS_GOLD: int = 8
 const MERCHANT_BUY_COST: int = 12
 const MERCHANT_SELL_GOLD: int = 20
 const ALTAR_PRAYER_GOLD: int = 15
+# Altares de Lei do Cume, da Costa e do Arquivo (cópias do Altar das Leis da mata)
+const ICE_ALTAR_GOLD: int = 15
+const TIDE_ALTAR_GOLD: int = 15
+const ARCHIVE_ALTAR_GOLD: int = 15
 const FORGE_COST: int = 6
 const FORGE_HELP_GOLD: int = 10
 # Tomo: carta épica / perde ouro / o resto é EMBOSCADA (guardiões).
@@ -292,7 +296,7 @@ var _beat_done: bool = false   # a narração da opção já tocou (não repetir
 const SCAVENGE_TEXT := {
 	"chest": "",   # a narração da escolha já conta a cena
 	"mushrooms": "Embaixo de um chapéu de cogumelo, sem pisar no círculo, tem uma carta seca e inteira.",
-	"sandstorm": "Nos destroços que a tempestade espalhou, uma carta presa entre duas tábuas.",
+	"sandstorm": "Por baixo da areia, o último entalhe: um olho aberto, ocupando a pedra toda. Encaixada na pupila, uma carta.",
 	"crystal_vein": "Dentro do cristal, como um inseto no âmbar, uma carta. Ela sai inteira.",
 	"cable_car": "A caixa do operador abre facilmente. Lá dentro tem uma carta.",
 	"geyser": "Entre um jato e outro, você descola uma carta grudada na pedra quente.",
@@ -392,7 +396,7 @@ func _show_stage_choices() -> void:
 		var req: String = choice.get("requires", "")
 		var ok: bool = _requirement_met(req)
 		list.append({"id": choice["id"], "label": choice["label"], "hint": choice["hint"] if ok else _requirement_text(req),
-			"enabled": ok, "color": _choice_color(choice["id"])})
+			"enabled": ok, "color": _choice_color(choice["id"], String(choice.get("hint", "")))})
 	stage.show_choices("O que você faz?", list)
 
 # A roleta (LuckWheel) girando sobre o palco até o desfecho já sorteado.
@@ -584,7 +588,7 @@ func _build_events() -> Array[Dictionary]:
 		},
 		{
 			"id": "monk", "title": "MONGE ERMITÃO",
-			"text": "Um monge de olhos fechados medita embaixo de uma árvore velha, cercado de pergaminhos. Diz que as suas Leis podiam ser melhores.",
+			"text": "Um monge de olhos fechados medita embaixo de uma árvore velha, cercado de pergaminhos. Ele não escreve Lei nova, mas sabe de cor as antigas e troca uma das suas por outra.",
 			"choices": [
 				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "alms", "label": "AJUDAR NO JARDIM", "hint": "Ele paga o serviço: +%d ouro" % MONK_ALMS_GOLD},
@@ -629,11 +633,11 @@ func _build_events() -> Array[Dictionary]:
 		},
 		{
 			"id": "sandstorm", "biome": "deserto", "title": "TEMPESTADE DE AREIA",
-			"text": "O céu virou uma parede laranja. Tem uma torre em ruínas logo ali. O vento pode desenterrar um tesouro, ou te enterrar.",
+			"text": "A tempestade te empurrou para dentro de umas ruínas. Nas paredes, entalhes de um disco que via outra coisa. No meio da sala, uma pedra coberta de areia.",
 			"choices": [
-				{"id": "cross", "label": "ATRAVESSAR A TEMPESTADE", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(STORM_WIN_CHANCE), STORM_WIN_GOLD, _pct(STORM_LOSS_CHANCE), STORM_LOSS_GOLD, _pct(1.0 - STORM_WIN_CHANCE - STORM_LOSS_CHANCE)]},
-				{"id": "shelter", "label": "ABRIGAR-SE NA TORRE", "hint": "+%d ouro" % STORM_SHELTER_GOLD},
-				{"id": "scavenge", "label": "REVIRAR OS DESTROÇOS", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
+				{"id": "cross", "label": "SAIR NA TEMPESTADE", "hint": "%d%%: +%d ouro  /  %d%%: -%d ouro  /  %d%%: EMBOSCADA" % [_pct(STORM_WIN_CHANCE), STORM_WIN_GOLD, _pct(STORM_LOSS_CHANCE), STORM_LOSS_GOLD, _pct(1.0 - STORM_WIN_CHANCE - STORM_LOSS_CHANCE)]},
+				{"id": "shelter", "label": "ESPERAR O VENTO PASSAR", "hint": "+%d ouro" % STORM_SHELTER_GOLD},
+				{"id": "scavenge", "label": "TIRAR A AREIA DA PEDRA", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
 			]
 		},
 		{
@@ -664,7 +668,7 @@ func _build_events() -> Array[Dictionary]:
 		},
 		{
 			"id": "scribe", "biome": "deserto", "title": "ESCRIBA DE PAPIRO",
-			"text": "Um escriba sentado sobre uma pilha de papiros. Diz que as suas Leis foram escritas com pressa, e que reescreve uma por um preço justo.",
+			"text": "Um escriba sentado sobre uma pilha de papiros. Lei nova ele não escreve mais, mas sabe de cor as que já existem, e troca uma das suas por outra.",
 			"choices": [
 				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "alms", "label": "ORGANIZAR OS PAPIROS", "hint": "Ele paga o serviço: +%d ouro" % SCRIBE_ALMS_GOLD},
@@ -862,6 +866,14 @@ func _build_events() -> Array[Dictionary]:
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
+		{
+			"id": "ice_altar", "biome": "cume", "title": "O ALTAR DE GELO",
+			"text": "Um altar de pedra preso no gelo, com uma runa azul pulsando por baixo da neve. Ele já não faz Lei nenhuma: só entrega o pedaço que guardou, em troca de uma carta.",
+			"choices": [
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Escolha uma carta em troca de 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "chip", "label": "QUEBRAR O GELO DA BASE", "hint": "+%d ouro" % ICE_ALTAR_GOLD},
+			]
+		},
 		# ---------------- Caldeira ----------------
 		{
 			"id": "lost_forge", "biome": "caldeira", "title": "A FORJA ESQUECIDA",
@@ -1015,7 +1027,23 @@ func _build_events() -> Array[Dictionary]:
 				{"id": "erase", "label": "APAGAR COM O PÉ", "hint": "EMBOSCADA"},
 			]
 		},
+		{
+			"id": "tide_altar", "biome": "costa", "title": "O ALTAR DA MARÉ",
+			"text": "Um altar de pedra coberto de cracas, que a maré cobre e descobre. Ele já não faz Lei nenhuma: só entrega o pedaço que guardou, em troca de uma carta.",
+			"choices": [
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Escolha uma carta em troca de 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "comb", "label": "CATAR AS CONCHAS DA BASE", "hint": "+%d ouro" % TIDE_ALTAR_GOLD},
+			]
+		},
 		# ---------------- Arquivo das Horas ----------------
+		{
+			"id": "archive_altar", "biome": "arquivo", "title": "O ALTAR DO ARQUIVO",
+			"text": "No meio das estantes, um altar de pedra coberto de fichas e lacres. Ele já não aceita pedidos novos: só entrega o pedaço de Lei que tem arquivado, em troca de uma carta.",
+			"choices": [
+				{"id": "offer", "label": "OFERECER UMA CARTA", "hint": "Escolha uma carta em troca de 1 Lei nova", "requires": "deck_%d" % MIN_DECK_FOR_SACRIFICE, "pick": "card"},
+				{"id": "file", "label": "ORGANIZAR AS FICHAS", "hint": "+%d ouro" % ARCHIVE_ALTAR_GOLD},
+			]
+		},
 		{
 			"id": "late_fee", "biome": "arquivo", "title": "A MULTA POR ATRASO",
 			"text": "Um fiscal de óculos fundo de garrafa, atrás de um carimbo enorme, diz que você tem um livro atrasado.",
@@ -1072,7 +1100,7 @@ func _build_events() -> Array[Dictionary]:
 		},
 		{
 			"id": "blank_book", "biome": "arquivo", "title": "O LIVRO EM BRANCO",
-			"text": "Num atril, um livro com todas as páginas em branco. Ele escreve sozinho o nome de uma das suas Leis, e apaga.",
+			"text": "Num atril, um livro com todas as páginas em branco. Ele escreve sozinho o nome de uma das suas Leis, e apaga. A letra é de antes de os altares fecharem.",
 			"choices": [
 				{"id": "swap", "label": "REESCREVER UMA LEI", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
 				{"id": "tear", "label": "ARRANCAR AS PÁGINAS", "hint": "Escolha 1 entre 3 cartas comuns", "pick": "offer:0:0"},
@@ -1182,6 +1210,7 @@ const EVENT_TINTS := {
 	"lighthouse_inside": Color("#c4583e"), "clock_tower": Color("#c8962a"), "chronicler_study": Color("#6a4632"),
 	"crab_realtor": Color("#d9704a"), "sleepy_lifeguard": Color("#d8a028"), "tideline_pieces": Color("#9a8f70"), "tide_scribe": Color("#b89f6a"),
 	"late_fee": Color("#4aa070"), "quiet_room": Color("#7a8a5a"), "rejected_section": Color("#9a3a3a"), "seer_chapel": Color("#4a5568"),
+	"ice_altar": Color("#5a9ad0"), "tide_altar": Color("#3f9aa6"), "archive_altar": Color("#b48836"),
 	"ore_cart": Color("#8a6a3a"), "echo_chamber": Color("#5a4a9a"), "prospectors": Color("#7a4a3a"), "mirror_altar": Color("#4a9a8a"),
 }
 
@@ -1449,12 +1478,19 @@ func _show_event() -> void:
 		btn.custom_minimum_size = Vector2(CHOICE_W, 0 if n > 3 else 140)
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		btn.add_theme_font_size_override("font_size", 34)
-		PixelUI.skin_button(btn, _choice_color(choice["id"]))
+		PixelUI.skin_button(btn, _choice_color(choice["id"], String(choice.get("hint", ""))))
 		btn.disabled = not available
 		btn.pressed.connect(_on_choice_pressed.bind(choice["id"]))
 		choices_box.add_child(btn)
 
-func _choice_color(choice_id: String) -> Color:
+# Cor do botão da escolha. Vale primeiro o que a dica promete, para todo evento seguir a
+# mesma regra: EMBOSCADA garantida = vermelho; sorte (dica com %) = laranja.
+func _choice_color(choice_id: String, hint: String = "") -> Color:
+	var hu: String = hint.to_upper()
+	if hu.contains("EMBOSCADA") and not hu.contains("%"):
+		return Color(0.85, 0.35, 0.35)
+	if hu.contains("%"):
+		return Color(0.9, 0.5, 0.3)
 	match choice_id:
 		"skip": return Color(0.45, 0.45, 0.5)
 		"pry", "tome", "rob", "search", "eat", "potion", "drink", "wish", "run", "open", "time", "shadow", "cross", "mix", "light", "descend", "pack", "soak", "follow", "ride", "ring", "fish", "jump", "egg", "grab", "plug", "flip", "dive", "wind": return Color(0.9, 0.5, 0.3)
@@ -2127,10 +2163,10 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 		"sandstorm":
 			if choice_id == "shelter":
 				RunManager.add_gold(STORM_SHELTER_GOLD)
-				return "Você espera dentro da torre. Quando o vento passa, a areia na porta deixou moedas à mostra: +%d de ouro." % STORM_SHELTER_GOLD
+				return "Você espera encostado na pedra, ouvindo a areia bater lá fora. Quando o vento passa, a duna da entrada baixou e deixou moedas à mostra: +%d de ouro." % STORM_SHELTER_GOLD
 			if outcome == "win":
 				RunManager.add_gold(STORM_WIN_GOLD)
-				return "O vento varre uma duna inteira e deixa um baú à mostra: +%d de ouro." % STORM_WIN_GOLD
+				return "Lá fora, o vento varre uma duna inteira e deixa um baú à mostra: +%d de ouro." % STORM_WIN_GOLD
 			if outcome == "loss":
 				return "A areia rasga a sua bolsa e %d de ouro voam com o vento." % _lose_gold(STORM_LOSS_GOLD)
 			return _start_ambush("ambushed", STORM_AMBUSH_BONUS, "Da cortina de areia saem peças escuras que usavam a tempestade de esconderijo!")
@@ -2399,7 +2435,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 		"blank_book":
 			if choice_id == "tear":
 				return "As páginas saem em branco, menos uma. Nela, desenhada à mão, uma carta inteira. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "DA PÁGINA")
-			return _monk_swap_law("O livro")
+			return _monk_swap_law("O livro", "O livro escreve por cima da sua Lei uma outra, antiga, copiada ali antes de os altares fecharem:")
 		"crab_realtor":
 			if choice_id == "buy":
 				RunManager.spend_gold(CRAB_BUY_COST)
@@ -2461,7 +2497,7 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 		"seer_chapel":
 			var saida: String = " A devota mais velha, sem levantar os olhos: \"Quando ele voltar, ele vai levar quem acreditou primeiro. Ele prometeu.\""
 			if choice_id == "candle":
-				return "Ela encosta a borda dela na sua, como quem abençoa. \"Ele vai ver essa luz. Ele vê tudo, agora.\" %s%s" % [_give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "BÊNÇÃO"), saida]
+				return "Ela encosta a borda dela na sua, como quem abençoa. \"Ele vai ver essa luz. Ele sempre viu mais que a gente.\" %s%s" % [_give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "BÊNÇÃO"), saida]
 			if choice_id == "shadow":
 				return "A sombra para de mudar, só por um instante, numa forma alta que você não reconhece. Os devotos param de rezar ao mesmo tempo. \"Ela nunca para pra ninguém.\" A devota tira uma Lei de baixo do pedestal: \"Ele deixou essa pra quem fizesse a sombra parar.\" %s%s" % [_give_random_law(), saida]
 			return _start_ambush("ambushed", CHAPEL_AMBUSH_BONUS, "A pedra está quente, como uma peça que acabou de ser jogada. A estátua racha e de dentro escorre escuridão. Os devotos se levantam devagar: \"Você não devia ter tocado nele.\"")
@@ -2536,6 +2572,30 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 				preview_hbox.add_child(_labeled_card_visual("DERRETIDA", melted, Color(1.0, 0.6, 0.6, 0.8)))
 				return "A carta afunda no metal e sai do outro lado como lingote: +%d de ouro." % melt_gold
 			return "Você não tem nada que valha a pena derreter."
+		"ice_altar":
+			if choice_id == "chip":
+				RunManager.add_gold(ICE_ALTAR_GOLD)
+				return "Embaixo do gelo da base, moedas congeladas de quem passou antes: +%d de ouro." % ICE_ALTAR_GOLD
+			var offered_i = _take_chosen_card()
+			if offered_i != null:
+				preview_hbox.add_child(_labeled_card_visual("OFERECIDA", offered_i, Color(1.0, 0.6, 0.6, 0.8)))
+			return "A runa engole a carta, o gelo estala e devolve o pedaço de Lei que o altar guardava. %s" % _give_random_law()
+		"tide_altar":
+			if choice_id == "comb":
+				RunManager.add_gold(TIDE_ALTAR_GOLD)
+				return "Entre as conchas grudadas na pedra, moedas que a maré deixou: +%d de ouro." % TIDE_ALTAR_GOLD
+			var offered_t = _take_chosen_card()
+			if offered_t != null:
+				preview_hbox.add_child(_labeled_card_visual("OFERECIDA", offered_t, Color(1.0, 0.6, 0.6, 0.8)))
+			return "Uma onda pequena leva a carta pra dentro da pedra. Quando volta, traz o pedaço de Lei que o altar guardava. %s" % _give_random_law()
+		"archive_altar":
+			if choice_id == "file":
+				RunManager.add_gold(ARCHIVE_ALTAR_GOLD)
+				return "Você põe as fichas em ordem. Entre elas, moedas de quem pagou a taxa e nunca voltou: +%d de ouro." % ARCHIVE_ALTAR_GOLD
+			var offered_a = _take_chosen_card()
+			if offered_a != null:
+				preview_hbox.add_child(_labeled_card_visual("OFERECIDA", offered_a, Color(1.0, 0.6, 0.6, 0.8)))
+			return "A gaveta engole a carta, carimba e devolve o pedaço de Lei que estava arquivado. %s" % _give_random_law()
 		"ash_altar":
 			if choice_id == "sweep":
 				RunManager.add_gold(ASH_SWEEP_GOLD)
@@ -2679,8 +2739,9 @@ func _nomad_swap() -> String:
 	var res: String = _hunter_swap(NOMAD_SWAP_COST, "O nômade")
 	return res
 
-# Monge: revoga 1 Lei aleatória e entrega outra que o jogador ainda não tem.
-func _monk_swap_law(who: String = "O monge") -> String:
+# Monge/escriba/livro: troca 1 Lei por outra que o jogador ainda não tem. Ninguém escreve
+# Lei nova (os altares recusam desde a ordem dele): é sempre uma Lei que já existia.
+func _monk_swap_law(who: String = "O monge", done: String = "") -> String:
 	if RunManager.active_rules.is_empty():
 		return "%s não encontra nenhuma Lei sua para reescrever." % who
 	var old_rule: RuleCard = RunManager.active_rules[randi() % RunManager.active_rules.size()]
@@ -2701,7 +2762,7 @@ func _monk_swap_law(who: String = "O monge") -> String:
 		if RunManager.add_rule(cand):
 			_add_transform(_law_visual(old_rule, TRANSFORM_LAW_SCALE), _law_visual(cand, TRANSFORM_LAW_SCALE), "law",
 				Color(0.72, 0.55, 1.0), "REVOGADA", "NOVA LEI")
-			return "%s reescreve a Lei que você escolheu:" % who
+			return done if done != "" else "%s troca a sua Lei por outra que já existia e que ele sabe de cor:" % who
 	# Nenhuma serviu (todas incompatíveis ou sem opções): devolve a original.
 	RunManager.add_rule(old_rule)
 	return "%s não acha Lei melhor pra você." % who

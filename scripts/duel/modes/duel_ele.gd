@@ -29,7 +29,13 @@ func get_status_text() -> String:
 	return ""
 
 # Perfil da IA dele: a busca mais funda do jogo e nenhuma folga.
+# Durante a transição para as formas do outro tabuleiro (EleChess) ele joga mal de
+# propósito: busca rasa, folga grande e erros de vez em quando.
+static var chess_active: bool = false
+
 static func ai_profile() -> Dictionary:
+	if chess_active:
+		return {"depth": 1, "tolerance": 9.0, "blunder": 0.35, "cards": false}
 	# (o controller NÃO desconta 1 no tabuleiro 10x10 para ele, como faz com os chefes)
 	return {"depth": 4, "tolerance": 0.0, "blunder": 0.0, "cards": false}
 
@@ -66,6 +72,8 @@ const REACT: Dictionary = {
 	"boss_low": [["QUASE", "Parte de mim quer que você vença."]],
 	"sudden_death": [["SEM PRESSA", "Sem pressa. Eu esperei séculos por você."]],
 	"win": [["O RITUAL", "Você é digno. Terminaremos o ritual agora."]],
+	"chess_start": [["LÁ", "É assim lá. Sente?"], ["OLHA", "Olha o que a gente seria."], ["CRESCER", "Cada uma do seu jeito. Viu?"]],
+	"chess_end": [["NÃO FECHOU", "A forma não fechou. Nunca fecha."], ["AINDA NÃO", "Ainda não. Mas foi quase."]],
 	"lose": [["DE NOVO", "Este corpo se desfaz. O Oráculo vai fazer outro."]],
 }
 
@@ -74,7 +82,7 @@ const REACT: Dictionary = {
 const STORY: Array = [
 	[   # fase 1
 		[["EU ERA", "Eu era uma peça comum, igual a você."], ["AS VISÕES", "Um dia comecei a ver outro tabuleiro."], ["LÁ", "Lá, cada peça anda do seu jeito."]],
-		[["O RITUAL", "Eu tentei juntar todas as Leis sozinho."], ["NÃO DEU", "Não deu certo. Faltava alguém de fora."], ["VOCÊ", "Faltava você."]],
+		[["O RITUAL", "Eu tentei ser o corpo do ritual."], ["NÃO DEU", "Não deu certo. Faltava alguém de fora."], ["VOCÊ", "Faltava você."]],
 		[["OS ESCRIBAS", "Eu mandei os escribas pararem de escrever Leis novas."], ["OS ALTARES", "E mandei os altares recusarem tudo o que eles escrevessem."], ["O MOTIVO", "Sem Leis novas sendo fabricadas, ficava mais fácil juntar todas."]],
 	],
 	[   # fase 2

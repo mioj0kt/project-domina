@@ -7,6 +7,9 @@ static func get_piece_texture(piece_obj: BoardPiece) -> Texture2D:
 	if piece_obj == null:
 		return null
 
+	# Duelo contra "ele": peça na forma do outro tabuleiro
+	if piece_obj.chess_form != "" and (piece_obj.owner_team == Board.WHITE or piece_obj.owner_team == Board.BLACK):
+		return PieceSkin.chess_texture(piece_obj.owner_team, piece_obj.chess_form)
 	# Peças comuns e Damas: cor escolhida pelo jogador (PieceSkin).
 	if not piece_obj.is_mummy and (piece_obj.owner_team == Board.WHITE or piece_obj.owner_team == Board.BLACK):
 		return PieceSkin.team_texture(piece_obj.owner_team, piece_obj.is_king)

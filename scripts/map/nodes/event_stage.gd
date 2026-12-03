@@ -78,6 +78,20 @@ const BUILDINGS: Dictionary = {
 			["poste_relogio", Vector2(3.9, 0.5), true], ["banco", Vector2(5.2, 1.3), false]],
 		"special": {Vector2i(0, -1): "escura_tapete", Vector2i(1, -1): "escura_tapete", Vector2i(2, -1): "escura_tapete", Vector2i(1, 0): "clara_passadeira", Vector2i(1, 1): "escura_passadeira", Vector2i(1, 2): "clara_passadeira", Vector2i(1, 3): "escura_passadeira", Vector2i(1, 4): "clara_passadeira", Vector2i(1, 5): "escura_passadeira", Vector2i(1, 6): "clara_passadeira"},
 		"pool_l": ["00", "00", "00", "01", "01", "02", "03"], "pool_d": ["00", "00", "00", "01", "01", "02", "03"]},
+	# Tempestade de Areia: a tempestade chega, a peça corre para dentro das ruínas
+	# e lá dentro os entalhes da parede contam as visões dele.
+	"sandstorm": {"dir": BLD_DIR, "pre": "ruina_", "cell": Vector2i(1, -2), "door_off": Vector2(55, 60), "door_y": 14.0, "half": 70.0,
+		"light_off": Vector2(-5, 30), "tint": Color(0.6, 0.42, 0.22), "flash": Color(1.0, 0.72, 0.4),
+		"room": Color(0.14, 0.07, 0.02, 0.24), "dark": Color(0.06, 0.035, 0.02), "window": 4,
+		"target": ["estela", Vector2i(1, -1)],
+		"murals": {1: "mural_1", 2: "mural_2", 3: "mural_3", 5: "mural_4", 6: "mural_5"},
+		"props": [["coluna", Vector2(-0.55, -1.5), false], ["coluna", Vector2(2.55, -1.5), true], ["braseiro", Vector2(0.1, -1.15), false], ["braseiro", Vector2(1.9, -1.15), true],
+			["coluna_quebrada", Vector2(-5.7, -1.3), false], ["vaso", Vector2(5.9, -1.2), false], ["escombros", Vector2(-5.2, 2.6), false],
+			["monte_areia", Vector2(4.6, 3.2), false], ["vaso", Vector2(-6.2, 0.9), true], ["coluna_quebrada", Vector2(6.1, 1.6), true], ["monte_areia", Vector2(-3.4, 4.4), true], ["monte_areia", Vector2(0.1, -0.55), false], ["monte_areia", Vector2(2.0, -0.6), true]],
+		"out": [["coluna_caida", Vector2(-3.6, -0.3), false], ["obelisco", Vector2(-1.9, 0.4), false], ["disco_pedra", Vector2(4.8, 0.9), false],
+			["duna", Vector2(5.2, -0.5), false], ["duna", Vector2(-4.8, 1.2), true]],
+		"special": {Vector2i(1, 0): "clara_passadeira", Vector2i(1, 1): "escura_passadeira", Vector2i(1, 2): "clara_passadeira", Vector2i(1, 3): "escura_passadeira", Vector2i(1, 4): "clara_passadeira", Vector2i(1, 5): "escura_passadeira", Vector2i(1, 6): "clara_passadeira"},
+		"pool_l": ["00", "00", "00", "01", "02", "03"], "pool_d": ["00", "00", "01", "01", "02", "03"]},
 	"chronicler_study": {"dir": BLD_DIR, "pre": "gab_", "cell": Vector2i(1, -2), "door_off": Vector2(55, 62), "door_y": 8.0, "half": 70.0,
 		"light_off": Vector2(-5, 20), "tint": Color(0.3, 0.25, 0.2), "flash": Color(0.95, 0.85, 0.6),
 		"room": Color(0.06, 0.05, 0.08, 0.26), "dark": Color(0.02, 0.02, 0.04), "window": 4,
@@ -187,9 +201,9 @@ const SCRIPTS: Dictionary = {
 	},
 	# ---- eventos novos da Costa
 	"crab_realtor": {
-		"actors": {"npc": ["caranguejo_corretor", Vector2i(1, -1), true], "shells": ["conchas_venda", Vector2i(3, -1), false, false, 1.1],
-			"skylight": ["concha_claraboia", Vector2i(-1, -1), false], "rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -3), false]},
-		"target": "npc",
+		"actors": {"npc": ["caranguejo_corretor", Vector2i(0, -1), true], "shells": ["conchas_venda", Vector2i(2, -1), false, false, 1.1],
+			"skylight": ["concha_claraboia", Vector2i(-2, -1), false], "rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(5, -2), false]},
+		"cam": Vector2(140, 0), "sea": {"x": 4.5, "amp": 1, "bend": 0.8}, "target": "npc",
 		"lines": [["CARANGUEJO", "Bem-vindo, bem-vindo! Imóveis à beira-mar! Vista pro mar em todos os cômodos. Só tem um cômodo."],
 			["CARANGUEJO", "Essa aqui é aconchegante. Essa outra é... arejada. Tem um buraco. Chamo de claraboia."],
 			["CARANGUEJO", "Preço de amigo, hein? Pra você eu nem cobro a vista. Só a concha."]],
@@ -197,24 +211,28 @@ const SCRIPTS: Dictionary = {
 	"sleepy_lifeguard": {
 		"actors": {"npc": ["salvavidas_cadeira", Vector2i(1, -2), false, false, 1.1], "signs": ["placas_praia", Vector2i(3, -1), false],
 			"umbrella": ["boia_guardasol", Vector2i(-1, -1), false]},
-		"target": "npc", "cam": Vector2(0, -40),
+		"sea": {"x": 4.5, "amp": 1, "bend": 0.8}, "target": "npc", "cam": Vector2(140, -40),
 		"lines": [["", "Uma cadeira alta de salva-vidas. Lá em cima, alguém ronca. Do lado, duas placas: PROIBIDO NADAR. E embaixo: NADAR É OBRIGATÓRIO."],
 			["SALVA-VIDAS", "...bandeira vermelha... bandeira amarela... bandeira de bolinha..."],
 			["SALVA-VIDAS", "...não corre na beira... ninguém corre na beira..."]],
 	},
 	"tideline_pieces": {
-		"actors": {"flipped": ["disco_virado", Vector2i(1, -1), false], "d1": ["disco_liso_1", Vector2i(0, -2), false], "d2": ["disco_liso_2", Vector2i(2, -2), false],
-			"d3": ["disco_liso_3", Vector2i(3, -1), false], "d4": ["disco_liso_1", Vector2i(-1, -1), false], "d5": ["disco_liso_3", Vector2i(4, -2), false],
-			"weed": ["linha_algas", Vector2i(1, -3), false, true, 1.3]},
+		# discos do tamanho e do formato da peça do jogador (sem rosto), gastos pelo mar
+		"actors": {"flipped": ["disco_virado", Vector2i(2, 0), true], "d1": ["disco_liso_1", Vector2i(1, -1), true], "d2": ["disco_liso_2", Vector2i(3, -1), true],
+			"d3": ["disco_liso_2", Vector2i(4, 0), true], "d4": ["disco_liso_4", Vector2i(1, 1), true], "d5": ["disco_liso_1", Vector2i(3, -2), true],
+			"d6": ["disco_liso_4", Vector2i(4, -1), true], "d7": ["disco_liso_2", Vector2i(4, -2), true], "d8": ["disco_liso_1", Vector2i(5, 0), true],
+			"d9": ["disco_liso_4", Vector2i(2, -2), true]},
+		# mar à direita: os discos da beira ficam no raso; os da faixa da maré são cobertos e descobertos
+		"cam": Vector2(140, 0), "sea": {"x": 4.0, "slope": 0.3, "bend": 0.8, "amp": 1},
 		"target": "flipped",
 		"lines": [["", "Na faixa onde a maré deixa as algas, dezenas de discos lisos, sem rosto, meio enterrados. Todos virados para o mar."],
-			["", "São do seu tamanho. Da sua cor. Quase do seu jeito."],
+			["", "São do seu tamanho. Do seu formato. Quase do seu jeito."],
 			["", "Nenhum deles tem rosto. Mas todos estão olhando na mesma direção."]],
 	},
 	"tide_scribe": {
-		"actors": {"npc": ["escriba_mare", Vector2i(1, -1), true], "laws": ["leis_areia", Vector2i(3, -1), false, true, 1.1],
+		"actors": {"npc": ["escriba_mare", Vector2i(1, -1), true], "laws": ["leis_areia", Vector2i(2, -1), false, true, 1.1],
 			"paper": ["papel_dobrado", Vector2i(0, 0), false, true]},
-		"target": "npc",
+		"cam": Vector2(140, 0), "sea": {"x": 4.6, "amp": 1, "bend": 0.8}, "target": "npc",
 		"lines": [["", "Um velho de chapéu de palha furado escreve Leis na areia molhada, com uma pena de gaivota. A onda vem e apaga. Ele começa de novo."],
 			["ESCRIBA DA MARÉ", "Bom dia. Cuidado onde pisa, essa aí ainda está secando."],
 			["ESCRIBA DA MARÉ", "Altar nenhum aceita o que eu escrevo. Desde que ele mandou. Então eu escrevo pra maré."],
@@ -309,7 +327,7 @@ const SCRIPTS: Dictionary = {
 	"monk": {
 		"actors": {"tree": ["monk_tree", Vector2i(1, -2), false], "scroll": ["scroll_roxo", Vector2i(2, 0), false, true], "scroll2": ["scroll_verde", Vector2i(0, -2), false, true],
 			"scroll3": ["scroll_amarelo", Vector2i(3, -1), false, true], "scroll4": ["scroll_vermelho", Vector2i(-1, -1), false, true], "scroll5": ["scroll", Vector2i(2, -3), false, true], "npc": ["monk", Vector2i(1, -1), true]}, "target": "npc",
-		"lines": [["MONGE", "..."], ["MONGE", "Nunca vi alguém como você por essas bandas."], ["MONGE", "Quem se recusou a escutar as promessas dele costuma viver aqui, depois da Rachadura."], ["MONGE", "Todos insatisfeitos com o mundo..."], ["MONGE", "Você também está insatisfeito? Posso reescrever uma das suas Leis. Ou me ajude com o jardim: as pedras não se arrumam sozinhas."]],
+		"lines": [["MONGE", "..."], ["MONGE", "Nunca vi alguém como você por essas bandas."], ["MONGE", "Quem se recusou a escutar as promessas dele costuma viver aqui, depois da Rachadura."], ["MONGE", "Todos insatisfeitos com o mundo..."], ["MONGE", "Você também está insatisfeito? Lei nova eu não escrevo, altar nenhum aceita. Mas sei de cor as antigas, e troco uma das suas por outra."], ["MONGE", "Ou me ajude com o jardim: as pedras não se arrumam sozinhas."]],
 	},
 	# ------------------------------------------------------------- deserto
 	"mirage": {
@@ -337,10 +355,18 @@ const SCRIPTS: Dictionary = {
 		"lines": [["", "Uma esfinge de olho vazio fecha o caminho. Na frente dela, três placas: uma ampulheta, uma sombra, uma boca fechada."], ["", "\"De onde as visões vieram? Ninguém responde. Ele também nunca respondeu.\""], ["", "\"Você também não vai responder. Então pise numa placa e pague o preço dela.\""]],
 	},
 	"sandstorm": {
-		"actors": {"tower": ["torre_ruina", Vector2i(2, -2), false, false, 1.5], "dune": ["duna_pequena", Vector2i(-2, -1), false, false, 1.5],
-			"dune2": ["duna_pequena", Vector2i(5, 1), false, false, 1.3], "loot": ["tesouro_desenterrado", Vector2i(0, -2), false, true]},
-		"target": "tower", "cam": Vector2(0, -80), "storm": true,
-		"lines": [["", "O céu virou uma parede laranja."], ["", "Tem uma torre em ruínas logo ali. O vento pode desenterrar um tesouro, ou te enterrar."]],
+		"actors": {}, "target": "stone",
+		"lines_out": [["", "No horizonte, o céu virou uma parede laranja. E a parede está andando."],
+			["", "Ela vem rápido. A única coisa de pé por perto é a entrada de umas ruínas, meio engolidas pela duna."],
+			["", "A laje da entrada afunda na areia sozinha, como se alguém lá dentro tivesse aberto."]],
+		# 3º campo: módulo da parede do fundo que a câmera mostra (os entalhes)
+		"lines": [["", "Lá dentro, o vento vira um assobio abafado. A areia escorre pelas frestas do teto."],
+			["", "Na parede, entalhes antigos. No primeiro, uma fileira de discos. Todos iguais.", 1],
+			["", "No segundo, um deles está separado dos outros. Saem riscos de cima dele, como se ele visse uma coisa que os outros não viam.", 2],
+			["", "No terceiro, um tabuleiro que não é daqui. Em pé nele, formas que nenhuma peça tem: uma com ameias, uma com crina, uma de chapéu pontudo, uma de coroa.", 3],
+			["", "No quarto, todos seguem aquele um, em fila, levando plaquinhas até um círculo.", 5],
+			["", "No quinto, o círculo está rachado e os discos estão espalhados. Aquele um foi riscado até a pedra afundar.", 6],
+			["", "No meio da sala, uma pedra maior, quase toda coberta de areia. Na base, alguém riscou com a ponta da borda: ELE VIU. NÓS FOMOS JUNTO."]],
 	},
 	"nomad": {
 		"actors": {"rug": ["nomad_tapete", Vector2i(2, 0), false, true, 1.2], "fire": ["nomad_fogueira", Vector2i(3, -1), false],
@@ -364,7 +390,7 @@ const SCRIPTS: Dictionary = {
 			"p1": ["papiro_1", Vector2i(0, -1), false, true], "p2": ["papiro_2", Vector2i(3, 0), false, true], "p3": ["papiro_3", Vector2i(1, 0), false, true],
 			"npc": ["scribe", Vector2i(1, -1), true]},
 		"target": "npc",
-		"lines": [["ESCRIBA", "Suas Leis foram escritas com pressa. Dá pra ver daqui."], ["", "Se forem usadas do jeito errado, podem fazer um estrago..."], ["ESCRIBA", "Eu anotava tudo certinho, sabe. Antes de o mundo virar isso."], ["ESCRIBA", "Reescrevo uma das suas de graça. Ou me ajude a arrumar esses papiros."]],
+		"lines": [["ESCRIBA", "Suas Leis foram escritas com pressa. Dá pra ver daqui."], ["", "Se forem usadas do jeito errado, podem fazer um estrago..."], ["ESCRIBA", "Eu anotava tudo certinho, sabe. Antes de ele pedir pra eu parar de anotar."], ["ESCRIBA", "Lei nova eu não escrevo, que altar nenhum aceita. Mas as que já existem eu sei de cor."], ["ESCRIBA", "Troco uma das suas por outra, de graça. Ou me ajude a arrumar esses papiros."]],
 	},
 	"oasis": {
 		"actors": {"pond": ["oasis_lagoa", Vector2i(1, -1), false, true, 1.4], "palm": ["palmeira_1", Vector2i(-1, -2), false, false, 1.3],
@@ -464,7 +490,7 @@ const SCRIPTS: Dictionary = {
 		"actors": {"pond": ["termas_lagoa", Vector2i(1, -2), false, true, 1.7], "towels": ["termas_toalhas", Vector2i(3, 0), false, true],
 			"kettle": ["chaleira", Vector2i(-1, -1), false, false, 1.2], "npc": ["velha_1", Vector2i(0, -2), true], "npc2": ["velha_2", Vector2i(2, -2), true]},
 		"target": "npc",
-		"lines": [["VELHA1", "Olha, mais um subindo. Que bonitinho."], ["VELHA2", "Esse também vai lá pro topo? Todos vão. Nenhum desce."], ["VELHA1", "Entra, querido, a água está tão relaxante. Ou joga uma moeda no vapor, que dá sorte."], ["VELHA2", "Estamos curtindo a vida nesse mundo quebrado."]],
+		"lines": [["VELHA1", "Olha, mais um subindo. Que bonitinho."], ["VELHA2", "Esse também vai tentar o topo? Todos tentam. Nenhum desce."], ["VELHA1", "Entra, querido, a água está tão relaxante. Ou joga uma moeda no vapor, que dá sorte."], ["VELHA2", "Estamos curtindo a vida nesse mundo quebrado."]],
 	},
 	"ice_hermit": {
 		"actors": {"igloo": ["iglu", Vector2i(2, -2), false, false, 1.3], "blocks": ["blocos_gelo", Vector2i(4, 0), false],
@@ -542,6 +568,25 @@ const SCRIPTS: Dictionary = {
 		"target": "pot", "cam": Vector2(0, -80),
 		"lines": [["", "Um caldeirão enorme de metal derretido, borbulhando em cima de um buraco de lava."], ["", "Tudo que cai ali sai do outro lado como lingote. Tudo mesmo."]],
 	},
+	"ice_altar": {
+		"actors": {"runes": ["altar_gelo_runas", Vector2i(1, -1), false, true], "altar": ["altar_gelo", Vector2i(1, -1), true]}, "target": "altar",
+		"lines": [["", "Um altar de pedra preso no gelo. A runa azul pulsa por baixo da neve, devagar, como quem respira no frio."],
+			["", "Na base, quase apagado: \"Este altar já não escreve nada. Só entrega o que guardou.\""],
+			["", "Ainda tem um pedaço de uma Lei aqui, esperando uma troca."]],
+	},
+	"tide_altar": {
+		"actors": {"runes": ["altar_mare_runas", Vector2i(1, -1), false, true], "altar": ["altar_mare", Vector2i(1, -1), true]}, "target": "altar",
+		"cam": Vector2(140, 0), "sea": {"x": 4.4, "amp": 1, "bend": 0.8},
+		"lines": [["", "Um altar de pedra coberto de cracas, na beira da água. A maré cobre ele duas vezes por dia, e duas vezes por dia devolve."],
+			["", "Na base, embaixo das algas: \"Este altar já não escreve nada. Só entrega o que guardou.\""],
+			["", "A runa acende com a água baixa. Ainda tem um pedaço de Lei ali."]],
+	},
+	"archive_altar": {
+		"actors": {"runes": ["altar_arquivo_runas", Vector2i(1, -1), false, true], "altar": ["altar_arquivo", Vector2i(1, -1), true]}, "target": "altar",
+		"lines": [["", "Um altar de pedra no meio das estantes, coberto de fichas amareladas e lacres de cera."],
+			["", "Na plaquinha, carimbado: \"ESTE ALTAR NÃO ACEITA NOVOS PEDIDOS. SÓ ENTREGA O QUE JÁ ESTÁ ARQUIVADO.\""],
+			["", "Na gaveta de baixo, ainda tem um pedaço de Lei esperando troca."]],
+	},
 	"ash_altar": {
 		"actors": {"altar": ["altar_cinzas", Vector2i(1, -2), false, false, 1.3], "ash": ["cinza_monte", Vector2i(3, -1), false, true],
 			"ash2": ["cinza_monte", Vector2i(-1, -1), false, true]},
@@ -550,24 +595,24 @@ const SCRIPTS: Dictionary = {
 	},
 	# ---------------------------------------------------------------- costa
 	"sand_bottle": {
-		"actors": {"bottle": ["garrafa_areia", Vector2i(1, -1), false, false, 1.2],
-			"shells": ["conchas_monte", Vector2i(3, -1), false], "steps": ["pegadas_gaivota", Vector2i(-1, -1), false, true],
-			"rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -2), false]},
-		"target": "bottle", "cam": Vector2(0, -40),
+		"actors": {"bottle": ["garrafa_areia", Vector2i(3, -1), false, false, 1.2],
+			"shells": ["conchas_monte", Vector2i(1, -1), false], "steps": ["pegadas_gaivota", Vector2i(-1, -1), false, true],
+			"rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(5, -2), false]},
+		"sea": {"x": 4.2, "amp": 1, "bend": 0.8}, "target": "bottle", "cam": Vector2(140, -40),
 		"lines": [["", "Uma garrafa meio enterrada na areia molhada, com a rolha lacrada de cera."], ["", "Tem um papel enrolado lá dentro. A maré já veio buscar ela duas vezes, e devolveu."]],
 	},
 	"capsized_boat": {
-		"actors": {"boat": ["barco_virado", Vector2i(1, -1), false, false, 1.2], "oar": ["remo_quebrado", Vector2i(3, 0), false],
+		"actors": {"boat": ["barco_virado", Vector2i(1, -1), false, false, 1.2], "oar": ["remo_quebrado", Vector2i(5, 0), false],
 			"net": ["rede_boias", Vector2i(-1, -2), false], "bucket": ["balde_pescador", Vector2i(-1, 0), false]},
-		"target": "boat", "cam": Vector2(0, -50), "free": Rect2i(-2, -3, 7, 4),
+		"sea": {"x": 5.0, "amp": 1, "bend": 0.8}, "target": "boat", "cam": Vector2(140, -50), "free": Rect2i(-2, -3, 7, 4),
 		"lines": [["", "Um barco de pesca virado de cabeça pra baixo na areia, com o remo partido do lado."], ["VOZ DO BARCO", "Ei! Aí fora! Tem alguém aí?"],
 			["VOZ DO BARCO", "A onda virou o barco em cima de mim e eu não consigo sair. Me ajuda, que eu divido a pescaria. Juro pela minha linha."]],
 	},
 	"shallow_wreck": {
-		"actors": {"hull": ["naufragio_casco", Vector2i(1, -3), false, false, 1.2], "chest": ["bau_naufragio", Vector2i(2, -1), false, false, 1.1],
-			"mast": ["mastro_quebrado", Vector2i(-1, -2), false], "anchor": ["ancora_naufragio", Vector2i(4, -2), false],
+		"actors": {"hull": ["naufragio_casco", Vector2i(4, -2), false, false, 1.2], "chest": ["bau_naufragio", Vector2i(1, -1), false, false, 1.1],
+			"mast": ["mastro_quebrado", Vector2i(3, -3), false], "anchor": ["ancora_naufragio", Vector2i(3, 1), false],
 			"rock": ["rochas/rocha_6_alga_pendurada_escura", Vector2i(-1, 0), false]},
-		"target": "chest", "cam": Vector2(0, -70), "free": Rect2i(-2, -5, 8, 5),
+		"sea": {"x": 3.5, "amp": 1, "bend": 0.8}, "target": "chest", "cam": Vector2(140, -70), "free": Rect2i(-2, -5, 8, 5),
 		"lines": [["", "Os restos de um naufrágio, a poucos passos da areia. A água bate na cintura de uma peça."], ["", "No meio das tábuas, um baú com as alças de ferro. A maré está começando a subir."]],
 	},
 	# ---------------------------------------------------------------- arquivo
@@ -575,7 +620,7 @@ const SCRIPTS: Dictionary = {
 		"actors": {"lectern": ["atril_livro", Vector2i(1, -1), false, false, 1.1], "ink": ["pena_tinteiro", Vector2i(3, -1), false],
 			"pages": ["paginas_soltas", Vector2i(-1, -1), false, true]},
 		"target": "lectern", "cam": Vector2(0, -60),
-		"lines": [["", "Num atril, um livro aberto com todas as páginas em branco. A pena do lado ainda está molhada."], ["", "Quando você chega perto, a primeira página escreve sozinha o nome de uma das suas Leis. E apaga."]],
+		"lines": [["", "Num atril, um livro aberto com todas as páginas em branco. A pena do lado ainda está molhada."], ["", "Quando você chega perto, a primeira página escreve sozinha o nome de uma das suas Leis. E apaga."], ["", "A letra é antiga. Alguém copiou Leis aqui antes de os altares fecharem."]],
 	},
 	"stopped_clock": {
 		"actors": {"clock": ["relogio_pe", Vector2i(1, -2), false, false, 1.1], "gear": ["engrenagens_chao", Vector2i(3, -1), false, true],
@@ -655,8 +700,9 @@ const BEATS: Dictionary = {
 	"sphinx.time": "Você pula na placa da ampulheta. A areia para de correr...",
 	"sphinx.shadow": "Você pula na placa da sombra. Os olhos da esfinge se acendem...",
 	"sphinx.silence": "Você pula na placa da boca fechada e espera.",
-	"sandstorm.cross": "Você entra na parede de areia...",
-	"sandstorm.shelter": "Você se encolhe dentro da torre até o vento passar.",
+	"sandstorm.cross": "Você sai de volta para dentro da tempestade...",
+	"sandstorm.shelter": "Você se encosta na pedra e espera o vento passar.",
+	"sandstorm.scavenge": "Você tira a areia da pedra com a borda, devagar...",
 	"nomad.challenge": "O nômade guarda a moeda e estende o tapete.",
 	"obelisk.offer": "Você deixa uma carta aos pés do obelisco.",
 	"obelisk.pray": "Você descansa na sombra fresca do obelisco.",
@@ -717,6 +763,12 @@ const BEATS: Dictionary = {
 	"melted_statue.polish": "Você esfrega a fuligem do rosto dela.",
 	"melted_statue.crown": "Você pula e puxa a coroa...",
 	"smelter.melt": "Você deixa uma carta cair no metal...",
+	"ice_altar.offer": "Você deixa uma carta sobre o gelo.",
+	"ice_altar.chip": "Você bate no gelo da base com a borda.",
+	"tide_altar.offer": "Você deixa uma carta numa poça, em cima da pedra.",
+	"tide_altar.comb": "Você cata as conchas grudadas na base.",
+	"archive_altar.offer": "Você enfia uma carta na gaveta do altar.",
+	"archive_altar.file": "Você começa a pôr as fichas em ordem.",
 	"ash_altar.offer": "Você empurra uma carta pra dentro da fresta...",
 	"ash_altar.sweep": "Você varre a cinza com a borda.",
 	"sand_bottle.open": "Você quebra o lacre de cera e puxa o papel...",
@@ -751,8 +803,15 @@ var _ambient_t: float = 0.0
 var biome: String = "floresta"
 var _event_id: String = ""
 var _storm: bool = false               # tempestade de areia passando pela cena
+var _storm_k: float = 1.0              # força da tempestade (a de Tempestade de Areia cresce na chegada)
+var _storm_front: float = -99999.0     # x na tela da frente da parede de areia (-99999: sem frente)
+var _mural_hi: int = -1                # entalhe da parede iluminado (módulo da parede do fundo)
+var _mural_zoom: int = -1              # entalhe mostrado de perto, por cima da cena
+var _mural_zoom_a: float = 0.0
 var _choice: String = ""               # última escolha (alguns desfechos dependem dela)
 var _lava_rows: Array = []             # fileiras de lava atravessando a cena (pedras no rio)
+# Mar da Costa à direita da cena (ver "mar da Costa" mais abaixo): a maré vai e volta.
+var _sea: Dictionary = {}
 var _jet_t: float = 2.0                # gêiser: tempo até o próximo jato
 var _tex: Dictionary = {}
 
@@ -782,7 +841,7 @@ func _ready() -> void:
 	_build_scenery()
 	_build_ui()
 	# a peça do jogador começa fora da tela, embaixo à esquerda
-	_add_actor("player", PieceSkin.player_texture(), Vector2i(-6, 6), true)
+	_add_actor("player", PieceSkin.player_marked_texture(), Vector2i(-6, 6), true)
 
 func _tx(path: String) -> Texture2D:
 	if not _tex.has(path):
@@ -1137,10 +1196,12 @@ func _draw() -> void:
 			draw_texture_rect(pt[1], Rect2(_w2s(cell_pos(pt[0]) - Vector2(CELL, CELL) / 2.0), Vector2(CELL, CELL)), false)
 		if not _lava_rows.is_empty():
 			_draw_lava_rows()
+		if not _sea.is_empty():
+			_draw_sea_floor()
 		# sombra do bioma sobre o tabuleiro (mata, sol, escuro da mina)
 		draw_rect(Rect2(Vector2.ZERO, vp), bd["shade"])
 		if _storm:
-			draw_rect(Rect2(Vector2.ZERO, vp), Color(0.86, 0.55, 0.26, 0.16 + 0.04 * sin(_t * 1.7)))
+			draw_rect(Rect2(Vector2.ZERO, vp), Color(0.8, 0.56, 0.28, (0.05 + 0.02 * sin(_t * 1.7)) * lerpf(0.4, 2.2, _storm_k)))
 	for c in _clutter:
 		var ct: Texture2D = c[0]
 		var csz: Vector2 = ct.get_size() * PXS
@@ -1175,6 +1236,8 @@ func _draw() -> void:
 				draw_texture_rect(t, rect, false)
 		else:
 			_draw_actor(it[2])
+			if not _sea.is_empty() and not _interior and _sea_wet(it[2]["pos"]):
+				_draw_sea_veil(it[2])   # dentro d'água: o raso passa por cima
 	for a4 in over:
 		_draw_actor(a4)
 	if _interior:
@@ -1197,6 +1260,10 @@ func _draw() -> void:
 		var a3: Dictionary = actors[id]
 		if float(a3["emote_t"]) > 0.0 and String(a3["emote"]) != "":
 			_draw_emote(a3)
+	if _storm and not _interior:
+		_draw_storm(vp)
+	if _interior and _mural_zoom >= 0 and _mural_zoom_a > 0.01:
+		_draw_mural_closeup()
 	# bordas escuras + faixas de cinema
 	for k in range(6):
 		var w: float = 34.0
@@ -1706,6 +1773,10 @@ func _library_intro(sc: Dictionary) -> void:
 	_target = "house"
 	_build_scenery(Rect2i(-6, -7, 15, 7))
 	_library_outside()
+	if _event_id == "sandstorm":
+		await _storm_arrival(sc)
+		await _ruins_tour(sc)
+		return
 	# a fachada é alta: a câmera fica mais para cima para caber o telhado
 	cam = Vector2(-260, -20)
 	cam_to(Vector2(0, -190), 2.4)
@@ -1776,6 +1847,197 @@ func _library_outside() -> void:
 		cells.append(Vector2i(k, -k))
 	for i in range(cells.size()):
 		_path_tiles.append([cells[i], _B("caminho_%d" % (1 + i % 3))])
+
+# Tempestade de Areia, ato 1: o céu fecha, a parede de areia vem do horizonte,
+# a laje das ruínas afunda e a peça corre para dentro quando a tempestade bate.
+func _storm_arrival(sc: Dictionary) -> void:
+	var vp: Vector2 = get_viewport_rect().size
+	_storm = true
+	_storm_k = 0.12
+	_storm_front = -260.0
+	cam = Vector2(-260, -20)
+	cam_to(Vector2(0, -190), 2.4)
+	await _wait(0.5)
+	await walk("player", [Vector2i(-5, 5), Vector2i(-4, 4), Vector2i(-3, 3), Vector2i(-2, 2), Vector2i(-1, 1), Vector2i(0, 0)])
+	var lo: Array = sc["lines_out"]
+	# o lençol de areia vem chegando pela esquerda, atrás da peça
+	if not skip:
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(self, "_storm_front", vp.x * 0.34, 4.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(self, "_storm_k", 0.45, 4.5)
+	emote("player", "!", 0.9)
+	await say(lo[0][0], lo[0][1])
+	if not skip:
+		var tw2 := create_tween().set_parallel(true)
+		tw2.tween_property(self, "_storm_front", vp.x * 0.46, 3.0)
+		tw2.tween_property(self, "_storm_k", 0.65, 3.0)
+	await say(lo[1][0], lo[1][1])
+	# a laje afunda na areia, quadro a quadro
+	var house: Dictionary = actors["house"]
+	var door_off: Vector2 = _bld.get("door_off", LIB_DOOR_OFF)
+	for f in [1, 2, 3]:
+		house["overlays"] = [[_B("porta_%d" % f), door_off]]
+		if f == 1:
+			Sfx.play("mover", -4.0, 0.7)
+			shake("house", 2.0, 0.5)
+		await _wait(0.22)
+	house["overlays"].append([_B("luz_porta"), door_off + (_bld.get("light_off", Vector2(-5, 20)) as Vector2)])
+	await say(lo[2][0], lo[2][1])
+	# a tempestade bate: varre a tela, tudo treme, e a peça entra correndo
+	if not skip:
+		Sfx.play("vento_nascer", 2.0)
+		var tw3 := create_tween().set_parallel(true)
+		tw3.tween_property(self, "_storm_front", vp.x * 0.6, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw3.tween_property(self, "_storm_k", 1.0, 1.0)
+		for id in actors:
+			shake(id, 4.0, 1.4)
+	await _library_enter()
+	_storm = false
+	_storm_front = -99999.0
+	_storm_k = 1.0
+	_library_inside()
+	if not skip:
+		_flash.color = Color(0.9, 0.6, 0.3)
+		_flash.modulate.a = 1.0
+		create_tween().tween_property(_flash, "modulate:a", 0.0, 1.1)
+
+# Tempestade de Areia, ato 2: dentro das ruínas, a câmera passa pelos entalhes da parede
+# enquanto a narração conta o que cada um mostra.
+func _ruins_tour(sc: Dictionary) -> void:
+	cam = Vector2(-200, 150)
+	cam_to(Vector2.ZERO, 1.8)
+	await _wait(0.3)
+	await walk("player", [Vector2i(-5, 5), Vector2i(-4, 4), Vector2i(-3, 3), Vector2i(-2, 2), Vector2i(-1, 1)])
+	emote("player", "?", 0.9)
+	await _wait(0.35)
+	for line in sc["lines"]:
+		if line.size() > 2:
+			var slot: int = int(line[2])
+			_mural_hi = slot
+			var wx: float = ROOM_L + float(slot) * 52.0 * PXS + 26.0 * PXS
+			cam_to(Vector2(wx * 0.4, -110.0), 1.1)
+			# o entalhe aparece de perto, por cima da cena
+			if not skip:
+				if _mural_zoom >= 0 and _mural_zoom != slot:
+					var tf := create_tween()
+					tf.tween_property(self, "_mural_zoom_a", 0.0, 0.25)
+					await tf.finished
+				_mural_zoom = slot
+				create_tween().tween_property(self, "_mural_zoom_a", 1.0, 0.45)
+			await _wait(0.6)
+		else:
+			_mural_hi = -1
+			if _mural_zoom >= 0 and not skip:
+				create_tween().tween_property(self, "_mural_zoom_a", 0.0, 0.35)
+			cam_to(Vector2.ZERO, 1.2)
+		await say(line[0], line[1])
+	_mural_hi = -1
+	_mural_zoom = -1
+	_mural_zoom_a = 0.0
+	cam_to(Vector2.ZERO, 1.0)
+	shake(_target, 2.0, 0.4)
+
+# Entalhe visto de perto: o módulo da parede em tamanho grande, numa moldura escura.
+func _draw_mural_closeup() -> void:
+	var t := _B(String(_bld.get("murals", {}).get(_mural_zoom, "")))
+	if t == null:
+		return
+	var a: float = _mural_zoom_a
+	var k: float = 6.0
+	var sz: Vector2 = t.get_size() * k
+	var ctr := Vector2(ROOM_FOCUS.x, 120.0 + sz.y / 2.0 + (1.0 - a) * 30.0)
+	var r := Rect2((ctr - sz / 2.0).round(), sz)
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.03, 0.02, 0.01, 0.45 * a))
+	draw_rect(r.grow(k * 2.0), Color(0.12, 0.08, 0.05, a))
+	draw_rect(r.grow(k), Color(0.45, 0.33, 0.2, a))
+	draw_texture_rect(t, r, false, Color(1, 1, 1, a))
+	# luz de tocha passando de leve pela pedra
+	draw_rect(r, Color(1.0, 0.8, 0.45, 0.06 * a * (1.0 + sin(_t * 3.0))))
+
+# Tempestade no estilo da do mapa e da do duelo: riscos de areia em escadinha voando na
+# diagonal (escuro com a ponta clara), um lençol de areia creme que vem engolindo o
+# tabuleiro pela esquerda, com a beira recortada e pontilhada, e as bordas da tela
+# escurecidas em pontilhado.
+const STORM_COLS: Array = [Color(0.42, 0.27, 0.14), Color(0.66, 0.46, 0.24), Color(1.0, 0.93, 0.72)]
+const STORM_SAND := Color(0.92, 0.86, 0.7)
+const BAYER4: Array = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+var _storm_streaks: Array = []   # [pos 0..1, velocidade, comprimento, tom]
+
+func _storm_edge(y: float) -> float:
+	var n: float = 90.0 * sin(y * 0.0052 + _t * 0.5) + 46.0 * sin(y * 0.0137 - _t * 0.9) + 18.0 * sin(y * 0.041 + _t * 1.7)
+	return roundf((_storm_front + n) / PXS) * PXS
+
+func _draw_storm(vp: Vector2) -> void:
+	var u: float = PXS
+	if _storm_streaks.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 4242
+		for i in range(420):
+			var tone: int = rng.randi() % 10
+			_storm_streaks.append([Vector2(rng.randf(), rng.randf()), rng.randf_range(0.45, 1.1), rng.randi_range(6, 26), 0 if tone < 6 else 1])
+	# lençol de areia avançando pela esquerda (cobre de 0 até a beira)
+	if _storm_front > -9999.0:
+		var y: float = 0.0
+		while y < vp.y:
+			var edge: float = _storm_edge(y)
+			var solid: float = edge - 14.0 * u
+			if solid > 0.0:
+				draw_rect(Rect2(0, y, minf(solid, vp.x), u), STORM_SAND)
+				# ondinhas do vento dentro do lençol
+				var ry: int = int(y / u)
+				if ry % 9 == 0:
+					var rx: float = fposmod(float(ry * 37) + _t * 60.0, maxf(solid, 1.0))
+					draw_rect(Rect2(roundf(rx / u) * u, y, u * 10.0, u), Color(0.8, 0.68, 0.48, 0.6))
+			# beira pontilhada: a areia rareia em degraus (pontilhado ordenado)
+			var x: float = maxf(solid, 0.0)
+			while x < minf(edge, vp.x):
+				var k: float = clampf((edge - x) / (14.0 * u), 0.0, 1.0)
+				var bx: int = int(x / u) % 4
+				var by: int = int(y / u) % 4
+				if float(BAYER4[by * 4 + bx]) / 16.0 < k:
+					draw_rect(Rect2(x, y, u, u), STORM_SAND)
+				x += u
+			# sombrinha marrom na beira
+			if edge > 0.0 and edge < vp.x:
+				draw_rect(Rect2(edge, y, u, u), Color(0.55, 0.38, 0.2, 0.55))
+			y += u
+	# riscos de areia: a cada 3 pixels para o lado, 1 para baixo; ponta clara na frente
+	var n_on: int = int(float(_storm_streaks.size()) * clampf(0.25 + 0.75 * _storm_k, 0.0, 1.0))
+	for i in range(n_on):
+		var g: Array = _storm_streaks[i]
+		var p0: Vector2 = g[0]
+		var sp: float = float(g[1]) * (0.5 + 0.8 * _storm_k)
+		var px: float = fposmod(p0.x + _t * sp * 0.55, 1.15) - 0.075
+		var py: float = fposmod(p0.y + _t * sp * 0.18, 1.0)
+		var q := Vector2(floor(px * vp.x / u) * u, floor(py * vp.y / u) * u)
+		var n: int = int(g[2])
+		var col: Color = STORM_COLS[int(g[3])]
+		col.a = 0.85
+		var k2: int = 0
+		while k2 < n:
+			var seg: int = mini(3, n - k2)
+			@warning_ignore("integer_division")
+			var r := Rect2(q + Vector2(-float(k2 + seg) * u, -float(k2 / 3) * u), Vector2(float(seg) * u, u))
+			draw_rect(r, col if k2 > 0 else STORM_COLS[2])
+			k2 += 3
+	# grãos soltos
+	for i in range(int(60.0 * _storm_k)):
+		var gx: float = fposmod(float(i * 151) + _t * (300.0 + float(i % 7) * 40.0), vp.x)
+		var gy: float = fposmod(float(i * 89) + _t * 90.0, vp.y)
+		draw_rect(Rect2(Vector2(gx, gy).snapped(Vector2(u, u)), Vector2(u, u)), STORM_COLS[2] if i % 3 else STORM_COLS[0])
+	# bordas da tela escurecidas em pontilhado
+	var band: float = 18.0 * u
+	var yy: float = 0.0
+	while yy < vp.y:
+		var xx: float = 0.0
+		while xx < band:
+			var k3: float = 1.0 - xx / band
+			var b2: int = BAYER4[(int(yy / u) % 4) * 4 + int(xx / u) % 4]
+			if float(b2) / 16.0 < k3 * k3 * (0.6 + 0.4 * _storm_k):
+				draw_rect(Rect2(xx, yy, u, u), Color(0.36, 0.25, 0.2, 0.9))
+				draw_rect(Rect2(vp.x - xx - u, yy, u, u), Color(0.36, 0.25, 0.2, 0.9))
+			xx += u
+		yy += u
 
 # A peça sobe os degraus e some no escuro da porta.
 func _library_enter() -> void:
@@ -1888,9 +2150,17 @@ func _draw_room_back() -> void:
 	while x < ROOM_R:
 		var w: float = minf(fw, ROOM_R - x)
 		var wall_name: String = "janela" if slot == int(_bld.get("window", ROOM_WINDOW_SLOT)) else "parede_face_%d" % (1 + (slot * 2) % 3)
+		if _bld.get("murals", {}).has(slot):
+			wall_name = String(_bld["murals"][slot])
 		var t := _B(wall_name)
 		var dst := Rect2(_w2s(Vector2(x, top_y)), Vector2(w, fh))
 		draw_texture_rect_region(t, dst, Rect2(0, 0, w / PXS, 52.0))
+		if slot == _mural_hi:
+			# luz quente sobre o entalhe que a narração está mostrando
+			var pulse: float = 0.16 + 0.04 * sin(_t * 2.0)
+			draw_rect(dst.grow(-PXS * 3.0), Color(1.0, 0.82, 0.5, pulse))
+		elif _mural_hi >= 0 and _bld.get("murals", {}).has(slot):
+			draw_rect(dst, Color(0.05, 0.03, 0.02, 0.3))
 		x += fw
 		slot += 1
 	x = ROOM_L - tw
@@ -1940,6 +2210,14 @@ func _library_ambient(delta: float) -> void:
 		return
 	_ambient_t = randf_range(0.35, 0.8)
 	var vp: Vector2 = get_viewport_rect().size
+	if _event_id == "sandstorm":
+		# fios de areia escorrendo pelas frestas do teto, e de vez em quando uma rajada abafada
+		_ambient_t = 0.04
+		for sx in [-430.0, 130.0, 520.0]:
+			_parts.append({"pos": Vector2(sx + randf_range(-6, 6), ROOM_WALL_Y - 120.0), "vel": Vector2(randf_range(-6, 6), randf_range(260, 340)),
+				"life": 1.5, "max": 1.5, "tex": null, "col": [Color(0.95, 0.82, 0.55, 0.85), Color(0.85, 0.68, 0.42, 0.8)][randi() % 2], "size": PXS, "grav": 120.0})
+		if randf() < 0.02 and not skip:
+			shake("player", 1.5, 0.3)
 	if _event_id == "library" and randf() < 0.45:
 		var p0: Vector2 = cam - focus + Vector2(randf_range(150.0, vp.x - 150.0), vp.y * randf_range(0.2, 0.7))
 		_parts.append({"pos": p0, "vel": Vector2(randf_range(-30, 30), randf_range(-20, -6)), "life": 4.0, "max": 4.0,
@@ -1963,6 +2241,11 @@ func _setup_special(sc: Dictionary) -> void:
 	_lava_rows = sc.get("lava", [])
 	if not _lava_rows.is_empty():
 		_clear_rows(int(_lava_rows.min()), int(_lava_rows.max()))
+	_sea = sc.get("sea", {})
+	if not _sea.is_empty():
+		# nada de cenário dentro do mar nem na faixa que a maré molha
+		_props = _props.filter(func(p): return not (_sea_wet(p[1]) or _sea_wet(p[1] - Vector2(0, CELL * 0.45)) or _sea_wet(p[1] + Vector2(CELL * 0.35, -CELL * 0.3))))
+		_clutter = _clutter.filter(func(c): return not (_sea_wet(c[1]) or _sea_wet(c[1] + Vector2(CELL * 0.3, 0))))
 	if sc.get("rails", false):
 		# trilho atravessando a cena na fileira do carrinho
 		_path_tiles.clear()
@@ -2081,6 +2364,124 @@ func _draw_lava_rows() -> void:
 	draw_rect(Rect2(x0, ybot - PXS, w, PXS * 3.0), crust)
 	draw_rect(Rect2(x0, ybot - PXS * 2.0, w, PXS), glow)
 
+# ------------------------------------------------------------- mar da Costa ----
+# O mar fica à DIREITA da cena, em casas inteiras de água (as mesmas do mapa e da maré
+# do duelo: agua_clara/agua_escura animadas, espuma_aviso na areia que encosta na água).
+# A costa é torta (entra mais em cima, foge para a direita embaixo), então a praia
+# continua para fora da tela. A maré alaga e seca uma casa a mais em cada fileira.
+# _sea = {"x": costa em y=0 (casas), "slope": quanto a costa recua por fileira,
+#         "bend": curva da costa, "curl": quanto ela foge para a direita embaixo, "amp": 1 ou 2
+#         casas de maré}
+const SEA_PERIOD: float = 8.0
+const SEA_DIR := "res://assets/sprites/biomas/costa/tabuleiro/agua/"
+const SEA_ROWS := Vector2i(-11, 14)
+const SEA_TINT := Color(0.55, 0.86, 0.9, 0.42)
+
+# 0 = maré baixa, 1 = maré cheia (fica um tempo parada em cada ponta)
+func _sea_tide() -> float:
+	var v: float = sin(_t * TAU / SEA_PERIOD)
+	return clampf(0.5 + 0.75 * v, 0.0, 1.0)
+
+func _sea_shore(r: int) -> float:
+	var rr: float = float(r)
+	var curl: float = float(_sea.get("curl", 0.4)) * pow(maxf(0.0, rr - 0.5), 2.0)
+	return float(_sea["x"]) + float(_sea.get("slope", 0.3)) * rr + float(_sea.get("bend", 0.5)) * sin(rr * 0.55 + 0.7) + curl
+
+# primeira coluna sempre de água numa fileira
+func _sea_col(r: int) -> int:
+	return int(floor(_sea_shore(r) + 0.5))
+
+# quanto a casa está alagada: 1 = mar, entre 0 e 1 = casa da maré, 0 = areia
+func _sea_cell(c: Vector2i) -> float:
+	var sc: int = _sea_col(c.y)
+	if c.x >= sc:
+		return 1.0
+	var tide_cells: int = int(_sea.get("amp", 1))
+	if c.x >= sc - tide_cells:
+		var k: int = sc - c.x          # 1 = casa da maré mais perto do mar
+		return clampf(_sea_tide() * float(tide_cells) - float(k - 1), 0.0, 1.0)
+	return 0.0
+
+func _sea_cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(int(floor(p.x / CELL + 0.5)), int(floor(p.y / CELL + 0.5)))
+
+# está dentro da área que a água chega a cobrir (mar ou maré)?
+func _sea_wet(p: Vector2) -> bool:
+	if _sea.is_empty():
+		return false
+	var c: Vector2i = _sea_cell_of(p)
+	return c.x >= _sea_col(c.y) - int(_sea.get("amp", 1))
+
+func _sea_water_tex(c: Vector2i) -> Texture2D:
+	var dark: bool = absi(c.x + c.y) % 2 == 1
+	var fi: int = (int(_t * 2.5) + absi(c.x * 7 + c.y * 13) % 3) % 3
+	return _tx(SEA_DIR + ("agua_escura_%d.png" if dark else "agua_clara_%d.png") % (fi + 1))
+
+func _draw_sea_floor() -> void:
+	var half := Vector2(CELL, CELL) / 2.0
+	var tide_cells: int = int(_sea.get("amp", 1))
+	for r in range(SEA_ROWS.x, SEA_ROWS.y):
+		var sc: int = _sea_col(r)
+		for c in range(sc - tide_cells, 17):
+			var w: float = _sea_cell(Vector2i(c, r))
+			if w <= 0.0:
+				continue
+			var t: Texture2D = _sea_water_tex(Vector2i(c, r))
+			if t != null:
+				draw_texture_rect(t, Rect2(_w2s(cell_pos(Vector2i(c, r)) - half), Vector2(CELL, CELL)), false, Color(1, 1, 1, w))
+	# espuma na casa de areia que encosta na água (a arte encosta na borda ESQUERDA da casa:
+	# gira para o lado da água). Na casa da maré, a espuma vai e volta junto com ela.
+	var fi2: int = int(_t * 1.6) % 2
+	var ft: Texture2D = _tx(SEA_DIR + "espuma_aviso_%d.png" % (fi2 + 1))
+	if ft == null:
+		return
+	for r in range(SEA_ROWS.x, SEA_ROWS.y):
+		for c in range(_sea_col(r) - tide_cells - 1, _sea_col(r) + 1):
+			var cell := Vector2i(c, r)
+			var dry: float = 1.0 - _sea_cell(cell)
+			if dry <= 0.0:
+				continue
+			for d in [[Vector2i(1, 0), PI], [Vector2i(0, -1), PI / 2.0], [Vector2i(0, 1), -PI / 2.0]]:
+				var wet: float = _sea_cell(cell + (d[0] as Vector2i))
+				var al: float = minf(dry, wet)
+				if al <= 0.02:
+					continue
+				draw_set_transform(_w2s(cell_pos(cell)), float(d[1]), Vector2.ONE)
+				draw_texture_rect(ft, Rect2(-half, half * 2.0), false, Color(1, 1, 1, al))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# algas soltas na areia, onde a maré chega no máximo
+	var wt: Texture2D = _tx(ART + "linha_algas_v.png")
+	if wt != null:
+		for r in range(SEA_ROWS.x, SEA_ROWS.y):
+			var hsh: int = absi(r * 37 + 11)
+			if hsh % 3 == 0:
+				continue
+			var seg_h: float = float(14 + hsh % 12)
+			var src_y: float = float((hsh * 7) % int(wt.get_height() - seg_h))
+			var cx: float = (float(_sea_col(r) - tide_cells) - 0.62) * CELL
+			var cy: float = (float(r) - 0.5) * CELL + float(hsh % 5) * PXS * 4.0
+			var dst := Rect2(_w2s(Vector2(cx - wt.get_width() * PXS * 0.5, cy)), Vector2(wt.get_width(), seg_h) * PXS)
+			draw_texture_rect_region(wt, dst, Rect2(0, src_y, wt.get_width(), seg_h))
+
+# Quem está dentro d'água fica tingido de água (o próprio sprite, de novo, por cima).
+func _draw_sea_veil(a: Dictionary) -> void:
+	var w: float = _sea_cell(_sea_cell_of(a["pos"]))
+	if w <= 0.0 or a.get("flat", false):
+		return
+	var t: Texture2D = _actor_tex(a)
+	if t == null:
+		return
+	var col: Color = SEA_TINT
+	col.a *= w * float(a["alpha"])
+	var sz: Vector2 = t.get_size() * PXS * float(a["scale"])
+	var base: Vector2 = _w2s(a["pos"]) + (a["shake"] as Vector2)
+	var tl: Vector2
+	if a["piece"]:
+		tl = (base + Vector2(-sz.x / 2.0, sz.x / 2.0 - sz.y - float(a["z"]))).round()
+	else:
+		tl = (base + Vector2(-sz.x / 2.0, CELL * 0.36 - sz.y - float(a["z"]))).round()
+	draw_texture_rect(t, Rect2(tl, sz), false, col)
+
 # Gêiser: estoura de tempos em tempos (o jato aparece, solta respingos e some).
 func _geyser_tick(delta: float) -> void:
 	var jet: Dictionary = actors["jet"]
@@ -2109,6 +2510,17 @@ func _geyser_burst() -> void:
 func _on_choice(event_id: String, choice_id: String) -> void:
 	_choice = choice_id
 	match event_id + "." + choice_id:
+		"sandstorm.scavenge":
+			# por baixo da areia, o último entalhe: um olho aberto
+			if actors.has("stone"):
+				_dust((actors["stone"]["pos"] as Vector2), 10)
+				actors["stone"]["tex"] = _B("estela_olho")
+				flash(Color(1.0, 0.85, 0.6), 0.35, 0.6)
+				shake("stone", 3.0, 0.5)
+		"sandstorm.cross":
+			flash(Color(1.0, 0.7, 0.4), 0.55, 0.9)
+			if actors.has("player"):
+				shake("player", 4.0, 0.8)
 		"crystal_vein.pry":
 			_swap("vein", "vein_cristal_2")
 		"mirror_shard.cover":
@@ -2299,12 +2711,7 @@ func _biome_ambient(delta: float) -> void:
 	var vp: Vector2 = get_viewport_rect().size
 	var origin: Vector2 = cam - focus
 	if _storm:
-		_ambient_t = 0.02
-		for i in range(6):
-			var y: float = randf_range(0.0, vp.y)
-			var col: Color = [Color(0.93, 0.80, 0.58, 0.9), Color(0.85, 0.66, 0.42, 0.85), Color(0.98, 0.9, 0.72, 0.8)][randi() % 3]
-			_parts.append({"pos": origin + Vector2(-20.0, y), "vel": Vector2(randf_range(1100, 1700), randf_range(80, 220)), "life": 1.6, "max": 1.6,
-				"tex": null, "col": col, "size": PXS * float(1 + randi() % 2), "w": PXS * float(4 + randi() % 8), "grav": 0.0})
+		_ambient_t = 1.0   # os riscos de areia são desenhados em _draw_storm (mesmo estilo do mapa)
 	elif biome == "cume":
 		# neve caindo devagar
 		_ambient_t = 0.06

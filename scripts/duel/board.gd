@@ -259,6 +259,8 @@ func crown_if_reached_end(pos: Vector2i) -> bool:
 	if pos.y != end_row and not custom:
 		return false
 	p.is_king = true
+	if p.chess_form != "":
+		p.chess_form = "rainha"
 	if crown_price_team != 0 and p.owner_team == crown_price_team:
 		_pay_crown_price(p, pos)
 	return true
@@ -735,6 +737,8 @@ func get_piece_captures(r: int, c: int) -> Array:
 	var piece_obj: BoardPiece = grid[r][c]
 	if piece_obj == EMPTY:
 		return captures
+	if piece_obj.chess_form != "":
+		return chess_moves(r, c, true)
 
 	if piece_obj.rooted_turns > 0 or piece_obj.frozen or piece_obj.anchored:
 		return captures
@@ -903,6 +907,8 @@ func get_piece_moves(r: int, c: int) -> Array:
 	var piece_obj: BoardPiece = grid[r][c]
 	if piece_obj == EMPTY:
 		return moves
+	if piece_obj.chess_form != "":
+		return chess_moves(r, c, false)
 
 	if piece_obj.rooted_turns > 0 or piece_obj.frozen or piece_obj.anchored:
 		return moves
@@ -954,11 +960,15 @@ func get_piece_moves(r: int, c: int) -> Array:
 	if rule_pipeline != null:
 		step_dist = rule_pipeline.filter_step_distance(piece_obj, step_dist, human_team_color, self)
 
+	# Alcance maior (Investida): todas as distâncias de 1 até step_dist, parando na
+	# primeira casa ocupada/bloqueada do caminho (antes só a casa exata do alcance
+	# entrava, e sem conferir se o caminho estava livre).
 	for d in directions:
-		var nr: int = r + (d.y * step_dist)
-		var nc: int = c + (d.x * step_dist)
-
-		if is_valid_pos(nr, nc) and grid[nr][nc] == EMPTY and not scorched_tiles.has(Vector2i(nc, nr)):
+		for dist in range(1, step_dist + 1):
+			var nr: int = r + (d.y * dist)
+			var nc: int = c + (d.x * dist)
+			if not is_valid_pos(nr, nc) or grid[nr][nc] != EMPTY or scorched_tiles.has(Vector2i(nc, nr)):
+				break
 			moves.append({
 				"from": Vector2i(c, r),
 				"to": Vector2i(nc, nr),
@@ -1111,7 +1121,88 @@ func _append_bonus_moves(r: int, c: int, moves: Array) -> void:
 			"captured": Vector2i(-1, -1)
 		})
 
+# --- Formas do outro tabuleiro (duelo contra "ele") ---------------------------------
+# Durante a transição as peças andam como as formas que ele viu, em QUALQUER casa
+# (clara ou escura). Capturar é pousar em cima da peça inimiga, não é obrigatório e não
+# encadeia. captures_only: só as capturas; senão, só os movimentos sem captura.
+const CHESS_ORTHO: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const CHESS_DIAG: Array[Vector2i] = [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+const CHESS_KNIGHT: Array[Vector2i] = [Vector2i(1, 2), Vector2i(2, 1), Vector2i(-1, 2), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(2, -1), Vector2i(-1, -2), Vector2i(-2, -1)]
+
+func chess_moves(r: int, c: int, captures_only: bool) -> Array:
+	var out: Array = []
+	var p: BoardPiece = grid[r][c]
+	if p == EMPTY or p.chess_form == "":
+		return out
+	var from := Vector2i(c, r)
+	var fwd: int = -1 if p.owner_team == human_team_color else 1
+	match p.chess_form:
+		"peao":
+			if not captures_only:
+				var f := from + Vector2i(0, fwd)
+				if is_valid_pos(f.y, f.x) and grid[f.y][f.x] == EMPTY:
+					out.append({"from": from, "to": f, "is_capture": false, "chess": true})
+			else:
+				for dx in [-1, 1]:
+					_chess_try(from, from + Vector2i(dx, fwd), p, true, out)
+		"cavalo":
+			for d in CHESS_KNIGHT:
+				_chess_try(from, from + d, p, captures_only, out)
+		"rei":
+			for d in CHESS_ORTHO + CHESS_DIAG:
+				_chess_try(from, from + d, p, captures_only, out)
+		_:
+			var dirs: Array = []
+			if p.chess_form == "torre" or p.chess_form == "rainha":
+				dirs.append_array(CHESS_ORTHO)
+			if p.chess_form == "bispo" or p.chess_form == "rainha":
+				dirs.append_array(CHESS_DIAG)
+			for d in dirs:
+				var t: Vector2i = from + d
+				while is_valid_pos(t.y, t.x):
+					if grid[t.y][t.x] == EMPTY:
+						if not captures_only:
+							out.append({"from": from, "to": t, "is_capture": false, "chess": true})
+					else:
+						_chess_try(from, t, p, captures_only, out)
+						break
+					t += d
+	return out
+
+func _chess_try(from: Vector2i, t: Vector2i, p: BoardPiece, captures_only: bool, out: Array) -> void:
+	if not is_valid_pos(t.y, t.x):
+		return
+	var q: BoardPiece = grid[t.y][t.x]
+	if q == EMPTY:
+		if not captures_only:
+			out.append({"from": from, "to": t, "is_capture": false, "chess": true})
+	elif captures_only and q.owner_team != p.owner_team and q.owner_team != NEUTRAL:
+		# "optional": captura de forma nunca é obrigatória (como lá)
+		out.append({"from": from, "to": t, "is_capture": true, "captured": t, "optional": true, "chess": true})
+
+# Jogada de forma: tira a vítima da casa de destino e pousa (sem Leis: neste duelo não há).
+func _make_chess_move(move_dict: Dictionary) -> bool:
+	var from_pos: Vector2i = move_dict["from"]
+	var to_pos: Vector2i = move_dict["to"]
+	var piece: BoardPiece = grid[from_pos.y][from_pos.x]
+	if move_dict.get("is_capture", false):
+		var victim: BoardPiece = grid[to_pos.y][to_pos.x]
+		if victim != EMPTY:
+			grid[to_pos.y][to_pos.x] = EMPTY
+			piece_destroyed.emit(to_pos, victim)
+			if not is_simulation and rule_pipeline != null:
+				_forget_piece(victim)
+				rule_pipeline.emit_event(&"piece_captured", {"attacker": piece, "victim": victim, "attacker_pos": to_pos, "attacker_from": from_pos, "victim_pos": to_pos}, self)
+				rule_pipeline.emit_event(&"piece_lost", {"piece": victim, "pos": to_pos}, self)
+	grid[from_pos.y][from_pos.x] = EMPTY
+	grid[to_pos.y][to_pos.x] = piece
+	if not is_simulation:
+		last_moved_piece = piece
+	return true
+
 func make_move(move_dict: Dictionary) -> bool:
+	if move_dict.get("chess", false):
+		return _make_chess_move(move_dict)
 	var from_pos: Vector2i = move_dict["from"]
 	var to_pos: Vector2i = move_dict["to"]
 	var is_cap: bool = move_dict.get("is_capture", false)
