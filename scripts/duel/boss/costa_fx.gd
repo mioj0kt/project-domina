@@ -140,7 +140,7 @@ static func draw_over(ci: CanvasItem, host, board: Board, off: Vector2, cell: fl
 			if p.anchored:
 				_draw_anchor(ci, center, cell)
 			if p.pinched and p.rooted_turns > 0:
-				_blit(ci, tex(PERIGOS + "caranguejo/caranguejo_belisca_%d.png" % (1 + int(now() * 4.0) % 2)), center + Vector2(cell * 0.28, -cell * 0.3), cell * 0.7)
+				_blit(ci, tex(PERIGOS + "caranguejo/caranguejo_belisca_%d.png" % (1 + int(now() * 4.0) % 2)), center + Vector2(cell * 0.28, -cell * 0.3), cell * 0.32)
 			if p.buoy_turns > 0:
 				_draw_buoy(ci, center, cell)
 	# âncora caindo
@@ -210,6 +210,11 @@ static func draw_crab(ci: CanvasItem, piece_obj: BoardPiece, center: Vector2, ce
 	if t == null:
 		ci.draw_circle(center, cell * 0.3 * scale_factor, Color8(217, 112, 74))
 		return
-	var k: float = maxf(1.0, floorf(cell * scale_factor / 22.0 + 0.3))
+	# Peça comum laranja com garras: o disco (32 px na arte) sai do mesmo tamanho de uma
+	# peça normal (82% da casa); garras, olhos e perninhas ficam para fora.
+	var k: float = cell * scale_factor * 0.82 / 32.0
 	var sz: Vector2 = t.get_size() * k
-	ci.draw_texture_rect(t, Rect2((center - sz / 2.0 + Vector2(0, cell * 0.08)).round(), sz), false)
+	# o disco fica em (22, 19) na arte de 44x36; centraliza o disco na casa
+	var r := Rect2(center - Vector2(22.0, 19.0) * k, sz)
+	ci.draw_texture_rect(t, Rect2(r.position + Vector2(2, 3), sz), false, Color(0, 0, 0, 0.35))
+	ci.draw_texture_rect(t, r, false)

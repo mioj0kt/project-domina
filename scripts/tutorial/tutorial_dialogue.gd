@@ -220,7 +220,7 @@ static func get_flip_lines() -> Array:
 		{"t": "Espera... NÃO! Foi sem querer! Eu estou sendo... VIRADO!", "shake": 0.8},
 		{"flip": "evil", "t": "MUAHAHAHA!!! O GUIA SE COROOU SEM QUERER E A DAMA CAIU DO MEU LADO! Séculos esperando por esse acidente!", "shake": 1.0},
 		{"who": "evil", "t": "Eu sou o IRMÃO do Guia. Ele é o lado de cima. Fofo. EU SOU O LADO DE BAIXO. MALVADO. Muito. Mas MUITO malvado MUSHUSMHUAAHAHAHAHAHMUHAHAHAHAMAUHAHAUAUMAAHUAAMUAHAUHAHAHAMAUHAHAUAHAUAUHUAMAUHAHAHAU.", "shake": 0.8},
-		{"who": "evil", "t": "Você conhece a regra da captura obrigatória? EU FUI QUE FIZ! E NEM GOSTO DELA!", "shake": 1.0},
+		{"who": "evil", "t": "Sabe por que metade das casas do tabuleiro é escura? FUI EU QUE SUJEI! COM O PÉ! E NUNCA LIMPEI!", "shake": 1.0},
 		{"who": "evil", "t": "TREMA DIANTE MINHA MALDADE JOGADOR! MUAHAHAHAHAHA!!!", "shake": 1.0},
 	]
 

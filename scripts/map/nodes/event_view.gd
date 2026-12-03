@@ -229,6 +229,46 @@ const CLOCK_WIND_LAW_CHANCE: float = 0.45
 const CLOCK_AMBUSH_BONUS: int = 18
 const CLOCK_SET_GOLD: int = 20
 const LIBRARIAN_BORROW_COST: int = 15
+# ---- construções da Costa e do Arquivo
+const LIGHT_LAW_CHANCE: float = 0.55
+const LIGHT_AMBUSH_BONUS: int = 18
+const LIGHT_OIL_GOLD: int = 18
+const TOWER_ADJUST_COST: int = 12
+const TOWER_TAKE_CHANCE: float = 0.5
+const TOWER_AMBUSH_BONUS: int = 16
+const TOWER_STOP_GOLD: int = 16
+const STUDY_QUILL_CHANCE: float = 0.5
+const STUDY_AMBUSH_BONUS: int = 18
+# ---- eventos novos da Costa e do Arquivo
+const CRAB_BUY_COST: int = 8
+const CRAB_HAGGLE_CHANCE: float = 0.5
+const CRAB_HAGGLE_LOSS: int = 8
+const CRAB_AMBUSH_BONUS: int = 14
+const GUARD_COVER_GOLD: int = 14
+const GUARD_WAKE_CHANCE: float = 0.6
+const GUARD_AMBUSH_BONUS: int = 14
+const TIDE_DRAG_GOLD: int = 12
+const TIDE_AMBUSH_BONUS: int = 18
+const SCRIBE_READ_GOLD: int = 10
+const SCRIBE_AMBUSH_BONUS: int = 14
+const FEE_PAY_COST: int = 10
+const FEE_DENY_GOLD: int = 10
+const FEE_AMBUSH_BONUS: int = 14
+const QUIET_SHUSH_CHANCE: float = 0.5
+const QUIET_SHUSH_GOLD: int = 14
+const QUIET_DROP_GOLD: int = 12
+const QUIET_AMBUSH_BONUS: int = 14
+const REJECT_ALTAR_GOLD: int = 12
+const REJECT_AMBUSH_BONUS: int = 18
+const CHAPEL_AMBUSH_BONUS: int = 18
+const REJECTED_LAWS: Array = [
+	"Peça que perde a vez ganha um abraço da vizinha.",
+	"A última peça de cada lado pode descansar um turno.",
+	"Ninguém é capturado no dia do próprio aniversário.",
+	"Quem pula por cima de uma amiga deixa um bilhete pra ela.",
+	"Peça sozinha no canto tem direito a companhia.",
+	"Toda Dama nova ganha um nome escolhido pelas outras.",
+]
 # Eventos sem bioma (da floresta) que também aparecem nos biomas novos, para o
 # sorteio não girar só entre três cenas.
 const SHARED_EVENTS: Array = ["merchant", "altar", "traveler", "forge"]
@@ -930,7 +970,106 @@ func _build_events() -> Array[Dictionary]:
 				{"id": "skip", "label": "SEGUIR VIAGEM", "hint": "Segue viagem"},
 			]
 		},
+		{
+			"id": "lighthouse_inside", "biome": "costa", "title": "O FAROL POR DENTRO",
+			"text": "Um farol listrado e apagado. Lá dentro, uma escada em caracol, barris de óleo e o diário de bordo do faroleiro.",
+			"choices": [
+				{"id": "light", "label": "ACENDER A LÂMPADA", "hint": "%d%%: 1 Lei nova  /  %d%%: EMBOSCADA" % [_pct(LIGHT_LAW_CHANCE), _pct(1.0 - LIGHT_LAW_CHANCE)]},
+				{"id": "log", "label": "LER O DIÁRIO DE BORDO", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
+				{"id": "oil", "label": "LEVAR O ÓLEO", "hint": "+%d ouro" % LIGHT_OIL_GOLD},
+			]
+		},
+		{
+			"id": "crab_realtor", "biome": "costa", "title": "O CARANGUEJO CORRETOR",
+			"text": "Um caranguejo de gravata-borboleta, em cima de uma pilha de conchas vazias, cada uma com uma plaquinha de preço.",
+			"choices": [
+				{"id": "buy", "label": "COMPRAR UMA CONCHA (%d ouro)" % CRAB_BUY_COST, "hint": "Escolha 1 entre 3 cartas comuns", "requires": "gold_%d" % CRAB_BUY_COST, "pick": "offer:0:0"},
+				{"id": "haggle", "label": "PECHINCHAR", "hint": "%d%%: 1 carta comum de graça  /  %d%%: -%d ouro" % [_pct(CRAB_HAGGLE_CHANCE), _pct(1.0 - CRAB_HAGGLE_CHANCE), CRAB_HAGGLE_LOSS]},
+				{"id": "stomp", "label": "PISAR NA PILHA", "hint": "EMBOSCADA"},
+			]
+		},
+		{
+			"id": "sleepy_lifeguard", "biome": "costa", "title": "O SALVA-VIDAS COCHILANDO",
+			"text": "Uma cadeira alta de salva-vidas. Lá em cima, alguém ronca embaixo de duas placas que se contradizem.",
+			"choices": [
+				{"id": "cover", "label": "COBRIR ELE COM O GUARDA-SOL", "hint": "+%d ouro" % GUARD_COVER_GOLD},
+				{"id": "wake", "label": "ACORDAR", "hint": "%d%%: 1 carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(GUARD_WAKE_CHANCE), _pct(1.0 - GUARD_WAKE_CHANCE)]},
+				{"id": "read", "label": "LER AS PLACAS DE NOVO", "hint": "Segue viagem"},
+			]
+		},
+		{
+			"id": "tideline_pieces", "biome": "costa", "title": "AS PEÇAS NA LINHA DA MARÉ",
+			"text": "Dezenas de discos lisos e sem rosto, meio enterrados onde a maré deixa as algas. Todos virados para o mar.",
+			"choices": [
+				{"id": "turn", "label": "VIRAR UM DELES", "hint": "Escolha 1 entre 3 cartas raras", "pick": "offer:1:1"},
+				{"id": "drag", "label": "LEVAR UM PARA LONGE DA ÁGUA", "hint": "+%d ouro" % TIDE_DRAG_GOLD},
+				{"id": "count", "label": "CONTAR QUANTOS SÃO", "hint": "EMBOSCADA"},
+			]
+		},
+		{
+			"id": "tide_scribe", "biome": "costa", "title": "O ESCRIBA DA MARÉ BAIXA",
+			"text": "Um velho escreve Leis na areia molhada com uma pena de gaivota. A onda apaga, e ele começa de novo.",
+			"choices": [
+				{"id": "ask", "label": "PEDIR UMA LEI PARA VOCÊ", "hint": "Ganha 1 Lei nova"},
+				{"id": "read", "label": "LER A AREIA ANTES DA ONDA", "hint": "+%d ouro" % SCRIBE_READ_GOLD},
+				{"id": "erase", "label": "APAGAR COM O PÉ", "hint": "EMBOSCADA"},
+			]
+		},
 		# ---------------- Arquivo das Horas ----------------
+		{
+			"id": "late_fee", "biome": "arquivo", "title": "A MULTA POR ATRASO",
+			"text": "Um fiscal de óculos fundo de garrafa, atrás de um carimbo enorme, diz que você tem um livro atrasado.",
+			"choices": [
+				{"id": "pay", "label": "PAGAR A MULTA (%d ouro)" % FEE_PAY_COST, "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "requires": "gold_%d" % FEE_PAY_COST, "pick": "offer:0:1"},
+				{"id": "deny", "label": "DIZER QUE NÃO FOI VOCÊ", "hint": "+%d ouro" % FEE_DENY_GOLD},
+				{"id": "run", "label": "SAIR CORRENDO", "hint": "EMBOSCADA"},
+			]
+		},
+		{
+			"id": "quiet_room", "biome": "arquivo", "title": "A SALA DO SILÊNCIO",
+			"text": "Uma sala de leitura com uma placa de SILÊNCIO. O bibliotecário faz \"shh\" para tudo e é a coisa mais barulhenta da sala.",
+			"choices": [
+				{"id": "tiptoe", "label": "ATRAVESSAR NA PONTA DA BORDA", "hint": "1 carta comum"},
+				{"id": "shush", "label": "FAZER \"SHH\" DE VOLTA", "hint": "%d%%: +%d ouro  /  %d%%: EMBOSCADA" % [_pct(QUIET_SHUSH_CHANCE), QUIET_SHUSH_GOLD, _pct(1.0 - QUIET_SHUSH_CHANCE)]},
+				{"id": "drop", "label": "DERRUBAR UM LIVRO \"SEM QUERER\"", "hint": "+%d ouro, EMBOSCADA" % QUIET_DROP_GOLD},
+			]
+		},
+		{
+			"id": "rejected_section", "biome": "arquivo", "title": "A SEÇÃO DOS RECUSADOS",
+			"text": "Um corredor sem fim de papéis carimbados RECUSADO. Um arquivista de capuz guarda cada um com cuidado.",
+			"choices": [
+				{"id": "read", "label": "LER UM DOS RECUSADOS", "hint": "Escolha 1 entre 3 cartas raras", "pick": "offer:1:1"},
+				{"id": "altar", "label": "LEVAR UM ATÉ UM ALTAR", "hint": "+%d ouro" % REJECT_ALTAR_GOLD},
+				{"id": "topple", "label": "DERRUBAR A ESTANTE", "hint": "EMBOSCADA"},
+			]
+		},
+		{
+			"id": "seer_chapel", "biome": "arquivo", "title": "A CAPELA DE QUEM VIU",
+			"text": "Uma capelinha com a estátua de um disco comum. Na plaquinha: ELE VIU. A sombra dela na parede não para quieta.",
+			"choices": [
+				{"id": "candle", "label": "ACENDER UMA VELA", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
+				{"id": "shadow", "label": "OLHAR A SOMBRA NA PAREDE", "hint": "Ganha 1 Lei nova"},
+				{"id": "touch", "label": "TOCAR A ESTÁTUA", "hint": "EMBOSCADA"},
+			]
+		},
+		{
+			"id": "clock_tower", "biome": "arquivo", "title": "A TORRE DO RELÓGIO",
+			"text": "Dentro da torre do relógio, entre engrenagens do tamanho de uma casa, um relojoeiro procura um defeito há séculos.",
+			"choices": [
+				{"id": "adjust", "label": "AJUSTAR A ENGRENAGEM (%d ouro)" % TOWER_ADJUST_COST, "hint": "1 Lei nova", "requires": "gold_%d" % TOWER_ADJUST_COST},
+				{"id": "take", "label": "LEVAR UMA PEÇA DA MÁQUINA", "hint": "%d%%: 1 carta rara ou melhor  /  %d%%: EMBOSCADA" % [_pct(TOWER_TAKE_CHANCE), _pct(1.0 - TOWER_TAKE_CHANCE)]},
+				{"id": "stop", "label": "PARAR OS PONTEIROS", "hint": "+%d ouro" % TOWER_STOP_GOLD},
+			]
+		},
+		{
+			"id": "chronicler_study", "biome": "arquivo", "title": "O GABINETE DO CRONISTA",
+			"text": "Um gabinete apertado atrás de uma porta sem fechadura. Rascunhos por todo lado, e a pena em cima da mesa ainda está molhada.",
+			"choices": [
+				{"id": "read", "label": "LER O RASCUNHO", "hint": "Escolha 1 entre 3 cartas (comuns ou raras)", "pick": "offer:0:1"},
+				{"id": "errata", "label": "CORRIGIR UMA ERRATA", "hint": "Escolha uma Lei para virar outra que você ainda não tem", "requires": "swaplaw_0", "pick": "law"},
+				{"id": "quill", "label": "ROUBAR A PENA", "hint": "%d%%: 1 Lei nova  /  %d%%: EMBOSCADA" % [_pct(STUDY_QUILL_CHANCE), _pct(1.0 - STUDY_QUILL_CHANCE)]},
+			]
+		},
 		{
 			"id": "blank_book", "biome": "arquivo", "title": "O LIVRO EM BRANCO",
 			"text": "Num atril, um livro com todas as páginas em branco. Ele escreve sozinho o nome de uma das suas Leis, e apaga.",
@@ -1040,6 +1179,9 @@ const EVENT_TINTS := {
 	"crystal_vein": Color("#7a4ab0"), "mirror_shard": Color("#4a8aa8"), "echo_miner": Color("#6a5a7a"),
 	"sand_bottle": Color("#3a7a9a"), "capsized_boat": Color("#4a6a8a"), "shallow_wreck": Color("#2a6a7a"),
 	"blank_book": Color("#7a6a4a"), "stopped_clock": Color("#8a6a2a"), "faceless_librarian": Color("#5a4a3a"),
+	"lighthouse_inside": Color("#c4583e"), "clock_tower": Color("#c8962a"), "chronicler_study": Color("#6a4632"),
+	"crab_realtor": Color("#d9704a"), "sleepy_lifeguard": Color("#d8a028"), "tideline_pieces": Color("#9a8f70"), "tide_scribe": Color("#b89f6a"),
+	"late_fee": Color("#4aa070"), "quiet_room": Color("#7a8a5a"), "rejected_section": Color("#9a3a3a"), "seer_chapel": Color("#4a5568"),
 	"ore_cart": Color("#8a6a3a"), "echo_chamber": Color("#5a4a9a"), "prospectors": Color("#7a4a3a"), "mirror_altar": Color("#4a9a8a"),
 }
 
@@ -1512,6 +1654,36 @@ func _luck_segments(event_id: String, choice_id: String) -> Array:
 				{"key": "win", "chance": WRECK_WIN_CHANCE, "label": "+%d OURO" % WRECK_WIN_GOLD, "kind": "good"},
 				{"key": "loss", "chance": WRECK_LOSS_CHANCE, "label": "-%d OURO" % WRECK_LOSS_GOLD, "kind": "bad"},
 				{"key": "ambush", "chance": 1.0 - WRECK_WIN_CHANCE - WRECK_LOSS_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"crab_realtor.haggle":
+			return [
+				{"key": "card", "chance": CRAB_HAGGLE_CHANCE, "label": "DE GRAÇA", "kind": "good"},
+				{"key": "loss", "chance": 1.0 - CRAB_HAGGLE_CHANCE, "label": "-OURO", "kind": "bad"},
+			]
+		"sleepy_lifeguard.wake":
+			return [
+				{"key": "card", "chance": GUARD_WAKE_CHANCE, "label": "CARTA RARA", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - GUARD_WAKE_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"quiet_room.shush":
+			return [
+				{"key": "gold", "chance": QUIET_SHUSH_CHANCE, "label": "OURO", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - QUIET_SHUSH_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"lighthouse_inside.light":
+			return [
+				{"key": "law", "chance": LIGHT_LAW_CHANCE, "label": "NOVA LEI", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - LIGHT_LAW_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"clock_tower.take":
+			return [
+				{"key": "card", "chance": TOWER_TAKE_CHANCE, "label": "CARTA RARA", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - TOWER_TAKE_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
+			]
+		"chronicler_study.quill":
+			return [
+				{"key": "law", "chance": STUDY_QUILL_CHANCE, "label": "NOVA LEI", "kind": "good"},
+				{"key": "ambush", "chance": 1.0 - STUDY_QUILL_CHANCE, "label": "EMBOSCADA", "kind": "danger"},
 			]
 		"stopped_clock.wind":
 			return [
@@ -2228,6 +2400,98 @@ func _resolve(event_id: String, choice_id: String, outcome: String = "") -> Stri
 			if choice_id == "tear":
 				return "As páginas saem em branco, menos uma. Nela, desenhada à mão, uma carta inteira. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "DA PÁGINA")
 			return _monk_swap_law("O livro")
+		"crab_realtor":
+			if choice_id == "buy":
+				RunManager.spend_gold(CRAB_BUY_COST)
+				return "\"Mobiliada! Nem eu sabia.\" Dentro da concha, uma coisa esquecida pelo dono anterior (-%d de ouro). %s" % [CRAB_BUY_COST, _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "DA CONCHA")]
+			if choice_id == "stomp":
+				return _start_ambush("ambushed", CRAB_AMBUSH_BONUS, "As conchas estalam. O caranguejo assobia e a família inteira sai da areia, andando de lado na sua direção.")
+			if outcome == "card":
+				return "\"Tá bom, tá bom, leva. Mas não conta pra ninguém.\" %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "PECHINCHA")
+			return "\"Pechincha é ofensa no meu ramo!\" Ele te cobra a visita: -%d de ouro. \"Volte sempre! Os preços sobem com a maré.\"" % _lose_gold(CRAB_HAGGLE_LOSS)
+		"sleepy_lifeguard":
+			if choice_id == "cover":
+				RunManager.add_gold(GUARD_COVER_GOLD)
+				return "Ele sorri dormindo e solta a boia do colo. Lá dentro, as moedas de quem ele nunca salvou: +%d de ouro." % GUARD_COVER_GOLD
+			if choice_id == "read":
+				return "PROIBIDO NADAR. NADAR É OBRIGATÓRIO. As placas continuam lá, se contradizendo. O salva-vidas continua ali, vigiando o mar de olhos fechados."
+			if outcome == "card":
+				return "Ele acorda num pulo e apita sem parar. \"HERÓI DA PRAIA! Você salvou... alguém? Salvou alguém!\" Ele te dá a medalha dele. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DO HERÓI")
+			return _start_ambush("ambushed", GUARD_AMBUSH_BONUS, "Ele acorda apitando, e o apito chama a praia inteira. Ninguém gostou de ser acordado.")
+		"tideline_pieces":
+			if choice_id == "turn":
+				return "Embaixo, gasta pela água, está a mesma marca que você tem. Meio apagada, como quem foi riscado e passado a limpo. Você não lembra de ter perdido isso. Embaixo do disco, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE, ActionCard.Rarity.RARE), "DA MARÉ")
+			if choice_id == "drag":
+				RunManager.add_gold(TIDE_DRAG_GOLD)
+				return "Você arrasta um disco até a areia seca. Quando olha para trás, ele está de novo na linha da maré, virado para o mar. Onde ele estava, umas moedas: +%d de ouro. Alguns lugares não deixam ninguém ir embora." % TIDE_DRAG_GOLD
+			return _start_ambush("ambushed", TIDE_AMBUSH_BONUS, "Você perde a conta duas vezes. Na terceira, a maré sobe de repente e os discos se levantam da areia, todos olhando para você.")
+		"tide_scribe":
+			if choice_id == "ask":
+				return "Ele escreve, a onda apaga, e ele ri. Depois tira do chapéu um papel seco e dobrado: \"Essa eu escrevi antes. Essa vale.\" %s" % _give_random_law()
+			if choice_id == "read":
+				RunManager.add_gold(SCRIBE_READ_GOLD)
+				return "Dá tempo de ler só o começo de uma: \"Peça nenhuma precisa virar outra coisa para...\" e a água leva o resto. \"Essa eu nunca consigo terminar.\" Ele te dá umas moedas pela companhia: +%d de ouro." % SCRIBE_READ_GOLD
+			return _start_ambush("ambushed", SCRIBE_AMBUSH_BONUS, "Ele fica olhando para você, quieto, muito tempo. \"Até você? A maré pelo menos esperava eu terminar.\" A maré sobe rápido demais.")
+		"late_fee":
+			if choice_id == "pay":
+				RunManager.spend_gold(FEE_PAY_COST)
+				return "Ele carimba a ficha com força demais e te devolve o livro (-%d de ouro). \"Nada pessoal. É o regulamento.\" %s" % [FEE_PAY_COST, _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "DEVOLVIDA")]
+			if choice_id == "deny":
+				RunManager.add_gold(FEE_DENY_GOLD)
+				return "Ele confere a ficha, depois você, depois a ficha. \"Hm. Era alguém parecido. Muito parecido.\" Ele te paga uma indenização, contrariado: +%d de ouro." % FEE_DENY_GOLD
+			return _start_ambush("ambushed", FEE_AMBUSH_BONUS, "\"PARADO! EMPRÉSTIMO NÃO SE FOGE!\" As estantes de rodinha vêm atrás de você.")
+		"quiet_room":
+			if choice_id == "tiptoe":
+				return "Ele aprova com a cabeça e, sem uma palavra, te dá um marcador de página. %s" % _give_card(_random_card(ActionCard.Rarity.COMMON, ActionCard.Rarity.COMMON), "MARCADOR")
+			if choice_id == "drop":
+				RunManager.add_gold(QUIET_DROP_GOLD)
+				return _start_ambush("ambushed", QUIET_AMBUSH_BONUS, "O baque ecoa pelo Arquivo inteiro. O bibliotecário desmaia de verdade e derruba as moedas da mesa (+%d de ouro). Os livros da sala acordam." % QUIET_DROP_GOLD)
+			if outcome == "gold":
+				RunManager.add_gold(QUIET_SHUSH_GOLD)
+				return "Vocês entram numa guerra de \"shh\" cada vez mais alta, até ele perder o fôlego e desmaiar em cima da mesa. Caem moedas: +%d de ouro. (Cochichado:) \"Obrigado pela visita. SHHH.\"" % QUIET_SHUSH_GOLD
+			return _start_ambush("ambushed", QUIET_AMBUSH_BONUS, "A guerra de \"shh\" fica tão alta que acorda os livros da sala.")
+		"rejected_section":
+			if choice_id == "read":
+				var lei: String = String(REJECTED_LAWS[randi() % REJECTED_LAWS.size()])
+				return "\"%s\" Carimbado: RECUSADO. \"Bonita, não é? Ia valer em todo lugar.\" Atrás do papel, uma carta que alguém guardou junto. %s" % [lei, _give_card(_offer_or_random(ActionCard.Rarity.RARE, ActionCard.Rarity.RARE), "RECUSADA")]
+			if choice_id == "altar":
+				RunManager.add_gold(REJECT_ALTAR_GOLD)
+				return "\"Não vai adiantar. Mas obrigado por tentar.\" Ele te dá umas moedas para a viagem: +%d de ouro. Você guarda o papel. O altar nem vai olhar." % REJECT_ALTAR_GOLD
+			return _start_ambush("ambushed", REJECT_AMBUSH_BONUS, "Os papéis voam pelo corredor todo. O arquivista não diz nada, só começa a recolher. Os carimbados se juntam em peças. \"Vai levar séculos. Tudo bem. Eu tenho séculos.\"")
+		"seer_chapel":
+			var saida: String = " A devota mais velha, sem levantar os olhos: \"Quando ele voltar, ele vai levar quem acreditou primeiro. Ele prometeu.\""
+			if choice_id == "candle":
+				return "Ela encosta a borda dela na sua, como quem abençoa. \"Ele vai ver essa luz. Ele vê tudo, agora.\" %s%s" % [_give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "BÊNÇÃO"), saida]
+			if choice_id == "shadow":
+				return "A sombra para de mudar, só por um instante, numa forma alta que você não reconhece. Os devotos param de rezar ao mesmo tempo. \"Ela nunca para pra ninguém.\" A devota tira uma Lei de baixo do pedestal: \"Ele deixou essa pra quem fizesse a sombra parar.\" %s%s" % [_give_random_law(), saida]
+			return _start_ambush("ambushed", CHAPEL_AMBUSH_BONUS, "A pedra está quente, como uma peça que acabou de ser jogada. A estátua racha e de dentro escorre escuridão. Os devotos se levantam devagar: \"Você não devia ter tocado nele.\"")
+		"lighthouse_inside":
+			if choice_id == "oil":
+				RunManager.add_gold(LIGHT_OIL_GOLD)
+				return "O óleo ainda serve, e alguém lá fora paga bem por ele: +%d de ouro. Na tampa do barril, riscado a faca: \"pro dia que o mar voltar\"." % LIGHT_OIL_GOLD
+			if choice_id == "log":
+				return "\"Dia 1: o mar recuou. Dia 2: recuou mais. Dia 4.000: ele volta amanhã.\" Numa página solta, a mesma letra: \"um pequeno pediu a minha luz emprestada. Disse que devolvia.\" Entre as folhas, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "DO DIÁRIO")
+			if outcome == "law":
+				return "O pavio pega na primeira faísca e a luz gira por cima do mar inteiro. No fundo da lâmpada, onde a luz bate, uma Lei. %s" % _give_random_law()
+			return _start_ambush("ambushed", LIGHT_AMBUSH_BONUS, "A luz gira por cima do mar, e o mar responde. O que estava lá embaixo sobe a escada atrás de você.")
+		"clock_tower":
+			if choice_id == "adjust":
+				RunManager.spend_gold(TOWER_ADJUST_COST)
+				return "A engrenagem estala no lugar e a torre inteira respira. \"Ainda falta um minuto. Mas é o minuto mais certo que eu já vi.\" Dele cai uma Lei (-%d de ouro). %s" % [TOWER_ADJUST_COST, _give_random_law()]
+			if choice_id == "stop":
+				RunManager.add_gold(TOWER_STOP_GOLD)
+				return "Tudo para. No silêncio, você escuta um tique-taque que não vem de nenhum relógio. O relojoeiro empurra moedas na sua direção, nervoso: \"solta, solta, solta\" (+%d de ouro)." % TOWER_STOP_GOLD
+			if outcome == "card":
+				return "A peça sai na sua mão e a torre atrasa mais um segundo. Atrás dela, presa nos dentes, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.RARE), "DA MÁQUINA")
+			return _start_ambush("ambushed", TOWER_AMBUSH_BONUS, "A máquina engasga, as engrenagens se soltam e rolam atrás de você, com dente e tudo.")
+		"chronicler_study":
+			if choice_id == "read":
+				return "\"Capítulo seguinte.\" Riscado. \"Capítulo seguinte.\" Riscado. No pé da página, numa letra caprichada e irritada: \"Não quebrou. Está no capítulo seguinte. Ainda não chegamos lá.\" Embaixo da pilha, uma carta. %s" % _give_card(_offer_or_random(ActionCard.Rarity.COMMON, ActionCard.Rarity.RARE), "DO RASCUNHO")
+			if choice_id == "errata":
+				return _monk_swap_law("A pena do Cronista")
+			if outcome == "law":
+				return "A pena escreve sozinha na sua mão, uma Lei inteira, sem nenhuma errata. %s" % _give_random_law()
+			return _start_ambush("ambushed", STUDY_AMBUSH_BONUS, "A tinta escorre da mesa e as notas de rodapé se levantam das páginas. Ninguém tira nada do gabinete sem ser anotado.")
 		"stopped_clock":
 			if choice_id == "set":
 				RunManager.add_gold(CLOCK_SET_GOLD)

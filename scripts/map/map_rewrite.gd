@@ -1,9 +1,11 @@
 class_name MapRewrite
 extends Node2D
 # CAPÍTULO REESCRITO (Arquivo das Horas). A cada poucas fileiras o Cronista reescreve
-# a fileira seguinte do mapa: alguns nós trocam de tipo (a loja vira duelo, o duelo
-# vira evento...). Um passo antes, os nós marcados aparecem RISCADOS a tinta, com o
-# tipo novo escrito num pedacinho de pergaminho ao lado. Quando a peça chega, uma pena
+# uma fileira INTEIRA do mapa: todos os nós dela trocam de tipo (a loja vira duelo, o
+# duelo vira evento...). De longe, a fileira mostra só uma LINHA DE RASCUNHO pontilhada
+# com uma pena na ponta: "vai ser reescrita quando você chegar perto" (o que vai virar
+# ainda não aparece). Um passo antes, os nós aparecem RISCADOS a tinta, com o tipo novo
+# escrito num pedacinho de pergaminho ao lado. Quando a peça chega, uma pena
 # escreve por cima, a tinta espirra e o nó troca. Duelo que nasce da reescrita é um
 # "duelo rasurado" (selo de pena).
 #
@@ -129,6 +131,7 @@ func _draw() -> void:
 	for i in range(_rw.size()):
 		var e: Dictionary = _rw[i]
 		if not bool(e["done"]) and not _writing.has(i):
+			_draw_row_line(e, _cur_layer == int(e["li"]) - 1)
 			continue
 		var pts: Array = e["pts"]
 		for j in range(pts.size()):
@@ -146,6 +149,42 @@ func _draw() -> void:
 				if k % 3 == 0:
 					_blk(self, c + Vector2.from_angle(ang) * (rr + px * 3.0), col, 1.0)
 
+# Linha de rascunho atravessando a fileira que vai ser reescrita: tracejado de tinta
+# (que "corre" devagar, como se alguém estivesse escrevendo) e uma pena parada na ponta
+# esquerda. Perto (um passo antes) a linha fica vermelha e firme.
+func _draw_row_line(e: Dictionary, near: bool) -> void:
+	var y: float = float(e["row_y"])
+	var x0: float = float(e["x0"])
+	var x1: float = float(e["x1"])
+	var dash: float = px * 5.0
+	var gap: float = px * 3.0
+	var off: float = fmod(_t * px * 6.0, dash + gap)
+	var col := Color("#c8483a") if near else INK
+	col.a = 0.95 if near else 0.7
+	var dark := Color("#2a1418")
+	dark.a = 0.6
+	var x: float = x0 - off
+	while x < x1:
+		var a: float = maxf(x, x0)
+		var b: float = minf(x + dash, x1)
+		if b > a:
+			draw_rect(Rect2(_snap(Vector2(a, y - px)), Vector2(b - a, px * 3.0)), dark)
+			draw_rect(Rect2(_snap(Vector2(a, y)), Vector2(b - a, px)), col)
+		x += dash + gap
+	# a pena na ponta esquerda, inclinada, molhando na linha
+	var tip := Vector2(x0 - px * 2.0, y)
+	var dir := Vector2(-0.55, -1.0).normalized()
+	var perp := dir.orthogonal()
+	var L: int = 12
+	for s2 in range(L):
+		var p: Vector2 = tip + dir * float(s2) * px
+		draw_rect(Rect2(_snap(p), Vector2(px, px)), Color("#3a241a"))
+		if s2 > 2:
+			var bw: int = int(clampf(float(s2 - 2) * 0.7, 0.0, 3.0) * (1.0 - float(s2) / float(L)) * 2.0) + 1
+			for b2 in range(1, bw + 1):
+				draw_rect(Rect2(_snap(p + perp * float(b2) * px), Vector2(px, px)), PAPER_LIGHT if b2 < bw else PAPER_SHADOW)
+	draw_rect(Rect2(_snap(tip), Vector2(px, px)), INK)
+
 # --- acima dos nós ---------------------------------------------------------------
 func _draw_over() -> void:
 	for i in range(_rw.size()):
@@ -159,7 +198,7 @@ func _draw_over() -> void:
 			var swapped: bool = _swapped.has("%d:%d" % [i, j]) or bool(e["done"])
 			if warn or (writing and not swapped):
 				_draw_strike(c, float(j) * 1.7, 1.0)
-				_draw_note(c, e["new_tex"][j], 0.55 + 0.25 * sin(_t * 3.0 + float(j)))
+				_draw_note(c, 0.55 + 0.25 * sin(_t * 3.0 + float(j)))
 			if writing:
 				# a pena desenha o risco por cima e depois escreve
 				_draw_quill(c, wt, float(j))
@@ -192,8 +231,18 @@ func _draw_strike(c: Vector2, seed: float, a: float) -> void:
 	for k in range(lines.size()):
 		_ink_line(_over, lines[k][0], lines[k][1], red, 2, px * 0.6, seed + float(k))
 
-# O tipo novo escrito num pedacinho de pergaminho preso no canto do nó.
-func _draw_note(c: Vector2, tex: Texture2D, a: float) -> void:
+# Pedacinho de pergaminho preso no canto do nó com um "?" a tinta: avisa que o nó vai
+# ser reescrito, mas NÃO revela no que ele vira (só se descobre depois que a pena escreve).
+const QMARK: Array = [
+	".###.",
+	"#...#",
+	"....#",
+	"...#.",
+	"..#..",
+	".....",
+	"..#..",
+]
+func _draw_note(c: Vector2, a: float) -> void:
 	var w: float = node_r * 0.95
 	var o: Vector2 = _snap(c + Vector2(node_r * 0.5, -node_r * 1.25))
 	var r := Rect2(o, Vector2(w, w))
@@ -204,8 +253,14 @@ func _draw_note(c: Vector2, tex: Texture2D, a: float) -> void:
 	# canto dobrado e um alfinete de latão
 	_over.draw_rect(Rect2(o + Vector2(w - px * 2.0, 0), Vector2(px * 2.0, px * 2.0)), Color(PAPER_SHADOW.r, PAPER_SHADOW.g, PAPER_SHADOW.b, a))
 	_over.draw_rect(Rect2(o + Vector2(w * 0.5 - px, -px), Vector2(px * 2.0, px * 2.0)), Color(BRASS.r, BRASS.g, BRASS.b, a))
-	if tex != null:
-		_over.draw_texture_rect(tex, r.grow(-px * 2.0), false, Color(1, 1, 1, a))
+	var cell: float = maxf(px, floorf(w / 9.0 / px) * px)
+	var q0: Vector2 = _snap(o + Vector2(w, w) * 0.5 - Vector2(5.0, 7.0) * cell * 0.5)
+	var ink := Color(INK.r, INK.g, INK.b, a)
+	for yy in range(QMARK.size()):
+		var row: String = QMARK[yy]
+		for xx in range(row.length()):
+			if row[xx] == "#":
+				_over.draw_rect(Rect2(q0 + Vector2(xx, yy) * cell, Vector2(cell, cell)), ink)
 
 # Pena de escrever em pixel, indo e voltando por cima do nó; pinga tinta.
 func _draw_quill(c: Vector2, k: float, seed: float) -> void:

@@ -1128,14 +1128,14 @@ func _caldeira_on_arrival(node: MapNode) -> void:
 
 # ---------------------------------------------------------------------------
 # ARQUIVO DAS HORAS: Capítulo Reescrito. A cada REWRITE_EVERY fileiras o Cronista
-# reescreve a fileira seguinte: 1 ou 2 nós trocam de tipo. Um passo antes eles
-# aparecem riscados, com o tipo novo num pedacinho de pergaminho; quando a peça chega
-# na fileira de disparo, a pena escreve e o nó troca. Duelo que nasce da reescrita é
+# reescreve a fileira seguinte INTEIRA: todos os nós trocam de tipo. De longe, a fileira
+# já mostra uma linha de rascunho (vai ser reescrita quando a peça chegar perto); um
+# passo antes, os nós aparecem riscados, com o tipo novo num pedacinho de pergaminho;
+# quando a peça chega na fileira de disparo, a pena escreve e os nós trocam. Duelo que nasce da reescrita é
 # "rasurado" (no duelo, uma Lei de cada lado começa riscada). Nunca o começo nem o chefe.
 # ---------------------------------------------------------------------------
 const REWRITE_EVERY: int = 3
 const REWRITE_FIRST: int = 2
-const REWRITE_TWO_CHANCE: float = 0.45
 const REWRITE_TO_DUEL_CHANCE: float = 0.6
 const REWRITE_CALM_TYPES: Array = [MapNode.NodeType.Loja, MapNode.NodeType.Evento, MapNode.NodeType.Altar, MapNode.NodeType.Arcano]
 var rewrite_fx: MapRewrite = null
@@ -1152,8 +1152,8 @@ func _assign_arquivo_terrain(layers: Array[Array]) -> void:
 		if row.is_empty():
 			li += REWRITE_EVERY
 			continue
-		row.shuffle()
-		var picks: Array = row.slice(0, 2 if (row.size() >= 2 and randf() < REWRITE_TWO_CHANCE) else 1)
+		# a fileira inteira é reescrita
+		var picks: Array = row
 		var to: Array = []
 		for nd in picks:
 			var t: int
@@ -1185,8 +1185,10 @@ func _build_arquivo_terrain(_layers: Array[Array]) -> void:
 			var t: int = int(e["to"][j])
 			texs.append(_map_sprite(_node_sprite_name(t)))
 			duel_flags.append(t == MapNode.NodeType.Duelo)
+		var xs: Array = pts.map(func(v: Vector2): return v.x)
 		data.append({"li": int(e["li"]), "pts": pts, "new_tex": texs, "to_duel": duel_flags,
-			"done": (plan["fired"] as Array).has(int(e["li"]))})
+			"done": (plan["fired"] as Array).has(int(e["li"])),
+			"row_y": (pts[0] as Vector2).y, "x0": float(xs.min()) - TILE_SIZE * 1.2, "x1": float(xs.max()) + TILE_SIZE * 1.2})
 	var sock: Texture2D = _map_sprite(_node_sprite_name(MapNode.NodeType.Duelo))
 	rewrite_fx = MapRewrite.new()
 	rewrite_fx.name = "Rewrite"

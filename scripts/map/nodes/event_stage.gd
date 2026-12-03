@@ -36,6 +36,63 @@ const ROOM_L: float = -680.0          # borda de dentro da parede esquerda
 const ROOM_R: float = 680.0            # borda de dentro da parede direita
 const ROOM_WALL_Y: float = -274.0      # pé da parede do fundo (estantes)
 const ROOM_WINDOW_SLOT: int = 4        # qual módulo da parede do fundo é a janela
+const BLD_DIR: String = "res://assets/sprites/events/construcoes/"
+
+# Eventos em que a peça ENTRA numa construção (fachada -> porta abre -> salão por dentro).
+# Cada um tem a sua pasta/prefixo com: fachada, porta_1..3, luz_porta, caminho_1..3,
+# clara_* / escura_* (chão), parede_face_1..3, janela, parede_topo_1..2, parede_quina_esq/dir,
+# parede_lateral_1..2(_esq), luz_janela e os móveis.
+const BUILDINGS: Dictionary = {
+	"library": {"dir": LIB, "pre": "bib_", "cell": Vector2i(1, -2), "door_off": Vector2(50, 60), "door_y": 26.0, "half": 65.0,
+		"light_off": Vector2(-5, 20), "tint": Color(0.25, 0.3, 0.55), "flash": Color(0.55, 0.65, 0.95),
+		"room": Color(0.05, 0.06, 0.13, 0.26), "dark": Color(0.02, 0.02, 0.04), "window": 4,
+		"target": ["atril_tomo", Vector2i(1, -1)],
+		"props": [["candelabro", Vector2(0.15, -1.25), false], ["candelabro", Vector2(1.85, -1.25), true], ["coluna", Vector2(-2.4, -1.6), false],
+			["coluna", Vector2(4.4, -1.6), false], ["estante_solta", Vector2(-5.6, -1.2), false], ["estante_caida", Vector2(3.6, 2.2), false],
+			["mesa", Vector2(-4.9, 2.2), false], ["pilha_livros_1", Vector2(-1.6, -2.0), false], ["pilha_livros_2", Vector2(3.0, 0.4), false],
+			["pilha_livros_3", Vector2(-6.2, 4.0), false], ["pilha_livros_1", Vector2(5.6, 3.6), true]],
+		"special": {Vector2i(0, -1): "escura_05_tapete", Vector2i(1, -1): "escura_05b_tapete", Vector2i(2, -1): "escura_05c_tapete", Vector2i(1, 1): "clara_07_rosacea"},
+		"pool_l": ["00_lisa", "00_lisa", "00_lisa", "00_lisa", "01_veios", "01_veios", "01_veios", "02_rachada", "03_poeira", "03_poeira", "04_pagina", "05_cera", "06_musgo"],
+		"pool_d": ["00_tacos", "00_tacos", "00_tacos", "00_tacos", "01_gasta", "01_gasta", "01_gasta", "02_prego", "02_prego", "03_poeira", "03_poeira", "00_tacos", "01_gasta", "00_tacos", "01_gasta", "00_tacos", "02_prego", "04_tinta"]},
+	"lighthouse_inside": {"dir": BLD_DIR, "pre": "farol_", "cell": Vector2i(1, -2), "door_off": Vector2(43, 78), "door_y": 10.0, "half": 70.0,
+		"light_off": Vector2(-5, 20), "tint": Color(0.55, 0.45, 0.3), "flash": Color(1.0, 0.85, 0.55),
+		"room": Color(0.08, 0.07, 0.04, 0.2), "dark": Color(0.03, 0.03, 0.05), "window": 4,
+		"target": ["mesa_diario", Vector2i(1, -1)],
+		"props": [["coluna", Vector2(-0.6, -1.5), false], ["coluna", Vector2(2.6, -1.5), true], ["lampiao_pe", Vector2(0.1, -1.15), false], ["lampiao_pe", Vector2(1.9, -1.15), true],
+			["lente_farol", Vector2(-3.0, -1.4), false], ["escada_caracol", Vector2(4.6, -1.6), false], ["fogao", Vector2(-5.4, -1.2), false],
+			["barris", Vector2(6.2, 0.4), false], ["caixas", Vector2(-5.9, 0.6), false], ["corda_rolo", Vector2(-6.3, 2.0), false],
+			["rede_dormir", Vector2(-4.4, 3.2), false], ["mesa_mapa", Vector2(4.4, 3.0), false], ["boia_parede", Vector2(6.3, 2.2), false]],
+		"out": [["cerca_corda", Vector2(-3.2, -0.4), false], ["cerca_corda", Vector2(5.2, -0.4), true], ["poste_lanterna", Vector2(-1.9, 0.5), false],
+			["barco_pequeno", Vector2(5.0, 1.3), false], ["rede_secando", Vector2(-4.4, 1.2), false]],
+		"special": {Vector2i(0, -1): "escura_tapete", Vector2i(1, -1): "escura_tapete", Vector2i(2, -1): "escura_tapete", Vector2i(1, 0): "clara_passadeira", Vector2i(1, 1): "escura_passadeira", Vector2i(1, 2): "clara_passadeira", Vector2i(1, 3): "escura_passadeira", Vector2i(1, 4): "clara_passadeira", Vector2i(1, 5): "escura_passadeira", Vector2i(1, 6): "clara_passadeira"},
+		"pool_l": ["00", "00", "00", "00", "01", "01", "02", "03"], "pool_d": ["00", "00", "00", "01", "01", "02", "03"]},
+	"clock_tower": {"dir": BLD_DIR, "pre": "torre_", "cell": Vector2i(1, -2), "door_off": Vector2(55, 78), "door_y": 10.0, "half": 70.0,
+		"light_off": Vector2(-5, 20), "tint": Color(0.5, 0.42, 0.25), "flash": Color(1.0, 0.85, 0.45),
+		"room": Color(0.06, 0.05, 0.03, 0.22), "dark": Color(0.03, 0.02, 0.02), "window": 4,
+		"target": ["relojoeiro", Vector2i(1, -1), true],
+		"props": [["coluna_ferro", Vector2(-0.6, -1.5), false], ["coluna_ferro", Vector2(2.6, -1.5), false], ["lampiao_pe", Vector2(0.1, -1.15), false], ["lampiao_pe", Vector2(1.9, -1.15), true],
+			["bancada_relojoeiro", Vector2(1.0, -1.5), false], ["maquina_central", Vector2(-3.4, -1.4), false], ["armario_relogios", Vector2(4.6, -1.5), false],
+			["pendulo_grande", Vector2(6.0, -1.3), false], ["correntes", Vector2(-5.7, -1.4), false], ["eixo", Vector2(-6.2, 1.0), false],
+			["engrenagens_pilha", Vector2(-5.0, 2.8), false], ["engrenagens_pilha", Vector2(5.6, 3.2), true], ["caixa_ferramentas", Vector2(4.2, 2.4), false]],
+		"out": [["grade_ferro", Vector2(-3.2, -0.4), false], ["grade_ferro", Vector2(5.2, -0.4), true], ["poste_relogio", Vector2(-1.9, 0.5), false],
+			["poste_relogio", Vector2(3.9, 0.5), true], ["banco", Vector2(5.2, 1.3), false]],
+		"special": {Vector2i(0, -1): "escura_tapete", Vector2i(1, -1): "escura_tapete", Vector2i(2, -1): "escura_tapete", Vector2i(1, 0): "clara_passadeira", Vector2i(1, 1): "escura_passadeira", Vector2i(1, 2): "clara_passadeira", Vector2i(1, 3): "escura_passadeira", Vector2i(1, 4): "clara_passadeira", Vector2i(1, 5): "escura_passadeira", Vector2i(1, 6): "clara_passadeira"},
+		"pool_l": ["00", "00", "00", "01", "01", "02", "03"], "pool_d": ["00", "00", "00", "01", "01", "02", "03"]},
+	"chronicler_study": {"dir": BLD_DIR, "pre": "gab_", "cell": Vector2i(1, -2), "door_off": Vector2(55, 62), "door_y": 8.0, "half": 70.0,
+		"light_off": Vector2(-5, 20), "tint": Color(0.3, 0.25, 0.2), "flash": Color(0.95, 0.85, 0.6),
+		"room": Color(0.06, 0.05, 0.08, 0.26), "dark": Color(0.02, 0.02, 0.04), "window": 4,
+		"target": ["escrivaninha", Vector2i(1, -1)],
+		"props": [["candelabro", Vector2(0.1, -1.15), false], ["candelabro", Vector2(1.9, -1.15), true], ["lareira", Vector2(-3.6, -1.5), false],
+			["globo", Vector2(-1.4, -1.2), false], ["ampulheta_grande", Vector2(3.4, -1.3), false], ["estante_alta", Vector2(5.2, -1.6), false],
+			["poltrona", Vector2(-4.6, 2.4), false], ["mesinha_cha", Vector2(-3.2, 2.6), false],
+			["quadro_cavalete", Vector2(4.6, 1.0), false], ["rascunhos_pilha", Vector2(5.6, 3.2), false], ["rascunhos_pilha", Vector2(2.8, 1.8), true],
+			["bolas_papel", Vector2(-1.8, 1.6), false], ["bolas_papel", Vector2(3.4, 3.8), true], ["cabideiro", Vector2(-6.0, 0.6), false]],
+		"out": [["estante_fora", Vector2(-2.6, -0.5), false], ["estante_fora", Vector2(4.6, -0.5), true], ["pilhas_livros", Vector2(-1.6, 0.6), false],
+			["pilhas_livros", Vector2(3.8, 0.8), true]],
+		"special": {Vector2i(0, -1): "escura_tapete", Vector2i(1, -1): "escura_tapete", Vector2i(2, -1): "escura_tapete", Vector2i(1, 0): "clara_passadeira", Vector2i(1, 1): "escura_passadeira", Vector2i(1, 2): "clara_passadeira", Vector2i(1, 3): "escura_passadeira", Vector2i(1, 4): "clara_passadeira", Vector2i(1, 5): "escura_passadeira", Vector2i(1, 6): "clara_passadeira"},
+		"pool_l": ["00", "00", "00", "00", "01", "01", "02", "03"], "pool_d": ["00", "00", "00", "01", "01", "02", "03"]},
+}
+
 const BOX_RECT := Rect2(500, 792, 1380, 262)
 const BAR_H: float = 64.0
 const TEXT_W: float = 1150.0
@@ -70,7 +127,16 @@ const SPEAKERS: Dictionary = {
 	# costa
 	"VOZ DO BARCO": ["UMA VOZ DEBAIXO DO BARCO", Color("#9fd3e0"), Color(0.62, 0.86, 0.95), ""],
 	# arquivo
-	"BIBLIOTECÁRIA": ["A BIBLIOTECÁRIA (SEM ROSTO)", Color("#d8c8a8"), Color(0.88, 0.80, 0.64), ""],
+	"BIBLIOTECÁRIA": ["A BIBLIOTECÁRIA (SEM ROSTO)", Color("#d8c8a8"), Color(0.88, 0.80, 0.64), "npc"],
+	"RELOJOEIRO": ["O RELOJOEIRO", Color("#e8c890"), Color(0.95, 0.80, 0.55), "npc"],
+	"CARANGUEJO": ["O CARANGUEJO CORRETOR", Color("#f0a060"), Color(1.0, 0.65, 0.40), "npc"],
+	"SALVA-VIDAS": ["O SALVA-VIDAS (DORMINDO)", Color("#e8cc78"), Color(0.95, 0.85, 0.55), "npc"],
+	"ESCRIBA DA MARÉ": ["O ESCRIBA DA MARÉ", Color("#d4c8ac"), Color(0.88, 0.84, 0.72), "npc"],
+	"FISCAL": ["O FISCAL", Color("#9adab0"), Color(0.62, 0.86, 0.70), "npc"],
+	"BIBLIOTECÁRIO": ["O BIBLIOTECÁRIO", Color("#acbc8c"), Color(0.78, 0.86, 0.60), "npc"],
+	"ARQUIVISTA": ["O ARQUIVISTA", Color("#c49a78"), Color(0.86, 0.70, 0.56), "npc"],
+	"DEVOTOS": ["OS DEVOTOS", Color("#9aa6c0"), Color(0.70, 0.76, 0.88), "d1"],
+	"DEVOTA": ["A DEVOTA MAIS VELHA", Color("#e4d9bc"), Color(0.92, 0.88, 0.76), "npc"],
 }
 
 # Biomas do palco: casas do tabuleiro e cenário espalhado em volta da clareira.
@@ -118,6 +184,99 @@ const SCRIPTS: Dictionary = {
 		"actors": {}, "target": "tome",
 		"lines_out": [["", "Uma biblioteca de pedra no meio do mato, com hera até o telhado."], ["", "A porta range e se abre sozinha. Lá dentro, uma luz azul e fria."]],
 		"lines": [["", "Lá dentro tudo parou há séculos. Páginas pelo chão, velas derretidas, estantes até o teto."], ["", "No meio do salão, um tomo preso por correntes treme sozinho."]],
+	},
+	# ---- eventos novos da Costa
+	"crab_realtor": {
+		"actors": {"npc": ["caranguejo_corretor", Vector2i(1, -1), true], "shells": ["conchas_venda", Vector2i(3, -1), false, false, 1.1],
+			"skylight": ["concha_claraboia", Vector2i(-1, -1), false], "rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -3), false]},
+		"target": "npc",
+		"lines": [["CARANGUEJO", "Bem-vindo, bem-vindo! Imóveis à beira-mar! Vista pro mar em todos os cômodos. Só tem um cômodo."],
+			["CARANGUEJO", "Essa aqui é aconchegante. Essa outra é... arejada. Tem um buraco. Chamo de claraboia."],
+			["CARANGUEJO", "Preço de amigo, hein? Pra você eu nem cobro a vista. Só a concha."]],
+	},
+	"sleepy_lifeguard": {
+		"actors": {"npc": ["salvavidas_cadeira", Vector2i(1, -2), false, false, 1.1], "signs": ["placas_praia", Vector2i(3, -1), false],
+			"umbrella": ["boia_guardasol", Vector2i(-1, -1), false]},
+		"target": "npc", "cam": Vector2(0, -40),
+		"lines": [["", "Uma cadeira alta de salva-vidas. Lá em cima, alguém ronca. Do lado, duas placas: PROIBIDO NADAR. E embaixo: NADAR É OBRIGATÓRIO."],
+			["SALVA-VIDAS", "...bandeira vermelha... bandeira amarela... bandeira de bolinha..."],
+			["SALVA-VIDAS", "...não corre na beira... ninguém corre na beira..."]],
+	},
+	"tideline_pieces": {
+		"actors": {"flipped": ["disco_virado", Vector2i(1, -1), false], "d1": ["disco_liso_1", Vector2i(0, -2), false], "d2": ["disco_liso_2", Vector2i(2, -2), false],
+			"d3": ["disco_liso_3", Vector2i(3, -1), false], "d4": ["disco_liso_1", Vector2i(-1, -1), false], "d5": ["disco_liso_3", Vector2i(4, -2), false],
+			"weed": ["linha_algas", Vector2i(1, -3), false, true, 1.3]},
+		"target": "flipped",
+		"lines": [["", "Na faixa onde a maré deixa as algas, dezenas de discos lisos, sem rosto, meio enterrados. Todos virados para o mar."],
+			["", "São do seu tamanho. Da sua cor. Quase do seu jeito."],
+			["", "Nenhum deles tem rosto. Mas todos estão olhando na mesma direção."]],
+	},
+	"tide_scribe": {
+		"actors": {"npc": ["escriba_mare", Vector2i(1, -1), true], "laws": ["leis_areia", Vector2i(3, -1), false, true, 1.1],
+			"paper": ["papel_dobrado", Vector2i(0, 0), false, true]},
+		"target": "npc",
+		"lines": [["", "Um velho de chapéu de palha furado escreve Leis na areia molhada, com uma pena de gaivota. A onda vem e apaga. Ele começa de novo."],
+			["ESCRIBA DA MARÉ", "Bom dia. Cuidado onde pisa, essa aí ainda está secando."],
+			["ESCRIBA DA MARÉ", "Altar nenhum aceita o que eu escrevo. Desde que ele mandou. Então eu escrevo pra maré."],
+			["ESCRIBA DA MARÉ", "Ela pelo menos lê antes de apagar."]],
+	},
+	# ---- eventos novos do Arquivo
+	"late_fee": {
+		"actors": {"npc": ["fiscal", Vector2i(1, -2), true], "desk": ["carimbo_mesa", Vector2i(1, -1), false, false, 1.1],
+			"card": ["ficha_atraso", Vector2i(3, -1), false, true]},
+		"target": "desk",
+		"lines": [["FISCAL", "Ahá. Consta aqui um livro em seu nome. Atrasado."],
+			["FISCAL", "Trezentos e doze anos de atraso. A multa é por dia. Eu fiz a conta. Eu sempre faço a conta."]],
+	},
+	"quiet_room": {
+		"actors": {"npc": ["bibliotecario_shh", Vector2i(1, -1), true], "sign": ["placa_silencio", Vector2i(2, -3), false],
+			"table": ["mesa_leitura", Vector2i(-1, -2), false, false, 1.1], "book": ["livro_caido", Vector2i(3, 0), false, true]},
+		"target": "npc",
+		"lines": [["", "Uma sala de leitura com uma placa enorme: SILÊNCIO. No meio, um bibliotecário faz \"shh\" para tudo: para o relógio, para as páginas, para a própria respiração."],
+			["BIBLIOTECÁRIO", "SHHHHH!"],
+			["BIBLIOTECÁRIO", "Aqui é silêncio. SHHHH! Isso foi pra mim mesmo."]],
+	},
+	"rejected_section": {
+		"actors": {"npc": ["arquivista_monge", Vector2i(1, -1), true], "shelf": ["estante_recusados", Vector2i(2, -2), false, false, 1.1],
+			"shelf2": ["estante_recusados", Vector2i(-1, -2), false, false, 1.1], "paper": ["papel_recusado", Vector2i(0, 0), false, true]},
+		"target": "npc", "cam": Vector2(0, -40),
+		"lines": [["", "Um corredor de estantes que não acaba. Em todas, papéis com o mesmo carimbo vermelho: RECUSADO."],
+			["ARQUIVISTA", "Cada um desses ia ser uma Lei. Foi escrito direitinho. Levado ao altar. E o altar nem olhou."],
+			["ARQUIVISTA", "Ele mandou a gente parar de escrever. Eu parei. Ninguém mandou parar de arquivar."],
+			["ARQUIVISTA", "Então eu guardo. Alguém tem que lembrar do que quase existiu."]],
+	},
+	"seer_chapel": {
+		"actors": {"shadow": ["sombra_parede", Vector2i(1, -3), false, false, 1.2], "statue": ["estatua_disco", Vector2i(1, -2), false, false, 1.1],
+			"candles": ["velas_livros", Vector2i(-1, -2), false], "candles2": ["velas_livros", Vector2i(3, -2), false],
+			"flowers": ["flores_papel", Vector2i(2, -1), false, true],
+			"npc": ["devota_velha", Vector2i(0, -1), true], "d1": ["devoto", Vector2i(2, -1), true], "d2": ["devoto", Vector2i(-1, 0), true]},
+		"target": "statue", "cam": Vector2(0, -50), "slow": {"shadow": 1.1},
+		"lines": [["", "No fundo do Arquivo, uma capelinha improvisada. No pedestal, a estátua de um disco comum, sem coroa, sem enfeite. Na plaquinha: ELE VIU."],
+			["", "A sombra da estátua na parede não é redonda. E não para quieta."],
+			["DEVOTOS", "Ele era igual a nós. Ele era igual a nós."],
+			["DEVOTA", "Chegou, visitante? Senta. Aqui todo mundo é bem-vindo, todo mundo é igual. Foi o que ele ensinou."],
+			["DEVOTA", "Ele era uma peça comum. Nem coroa tinha. E viu um lugar onde ninguém precisa ficar igual pra sempre. Você imagina?"],
+			["DEVOTA", "Ele prometeu que ia voltar pra levar todo mundo. A gente acende uma vela por dia. Pra ele achar o caminho."]],
+	},
+	# ---- construções (mesma cena em dois atos da biblioteca: fachada e depois por dentro)
+	"lighthouse_inside": {
+		"actors": {}, "target": "desk",
+		"lines_out": [["", "Um farol listrado, sozinho na ponta da ilha. A porta de madeira está entreaberta."], ["", "A porta cede com o vento. Lá dentro, cheiro de óleo e de mar."]],
+		"lines": [["", "Uma escada em caracol sobe até a lâmpada, apagada há muito tempo. Na mesa, um diário de bordo aberto."],
+			["", "Nas paredes, marcas de até onde a maré já subiu. A mais alta tem uma data riscada e, embaixo, a mesma letra: \"ele volta amanhã\"."]],
+	},
+	"clock_tower": {
+		"actors": {}, "target": "npc",
+		"lines_out": [["", "Uma torre de relógio no meio das estantes. Os ponteiros marcam um minuto para a meia-noite."], ["", "Lá dentro, um tique-taque tão grande que a porta treme. Ela se abre sozinha."]],
+		"lines": [["RELOJOEIRO", "Cuidado com os dentes. Das engrenagens, digo. Os meus estão ótimos."],
+			["RELOJOEIRO", "Esta torre dá a hora do Arquivo inteiro. Se ela atrasa, tudo atrasa. Se ela adianta... ninguém quer saber o que acontece se ela adiantar."],
+			["RELOJOEIRO", "Ela está um minuto atrasada desde a outra vez. Um minuto! Procuro o defeito há séculos e não acho."]],
+	},
+	"chronicler_study": {
+		"actors": {}, "target": "desk",
+		"lines_out": [["", "No fundo do Arquivo, uma porta pequena entre duas estantes. Na placa de latão, só um relógio desenhado."], ["", "A porta não tem fechadura. Quem mora aqui nunca achou que alguém fosse entrar."]],
+		"lines": [["", "Um gabinete apertado, abarrotado de rascunhos. A pena em cima da mesa ainda está molhada."],
+			["", "Na parede, dezenas de folhas pregadas. Todas começam igual: CAPÍTULO SEGUINTE. Todas estão riscadas."]],
 	},
 	"traveler": {
 		"actors": {"bag": ["traveler_bag", Vector2i(2, -1), false, true], "npc": ["traveler", Vector2i(1, -1), true]}, "target": "npc",
@@ -391,41 +550,44 @@ const SCRIPTS: Dictionary = {
 	},
 	# ---------------------------------------------------------------- costa
 	"sand_bottle": {
-		"actors": {"bottle": ["props/garrafa_mensagem", Vector2i(1, -1), false, true, 0.6],
-			"shells": ["props/prop_8_monte_conchas", Vector2i(3, -1), false], "rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -2), false]},
+		"actors": {"bottle": ["garrafa_areia", Vector2i(1, -1), false, false, 1.2],
+			"shells": ["conchas_monte", Vector2i(3, -1), false], "steps": ["pegadas_gaivota", Vector2i(-1, -1), false, true],
+			"rock": ["rochas/rocha_4_poca_estrela_clara", Vector2i(-1, -2), false]},
 		"target": "bottle", "cam": Vector2(0, -40),
 		"lines": [["", "Uma garrafa meio enterrada na areia molhada, com a rolha lacrada de cera."], ["", "Tem um papel enrolado lá dentro. A maré já veio buscar ela duas vezes, e devolveu."]],
 	},
 	"capsized_boat": {
-		"actors": {"boat": ["props/prop_1_barco_virado", Vector2i(1, -1), false, false, 1.4], "oar": ["props/prop_5_remo_quebrado", Vector2i(3, 0), false, true],
-			"net": ["props/prop_2_rede_boias", Vector2i(-1, -2), false, false, 1.2]},
-		"target": "boat", "cam": Vector2(0, -50),
+		"actors": {"boat": ["barco_virado", Vector2i(1, -1), false, false, 1.2], "oar": ["remo_quebrado", Vector2i(3, 0), false],
+			"net": ["rede_boias", Vector2i(-1, -2), false], "bucket": ["balde_pescador", Vector2i(-1, 0), false]},
+		"target": "boat", "cam": Vector2(0, -50), "free": Rect2i(-2, -3, 7, 4),
 		"lines": [["", "Um barco de pesca virado de cabeça pra baixo na areia, com o remo partido do lado."], ["VOZ DO BARCO", "Ei! Aí fora! Tem alguém aí?"],
 			["VOZ DO BARCO", "A onda virou o barco em cima de mim e eu não consigo sair. Me ajuda, que eu divido a pescaria. Juro pela minha linha."]],
 	},
 	"shallow_wreck": {
-		"actors": {"chest": ["props/prop_4_bau_molhado", Vector2i(2, -2), false, false, 1.3], "anchor": ["props/prop_3_ancora_enterrada", Vector2i(0, -2), false, false, 1.2],
-			"rock": ["rochas/rocha_6_alga_pendurada_escura", Vector2i(3, -1), false]},
-		"target": "chest", "cam": Vector2(0, -70),
+		"actors": {"hull": ["naufragio_casco", Vector2i(1, -3), false, false, 1.2], "chest": ["bau_naufragio", Vector2i(2, -1), false, false, 1.1],
+			"mast": ["mastro_quebrado", Vector2i(-1, -2), false], "anchor": ["ancora_naufragio", Vector2i(4, -2), false],
+			"rock": ["rochas/rocha_6_alga_pendurada_escura", Vector2i(-1, 0), false]},
+		"target": "chest", "cam": Vector2(0, -70), "free": Rect2i(-2, -5, 8, 5),
 		"lines": [["", "Os restos de um naufrágio, a poucos passos da areia. A água bate na cintura de uma peça."], ["", "No meio das tábuas, um baú com as alças de ferro. A maré está começando a subir."]],
 	},
 	# ---------------------------------------------------------------- arquivo
 	"blank_book": {
-		"actors": {"lectern": ["livros/livros_4_atril_clara", Vector2i(1, -1), false, false, 1.3], "quill": ["props/prop_11_pena_grande", Vector2i(2, 0), false, true],
-			"ink": ["props/prop_4_tinteiro_derrubado", Vector2i(3, -1), false, true], "pages": ["props/prop_7_monte_paginas", Vector2i(-1, -2), false]},
+		"actors": {"lectern": ["atril_livro", Vector2i(1, -1), false, false, 1.1], "ink": ["pena_tinteiro", Vector2i(3, -1), false],
+			"pages": ["paginas_soltas", Vector2i(-1, -1), false, true]},
 		"target": "lectern", "cam": Vector2(0, -60),
 		"lines": [["", "Num atril, um livro aberto com todas as páginas em branco. A pena do lado ainda está molhada."], ["", "Quando você chega perto, a primeira página escreve sozinha o nome de uma das suas Leis. E apaga."]],
 	},
 	"stopped_clock": {
-		"actors": {"clock": ["relogios/relogio_3_parado_1159_clara", Vector2i(1, -2), false, false, 1.5], "gear": ["props/prop_5_engrenagem_caida", Vector2i(2, 0), false, true],
-			"key": ["props/prop_16_chave_antiga", Vector2i(0, -1), false, true]},
+		"actors": {"clock": ["relogio_pe", Vector2i(1, -2), false, false, 1.1], "gear": ["engrenagens_chao", Vector2i(3, -1), false, true],
+			"key": ["chave_corda", Vector2i(0, -1), false, true]},
 		"target": "clock", "cam": Vector2(0, -100),
 		"lines": [["", "Um relógio de pé parado em um minuto para a meia-noite. O pêndulo está suspenso no meio do balanço, sem cair."], ["", "Do lado, a chave de dar corda. Ninguém sabe o que acontece quando ele bater a hora."]],
 	},
 	"faceless_librarian": {
-		"actors": {"desk": ["livros/livros_3_escrivaninha_clara", Vector2i(1, -1), false, false, 1.3], "cart": ["livros/livros_6_carrinho_escura", Vector2i(3, -1), false, false, 1.2],
-			"bell": ["props/prop_21_sineta", Vector2i(0, 0), false, true], "lamp": ["props/prop_1_castical_vela", Vector2i(-1, -2), false]},
-		"target": "desk", "cam": Vector2(0, -60),
+		"actors": {"npc": ["bibliotecaria", Vector2i(1, -2), true], "desk": ["balcao_emprestimo", Vector2i(1, -1), false, false, 1.1],
+			"cart": ["carrinho_livros", Vector2i(4, -2), false], "bell": ["sineta", Vector2i(-1, -1), false],
+			"lamp": ["props/prop_1_castical_vela", Vector2i(-2, -2), false]},
+		"target": "desk", "cam": Vector2(0, -60), "free": Rect2i(-3, -4, 9, 4),
 		"lines": [["", "Um balcão de empréstimos no meio das estantes. A sineta toca sozinha quando você chega."], ["BIBLIOTECÁRIA", "Shhh. Silêncio, por favor."],
 			["BIBLIOTECÁRIA", "Não procure o meu rosto. Ele está emprestado há muito tempo e ninguém devolveu."], ["BIBLIOTECÁRIA", "Quer levar uma carta? Ou devolver uma que não lê mais?"]],
 	},
@@ -438,6 +600,39 @@ const BEATS: Dictionary = {
 	"merchant.buy": "\"Não vai se arrepender.\"",
 	"merchant.sell": "\"Vamos ver o que você tem de bom.\"",
 	"library.tome": "Você empurra o tomo. As correntes rangem...",
+	"lighthouse_inside.light": "Você sobe a escada em caracol, degrau por degrau, até a lâmpada...",
+	"crab_realtor.buy": "Você aponta para uma concha. O caranguejo bate as garras de alegria.",
+	"crab_realtor.haggle": "Você faz uma oferta. Bem baixa.",
+	"crab_realtor.stomp": "Você pisa na pilha de conchas.",
+	"sleepy_lifeguard.cover": "Você abre o guarda-sol por cima dele, devagarinho.",
+	"sleepy_lifeguard.wake": "Você bate na perna da cadeira.",
+	"sleepy_lifeguard.read": "Você lê as placas de novo. Continuam se contradizendo.",
+	"tideline_pieces.turn": "Você vira um dos discos.",
+	"tideline_pieces.drag": "Você arrasta um disco até a areia seca.",
+	"tideline_pieces.count": "Você começa a contar. Um, dois, três...",
+	"tide_scribe.ask": "Você pede que ele escreva uma Lei para você.",
+	"tide_scribe.read": "Você corre para ler a areia antes da próxima onda.",
+	"tide_scribe.erase": "Você passa o pé por cima da escrita.",
+	"late_fee.pay": "Você conta as moedas na mesa dele.",
+	"late_fee.deny": "Você mostra que não tem nada com você. Nem livro, nem mão.",
+	"late_fee.run": "Você sai correndo.",
+	"quiet_room.tiptoe": "Você atravessa a sala na ponta da borda.",
+	"quiet_room.shush": "Você faz \"shh\" de volta.",
+	"quiet_room.drop": "Um livro escorrega da mesa. Sem querer. Quase sem querer.",
+	"rejected_section.read": "Você puxa um papel ao acaso.",
+	"rejected_section.altar": "Ele te entrega um papel com cuidado, como quem entrega um bebê.",
+	"rejected_section.topple": "Você empurra a estante.",
+	"seer_chapel.candle": "Você acende uma vela e coloca junto das outras.",
+	"seer_chapel.shadow": "Você fica olhando a sombra na parede.",
+	"seer_chapel.touch": "Você encosta na estátua.",
+	"lighthouse_inside.log": "Você vira as páginas do diário. A letra fica mais tremida a cada uma.",
+	"lighthouse_inside.oil": "Você enche um odre com o óleo do barril.",
+	"clock_tower.adjust": "O relojoeiro te passa uma chave. Você encaixa no dente certo e gira.",
+	"clock_tower.take": "Você puxa uma engrenagem pequena de dentro da máquina...",
+	"clock_tower.stop": "Você segura o ponteiro grande com toda a força.",
+	"chronicler_study.read": "Você puxa a folha de cima da pilha.",
+	"chronicler_study.errata": "Você molha a pena e risca uma palavra numa das suas Leis.",
+	"chronicler_study.quill": "Você pega a pena. Ela ainda está quente.",
 	"library.read": "Ao folhear um pouco as páginas, você encontra uma carta no meio do tomo. Qual carta é essa?",
 	"traveler.rob": "Você mexe na bolsa dele enquanto ele geme...",
 	"traveler.help": "Você deixa as moedas do lado dele.",
@@ -530,7 +725,7 @@ const BEATS: Dictionary = {
 	"capsized_boat.net": "Você puxa a rede de boias e vai embora devagar.",
 	"shallow_wreck.dive": "Você entra na água, tábua por tábua, até o baú...",
 	"shallow_wreck.wait": "Você senta na areia e espera a maré baixar.",
-	"blank_book.write": "Você encosta a pena na página em branco...",
+	"blank_book.swap": "Você encosta a pena na página em branco...",
 	"blank_book.tear": "Você arranca as páginas, uma por uma.",
 	"stopped_clock.wind": "Você gira a chave. Uma volta, duas, três...",
 	"stopped_clock.set": "Você empurra o ponteiro do minuto, devagar.",
@@ -549,7 +744,8 @@ var _parts: Array = []                 # partículas: {pos, vel, life, max, tex,
 var _t: float = 0.0
 var _target: String = ""
 var _talker: String = ""               # ator que está falando agora (boca mexendo)
-var _interior: bool = false            # biblioteca: cenário trocado para o salão
+var _interior: bool = false            # construção: cenário trocado para o salão
+var _bld: Dictionary = {}              # BUILDINGS[evento] da construção desta cena
 var _path_tiles: Array = []            # casas de chão trocadas (caminho de lajotas): [casa, textura]
 var _ambient_t: float = 0.0
 var biome: String = "floresta"
@@ -1314,10 +1510,13 @@ func _play_intro(event: Dictionary) -> void:
 	var sc: Dictionary = SCRIPTS[String(event["id"])]
 	_event_id = String(event["id"])
 	var b: String = String(event.get("biome", "floresta"))
-	if b != biome:
+	# "free": retângulo de casas sem cenário em volta de objetos grandes (casco do naufrágio etc.)
+	var free_r: Rect2i = sc.get("free", Rect2i())
+	if b != biome or free_r.size != Vector2i.ZERO:
 		biome = b
-		_build_scenery()
-	if String(event["id"]) == "library":
+		_build_scenery(free_r)
+	if BUILDINGS.has(String(event["id"])):
+		_bld = BUILDINGS[String(event["id"])]
 		await _library_intro(sc)
 		return
 	_target = String(sc["target"])
@@ -1326,6 +1525,9 @@ func _play_intro(event: Dictionary) -> void:
 		_add_scene_actor(id, String(d[0]), d[1], d[2], d.size() > 3 and bool(d[3]))
 		if d.size() > 4:
 			actors[id]["scale"] = float(d[4])   # sprites que ocupam várias casas
+	for sid in sc.get("slow", {}):
+		if actors.has(sid):
+			actors[sid]["fp"] = float(sc["slow"][sid])
 	if sc.get("coins", false):
 		_scatter_coins(actors[_target]["pos"])
 	_setup_special(sc)
@@ -1496,6 +1698,10 @@ func _foe_run(id: String, cells: Array) -> void:
 
 # Ato 1: a fachada no meio do mato. A peça chega pelo caminho de lajotas, a porta se abre
 # sozinha e ela entra. Ato 2: o cenário troca para o salão e as falas continuam lá dentro.
+# Textura da construção atual (pasta + prefixo do BUILDINGS).
+func _B(n: String) -> Texture2D:
+	return _tx(String(_bld.get("dir", LIB)) + String(_bld.get("pre", "bib_")) + n + ".png")
+
 func _library_intro(sc: Dictionary) -> void:
 	_target = "house"
 	_build_scenery(Rect2i(-6, -7, 15, 7))
@@ -1511,18 +1717,19 @@ func _library_intro(sc: Dictionary) -> void:
 	await say(lo[0][0], lo[0][1])
 	# a porta abre sozinha, quadro a quadro, e sai luz
 	var house: Dictionary = actors["house"]
+	var door_off: Vector2 = _bld.get("door_off", LIB_DOOR_OFF)
 	for f in [1, 2, 3]:
-		house["overlays"] = [[_tx(LIB + "bib_porta_%d.png" % f), LIB_DOOR_OFF]]
+		house["overlays"] = [[_B("porta_%d" % f), door_off]]
 		if f == 1:
 			Sfx.play("mover", -4.0)
 		await _wait(0.16)
-	house["overlays"].append([_tx(LIB + "bib_luz_porta.png"), LIB_DOOR_OFF + Vector2(-5, 20)])
+	house["overlays"].append([_B("luz_porta"), door_off + (_bld.get("light_off", Vector2(-5, 20)) as Vector2)])
 	await say(lo[1][0], lo[1][1])
 	await _library_enter()
 	_library_inside()
 	if not skip:
 		# vem do escuro
-		_flash.color = Color(0.02, 0.02, 0.05)
+		_flash.color = _bld.get("dark", Color(0.02, 0.02, 0.05))
 		_flash.modulate.a = 1.0
 		create_tween().tween_property(_flash, "modulate:a", 0.0, 0.7)
 	cam = Vector2(-200, 150)
@@ -1536,42 +1743,47 @@ func _library_intro(sc: Dictionary) -> void:
 		await say(line[0], line[1])
 
 func _library_outside() -> void:
-	_add_actor("house", _tx(LIB + "bib_fachada.png"), LIB_CELL, false)
-	var foot: Vector2 = cell_pos(LIB_CELL) + Vector2(0, CELL * 0.36)
-	var half: float = 65.0 * PXS                         # meia largura da fachada
-	var wall_y: float = foot.y - 26.0 * PXS + 12.0       # pé da parede (acima dos degraus)
-	var m1 := _tx(LIB + "bib_muro_1.png")
-	var m2 := _tx(LIB + "bib_muro_2.png")
-	var mq := _tx(LIB + "bib_muro_quebrado.png")
-	# mureta saindo das laterais e sumindo na mata (a ponta desmoronada fica para fora)
-	for side in [-1.0, 1.0]:
-		var x: float = foot.x + side * (half + 26.0 * PXS)
-		_props.append([m1 if side < 0 else m2, Vector2(x, wall_y), side > 0])
-		x += side * 52.0 * PXS
-		_props.append([m2 if side < 0 else m1, Vector2(x, wall_y), side < 0])
-		x += side * 39.0 * PXS
-		_props.append([mq, Vector2(x, wall_y), side < 0])
-	_props.append([_tx(LIB + "bib_estatua.png"), Vector2(foot.x - half + 8.0 * PXS, foot.y + 6.0), false])
-	_props.append([_tx(LIB + "bib_poste_lanterna.png"), Vector2(foot.x + 40.0 * PXS, foot.y + 4.0), false])
+	var bcell: Vector2i = _bld.get("cell", LIB_CELL)
+	_add_actor("house", _B("fachada"), bcell, false)
+	var foot: Vector2 = cell_pos(bcell) + Vector2(0, CELL * 0.36)
+	if _event_id == "library":
+		var half: float = 65.0 * PXS                         # meia largura da fachada
+		var wall_y: float = foot.y - 26.0 * PXS + 12.0       # pé da parede (acima dos degraus)
+		var m1 := _tx(LIB + "bib_muro_1.png")
+		var m2 := _tx(LIB + "bib_muro_2.png")
+		var mq := _tx(LIB + "bib_muro_quebrado.png")
+		# mureta saindo das laterais e sumindo na mata (a ponta desmoronada fica para fora)
+		for side in [-1.0, 1.0]:
+			var x: float = foot.x + side * (half + 26.0 * PXS)
+			_props.append([m1 if side < 0 else m2, Vector2(x, wall_y), side > 0])
+			x += side * 52.0 * PXS
+			_props.append([m2 if side < 0 else m1, Vector2(x, wall_y), side < 0])
+			x += side * 39.0 * PXS
+			_props.append([mq, Vector2(x, wall_y), side < 0])
+		_props.append([_tx(LIB + "bib_estatua.png"), Vector2(foot.x - half + 8.0 * PXS, foot.y + 6.0), false])
+		_props.append([_tx(LIB + "bib_poste_lanterna.png"), Vector2(foot.x + 40.0 * PXS, foot.y + 4.0), false])
+		var lm := _tx(LIB + "bib_livros_mato.png")
+		_clutter.append([lm, cell_pos(Vector2i(-2, -1)) + Vector2(10, 20)])
+		_clutter.append([lm, cell_pos(Vector2i(4, 1))])
+	else:
+		for op in _bld.get("out", []):
+			_props.append([_B(String(op[0])), (op[1] as Vector2) * CELL + Vector2(0, CELL * 0.36), bool(op[2])])
 	_props.sort_custom(func(a, b): return a[1].y < b[1].y)
-	var lm := _tx(LIB + "bib_livros_mato.png")
-	_clutter.append([lm, cell_pos(Vector2i(-2, -1)) + Vector2(10, 20)])
-	_clutter.append([lm, cell_pos(Vector2i(4, 1))])
-	# caminho de lajotas por onde a peça vem, alargando perto dos degraus
+	# caminho por onde a peça vem, alargando perto dos degraus
 	_path_tiles.clear()
 	var cells: Array = [Vector2i(0, -1), Vector2i(2, -1), Vector2i(1, 0)]
 	for k in range(-6, 2):
 		cells.append(Vector2i(k, -k))
 	for i in range(cells.size()):
-		_path_tiles.append([cells[i], _tx(LIB + "bib_caminho_%d.png" % (1 + i % 3))])
+		_path_tiles.append([cells[i], _B("caminho_%d" % (1 + i % 3))])
 
 # A peça sobe os degraus e some no escuro da porta.
 func _library_enter() -> void:
 	var a: Dictionary = actors["player"]
 	await hop_to("player", Vector2i(1, -1))
 	await _wait(0.1)
-	var foot: Vector2 = cell_pos(LIB_CELL) + Vector2(0, CELL * 0.36)
-	var door_floor: Vector2 = foot + Vector2(0, -26.0 * PXS)   # soleira da porta
+	var foot: Vector2 = cell_pos(_bld.get("cell", LIB_CELL)) + Vector2(0, CELL * 0.36)
+	var door_floor: Vector2 = foot + Vector2(0, -float(_bld.get("door_y", 26.0)) * PXS)   # soleira da porta
 	var stand: Vector2 = door_floor + Vector2(0, -14.0 * PXS)
 	if skip:
 		a["alpha"] = 0.0
@@ -1591,10 +1803,10 @@ func _library_enter() -> void:
 	tw2.tween_method(func(k: float):
 		a["pos"] = stand + Vector2(0, -10.0 * PXS * k)
 		a["scale"] = lerpf(1.0, 0.78, k)
-		a["tint"] = Color.WHITE.lerp(Color(0.25, 0.3, 0.55), k)
+		a["tint"] = Color.WHITE.lerp(_bld.get("tint", Color(0.25, 0.3, 0.55)), k)
 		a["alpha"] = 1.0 - k, 0.0, 1.0, 0.45)
 	await tw2.finished
-	flash(Color(0.55, 0.65, 0.95), 0.5, 0.35)
+	flash(_bld.get("flash", Color(0.55, 0.65, 0.95)), 0.5, 0.35)
 	await _wait(0.3)
 
 func _library_inside() -> void:
@@ -1612,39 +1824,43 @@ func _library_inside() -> void:
 	keep["scale"] = 1.0
 	keep["over"] = false
 	keep.erase("tint")
-	_add_actor("tome", _tx(LIB + "bib_atril_tomo.png"), Vector2i(1, -1), false)
-	_target = "tome"
-	_lib_prop("bib_candelabro", Vector2(0.15, -1.25))
-	_lib_prop("bib_candelabro", Vector2(1.85, -1.25), true)
-	_lib_prop("bib_coluna", Vector2(-2.4, -1.6))
-	_lib_prop("bib_coluna", Vector2(4.4, -1.6))
-	_lib_prop("bib_estante_solta", Vector2(-5.6, -1.2))
-	_lib_prop("bib_estante_caida", Vector2(3.6, 2.2))
-	_lib_prop("bib_mesa", Vector2(-4.9, 2.2))
-	_lib_prop("bib_pilha_livros_1", Vector2(-1.6, -2.0))
-	_lib_prop("bib_pilha_livros_2", Vector2(3.0, 0.4))
-	_lib_prop("bib_pilha_livros_3", Vector2(-6.2, 4.0))
-	_lib_prop("bib_pilha_livros_1", Vector2(5.6, 3.6), true)
+	var tg: Array = _bld.get("target", ["atril_tomo", Vector2i(1, -1)])
+	var tid: String = String(SCRIPTS.get(_event_id, {}).get("target", "tome"))
+	_add_actor(tid, _B(String(tg[0])), tg[1], tg.size() > 2 and bool(tg[2]))
+	var talk := _B(String(tg[0]) + "_fala")
+	if talk != null:
+		actors[tid]["talk"] = talk
+	_target = tid
+	for pr in _bld.get("props", []):
+		_lib_prop(String(pr[0]), pr[1], bool(pr[2]))
 	_props.sort_custom(func(a, b): return a[1].y < b[1].y)
-	for pc in [Vector2(-3.4, 0.6), Vector2(2.3, 1.3), Vector2(-5.8, 5.2), Vector2(0.6, 3.8), Vector2(4.6, -0.6), Vector2(-4.3, -1.4)]:
-		_clutter.append([_tx(LIB + "bib_paginas_voando_%d.png" % (1 + int(absf(pc.x * 7.0)) % 3)), pc * CELL])
+	if _event_id == "library":
+		for pc in [Vector2(-3.4, 0.6), Vector2(2.3, 1.3), Vector2(-5.8, 5.2), Vector2(0.6, 3.8), Vector2(4.6, -0.6), Vector2(-4.3, -1.4)]:
+			_clutter.append([_tx(LIB + "bib_paginas_voando_%d.png" % (1 + int(absf(pc.x * 7.0)) % 3)), pc * CELL])
+	else:
+		var i: int = 0
+		for pc in [Vector2(-3.4, 0.6), Vector2(2.3, 1.3), Vector2(-5.8, 5.2), Vector2(0.6, 3.8), Vector2(4.6, -0.6)]:
+			var ct := _B("chao_detalhe_%d" % (1 + i % 3))
+			if ct != null:
+				_clutter.append([ct, pc * CELL])
+			i += 1
 
 func _lib_prop(prop_name: String, cell: Vector2, flip: bool = false) -> void:
-	_props.append([_tx(LIB + prop_name + ".png"), cell * CELL + Vector2(0, CELL * 0.36), flip])
+	_props.append([_B(prop_name), cell * CELL + Vector2(0, CELL * 0.36), flip])
 
 func _lib_floor_tex(cx: int, cy: int) -> Texture2D:
-	# tapete sob o atril e a rosácea na frente dele
-	if cy == -1 and cx >= 0 and cx <= 2:
-		return _tx(LIB + ["bib_escura_05_tapete", "bib_escura_05b_tapete", "bib_escura_05c_tapete"][cx] + ".png")
-	if cx == 1 and cy == 1:
-		return _tx(LIB + "bib_clara_07_rosacea.png")
+	# casas especiais (tapete sob o alvo, rosácea na frente dele...)
+	var sp: Dictionary = _bld.get("special", {})
+	var key := Vector2i(cx, cy)
+	if sp.has(key):
+		return _B(String(sp[key]))
 	var h: int = absi(((cx + 40) * 92837111) ^ ((cy + 40) * 689287499)) % 1000003
 	var light: bool = (cx + cy) % 2 != 0
 	if light:
-		var pool: Array = ["00_lisa", "00_lisa", "00_lisa", "00_lisa", "01_veios", "01_veios", "01_veios", "02_rachada", "03_poeira", "03_poeira", "04_pagina", "05_cera", "06_musgo"]
-		return _tx(LIB + "bib_clara_" + pool[h % pool.size()] + ".png")
-	var pool2: Array = ["00_tacos", "00_tacos", "00_tacos", "00_tacos", "01_gasta", "01_gasta", "01_gasta", "02_prego", "02_prego", "03_poeira", "03_poeira", "00_tacos", "01_gasta", "00_tacos", "01_gasta", "00_tacos", "02_prego", "04_tinta"]
-	return _tx(LIB + "bib_escura_" + pool2[h % pool2.size()] + ".png")
+		var pool: Array = _bld.get("pool_l", ["00_lisa"])
+		return _B("clara_" + String(pool[h % pool.size()]))
+	var pool2: Array = _bld.get("pool_d", ["00_tacos"])
+	return _B("escura_" + String(pool2[h % pool2.size()]))
 
 func _draw_room_floor(off: Vector2) -> void:
 	for r in range(ROWS):
@@ -1655,7 +1871,7 @@ func _draw_room_floor(off: Vector2) -> void:
 			if t != null:
 				draw_texture_rect(t, Rect2(off + Vector2(c, r) * CELL, Vector2(CELL, CELL)), false)
 	# penumbra azulada do salão
-	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.05, 0.06, 0.13, 0.26))
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), _bld.get("room", Color(0.05, 0.06, 0.13, 0.26)))
 
 # Parede do fundo: estantes (topo + frente), quinas e a janela.
 func _draw_room_back() -> void:
@@ -1666,13 +1882,13 @@ func _draw_room_back() -> void:
 	var top_y: float = ROOM_WALL_Y - fh
 	# fora do salão: escuro
 	var tl: Vector2 = _w2s(Vector2(ROOM_L - tw, top_y - tw))
-	draw_rect(Rect2(0, 0, vp.x, maxf(tl.y, 0.0)), Color(0.02, 0.02, 0.04))
+	draw_rect(Rect2(0, 0, vp.x, maxf(tl.y, 0.0)), _bld.get("dark", Color(0.02, 0.02, 0.04)))
 	var slot: int = 0
 	var x: float = ROOM_L
 	while x < ROOM_R:
 		var w: float = minf(fw, ROOM_R - x)
-		var wall_name: String = "bib_janela" if slot == ROOM_WINDOW_SLOT else "bib_parede_face_%d" % (1 + (slot * 2) % 3)
-		var t := _tx(LIB + wall_name + ".png")
+		var wall_name: String = "janela" if slot == int(_bld.get("window", ROOM_WINDOW_SLOT)) else "parede_face_%d" % (1 + (slot * 2) % 3)
+		var t := _B(wall_name)
 		var dst := Rect2(_w2s(Vector2(x, top_y)), Vector2(w, fh))
 		draw_texture_rect_region(t, dst, Rect2(0, 0, w / PXS, 52.0))
 		x += fw
@@ -1680,12 +1896,12 @@ func _draw_room_back() -> void:
 	x = ROOM_L - tw
 	var k: int = 0
 	while x < ROOM_R + tw:
-		var tt := _tx(LIB + "bib_parede_topo_%d.png" % (1 + k % 2))
+		var tt := _B("parede_topo_%d" % (1 + k % 2))
 		draw_texture_rect(tt, Rect2(_w2s(Vector2(x, top_y - tw)), Vector2(tw, tw)), false)
 		x += tw
 		k += 1
-	draw_texture_rect(_tx(LIB + "bib_parede_quina_esq.png"), Rect2(_w2s(Vector2(ROOM_L - tw, top_y)), Vector2(tw, fh)), false)
-	draw_texture_rect(_tx(LIB + "bib_parede_quina_dir.png"), Rect2(_w2s(Vector2(ROOM_R, top_y)), Vector2(tw, fh)), false)
+	draw_texture_rect(_B("parede_quina_esq"), Rect2(_w2s(Vector2(ROOM_L - tw, top_y)), Vector2(tw, fh)), false)
+	draw_texture_rect(_B("parede_quina_dir"), Rect2(_w2s(Vector2(ROOM_R, top_y)), Vector2(tw, fh)), false)
 	# sombra da estante no chão
 	var sy: Vector2 = _w2s(Vector2(ROOM_L, ROOM_WALL_Y))
 	draw_rect(Rect2(sy, Vector2(ROOM_R - ROOM_L, 4.0 * PXS)), Color(0.03, 0.02, 0.05, 0.35))
@@ -1696,8 +1912,8 @@ func _draw_room_front() -> void:
 	var tw: float = 26.0 * PXS
 	var fh: float = 52.0 * PXS
 	# feixe de luz da janela caindo no chão
-	var wx: float = ROOM_L + float(ROOM_WINDOW_SLOT) * 52.0 * PXS
-	var beam := _tx(LIB + "bib_luz_janela.png")
+	var wx: float = ROOM_L + float(int(_bld.get("window", ROOM_WINDOW_SLOT))) * 52.0 * PXS
+	var beam := _B("luz_janela")
 	if beam != null:
 		var bs: Vector2 = beam.get_size() * PXS
 		draw_texture_rect(beam, Rect2(_w2s(Vector2(wx + 26.0 * PXS - bs.x * 0.35, ROOM_WALL_Y - 12.0 * PXS)), bs), false, Color(1, 1, 1, 0.85 + 0.1 * sin(_t * 0.8)))
@@ -1705,16 +1921,17 @@ func _draw_room_front() -> void:
 	var i: int = 0
 	while _w2s(Vector2(0, y)).y < vp.y:
 		var n: int = 1 + i % 2
-		draw_texture_rect(_tx(LIB + "bib_parede_lateral_%d_esq.png" % n), Rect2(_w2s(Vector2(ROOM_L - tw, y)), Vector2(tw, fh)), false)
-		draw_texture_rect(_tx(LIB + "bib_parede_lateral_%d.png" % n), Rect2(_w2s(Vector2(ROOM_R, y)), Vector2(tw, fh)), false)
+		draw_texture_rect(_B("parede_lateral_%d_esq" % n), Rect2(_w2s(Vector2(ROOM_L - tw, y)), Vector2(tw, fh)), false)
+		draw_texture_rect(_B("parede_lateral_%d" % n), Rect2(_w2s(Vector2(ROOM_R, y)), Vector2(tw, fh)), false)
 		y += fh
 		i += 1
 	var l: float = _w2s(Vector2(ROOM_L - tw, 0)).x
 	var r: float = _w2s(Vector2(ROOM_R + tw, 0)).x
+	var dk: Color = _bld.get("dark", Color(0.02, 0.02, 0.04))
 	if l > 0.0:
-		draw_rect(Rect2(0, 0, l, vp.y), Color(0.02, 0.02, 0.04))
+		draw_rect(Rect2(0, 0, l, vp.y), dk)
 	if r < vp.x:
-		draw_rect(Rect2(r, 0, vp.x - r, vp.y), Color(0.02, 0.02, 0.04))
+		draw_rect(Rect2(r, 0, vp.x - r, vp.y), dk)
 
 # Páginas soltas flutuando e poeira na luz da janela.
 func _library_ambient(delta: float) -> void:
@@ -1723,11 +1940,11 @@ func _library_ambient(delta: float) -> void:
 		return
 	_ambient_t = randf_range(0.35, 0.8)
 	var vp: Vector2 = get_viewport_rect().size
-	if randf() < 0.45:
+	if _event_id == "library" and randf() < 0.45:
 		var p0: Vector2 = cam - focus + Vector2(randf_range(150.0, vp.x - 150.0), vp.y * randf_range(0.2, 0.7))
 		_parts.append({"pos": p0, "vel": Vector2(randf_range(-30, 30), randf_range(-20, -6)), "life": 4.0, "max": 4.0,
 			"tex": _tx(LIB + "bib_paginas_voando_%d.png" % (1 + randi() % 3)), "col": Color.WHITE, "size": 0.0, "grav": 2.0})
-	var wx: float = ROOM_L + float(ROOM_WINDOW_SLOT) * 52.0 * PXS + 26.0 * PXS
+	var wx: float = ROOM_L + float(int(_bld.get("window", ROOM_WINDOW_SLOT))) * 52.0 * PXS + 26.0 * PXS
 	for j in range(2):
 		_parts.append({"pos": Vector2(wx + randf_range(-40, 120), ROOM_WALL_Y + randf_range(0, 360)), "vel": Vector2(randf_range(4, 14), randf_range(-8, 8)),
 			"life": 2.6, "max": 2.6, "tex": null, "col": Color(0.8, 0.88, 1.0, 0.55), "size": PXS, "grav": 0.0})
@@ -2022,22 +2239,49 @@ func _on_result(event_id: String, kind: String, gold_delta: int, gained: bool, a
 				var st: Dictionary = actors["s2"]
 				create_tween().tween_method(func(k: float): st["alpha"] = 1.0 - k, 0.0, 1.0, 0.7)
 		# ------------------------------------------------ costa / arquivo
+		"sleepy_lifeguard":
+			if _choice == "wake":
+				_swap("npc", "salvavidas_acordado")
+				actors["npc"].erase("talk")
+				shake("npc", 6.0, 0.4)
+		"tide_scribe":
+			if _choice == "erase":
+				_swap("laws", "leis_areia_apagada")
+		"seer_chapel":
+			if _choice == "touch":
+				_swap("statue", "estatua_disco_rachada")
+				shake("statue", 5.0, 0.5)
+			elif _choice == "shadow":
+				actors["shadow"].erase("frames")   # a sombra para numa forma só, por um instante
+		"rejected_section":
+			if _choice == "topple":
+				shake("shelf", 8.0, 0.5)
+				_dust((actors["shelf"]["pos"] as Vector2) + Vector2(0, CELL * 0.2), 14)
 		"capsized_boat":
 			if _choice == "flip":
 				shake("boat", 10.0, 0.5)
 				_dust((actors["boat"]["pos"] as Vector2) + Vector2(0, CELL * 0.2), 16)
+				if good and not ambush and not actors.has("fisher"):
+					# o pescador sai de baixo do barco, encharcado
+					_add_scene_actor("fisher", "pescador", Vector2i(3, -1), true)
+					var fa: Dictionary = actors["fisher"]
+					fa["alpha"] = 0.0
+					create_tween().tween_method(func(k: float): fa["alpha"] = k, 0.0, 1.0, 0.6)
 		"shallow_wreck":
 			if kind == "bad" or ambush:
 				shake("chest", 8.0, 0.5)
 			elif good:
+				_swap("chest", "bau_naufragio_aberto")
 				sparkles(actors["chest"]["pos"] as Vector2, Color(1.0, 0.85, 0.35), 18)
 		"stopped_clock":
 			if _choice == "wind":
 				shake("clock", 6.0, 0.6)
 				if good:
+					_swap("clock", "relogio_pe_andando")
 					sparkles(actors["clock"]["pos"] as Vector2, Color(0.95, 0.85, 0.5), 22)
 		"blank_book":
-			if _choice == "write":
+			if _choice == "swap" or _choice == "write":
+				_swap("lectern", "atril_livro_escrito")
 				sparkles(actors["lectern"]["pos"] as Vector2, Color(0.75, 0.6, 1.0), 20)
 		"melted_statue":
 			if _choice == "crown" and actors.has("crown") and not skip:
