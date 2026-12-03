@@ -110,12 +110,14 @@ static var _recolor_cache: Dictionary = {}
 # (a cor original da trilha). O caminho disponível já é indicado pelos anéis dos
 # nós; o dourado da floresta destoava do mapa. Tire o bioma daqui para voltar.
 const SELECTED_KEEPS_ORIGINAL: Array[String] = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
-# Biomas sem o contorno pulsante no trecho selecionado (nos trilhos diagonais da
-# mina ele vira uma escadinha de quadrados).
+# Contorno pulsante no trecho selecionável: desligado em todos os biomas (o
+# caminho disponível já é indicado pelos anéis dos nós). true religa.
+const SELECT_OUTLINE: bool = false
+# Biomas sem o contorno mesmo com SELECT_OUTLINE ligado.
 # Biomas cuja arte de trilha vem com a cor invertida (pasta casa_clara = trilho
 # escuro): aqui a trilha clara vai na casa clara e a escura na casa escura.
 const SWAP_TILE_COLOR: Array[String] = ["caldeira"]
-const NO_SELECT_OUTLINE: Array[String] = ["mina", "cume", "caldeira", "costa", "arquivo"]
+const NO_SELECT_OUTLINE: Array[String] = []
 
 static func _recolored(tex: Texture2D, st: String, key: String, biome_id: String = "") -> Texture2D:
 	if not STATE_RAMPS.has(st):
@@ -233,4 +235,4 @@ func set_state(new_state: String) -> void:
 				tex = _recolored(base, state, "%s|%s|%s" % [dir, lt, _names[i]], biome)
 		_sprites[i].texture = tex
 		_sprites[i].modulate = tint
-	_update_outlines(state == "selecionado" and not NO_SELECT_OUTLINE.has(biome))
+	_update_outlines(SELECT_OUTLINE and state == "selecionado" and not NO_SELECT_OUTLINE.has(biome))

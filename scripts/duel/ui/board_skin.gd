@@ -306,6 +306,10 @@ static func _ensure_sheet(skin_id: String) -> void:
 		if ResourceLoader.exists(p2):
 			dark.append(load(p2))
 	var fp: String = dir + _DESERT_FRAME + ".png"
+	# Costa: a borda vem sem a água, que é desenhada animada por baixo (_draw_costa_foam)
+	var fp_dry: String = dir + _DESERT_FRAME + "_seca.png"
+	if skin_id == SKIN_COSTA and ResourceLoader.exists(fp_dry) and ResourceLoader.exists(_COSTA_FOAM_DIR + "espuma_borda_1.png"):
+		fp = fp_dry
 	var frame: Texture2D = load(fp) if ResourceLoader.exists(fp) else null
 	_sheets[skin_id] = {"light": light, "dark": dark, "frame": frame, "ok": not light.is_empty() and not dark.is_empty() and frame != null}
 
@@ -732,6 +736,33 @@ const _COSTA_CORNER_EXTRA: float = 7.0   # a roda da quina de baixo começa 24 l
 
 # corner_extra: quantas linhas a quina de BAIXO sobe acima da faixa de baixo na
 # arte (na Costa a roda de madeira da quina é mais alta que a tábua).
+# Espuma do mar sob a borda do tabuleiro da Costa: faixa de 96x9 px que se repete
+# na largura toda, em 8 quadros. Desenhada ANTES da borda, então a madeira e as
+# rodas das quinas ficam por cima. O BoardRenderer redesenha todo frame.
+const _COSTA_FOAM_DIR := "res://assets/sprites/biomas/costa/tabuleiro/agua/"
+const _COSTA_FOAM_H: float = 9.0
+const _COSTA_FOAM_FRAMES: int = 8
+const _COSTA_FOAM_FPS: float = 6.0
+static var _costa_foam: Array = []
+
+static func _draw_costa_foam(canvas: CanvasItem, x0: float, x1: float, y: float, S: float, tint: Color) -> void:
+	if _costa_foam.is_empty():
+		for i in range(_COSTA_FOAM_FRAMES):
+			var p: String = _COSTA_FOAM_DIR + "espuma_borda_%d.png" % (i + 1)
+			if ResourceLoader.exists(p):
+				_costa_foam.append(load(p))
+	if _costa_foam.is_empty():
+		return
+	var f: int = int(Time.get_ticks_msec() / 1000.0 * _COSTA_FOAM_FPS) % _costa_foam.size()
+	var tex: Texture2D = _costa_foam[f]
+	var tw: float = tex.get_width()
+	var th: float = tex.get_height()
+	var x: float = x0
+	while x < x1 - 0.01:
+		var w: float = minf(tw * S, x1 - x)
+		canvas.draw_texture_rect_region(tex, Rect2(x, y, w, th * S), Rect2(0.0, 0.0, w / S, th), tint)
+		x += w
+
 static func _draw_cume_frame(canvas: CanvasItem, board_offset: Vector2, rows: int, cols: int, cell_size: float, tint: Color, skin_id: String = SKIN_CUME, drip: float = 0.0, corner_extra: float = -1.0) -> void:
 	if corner_extra < 0.0:
 		corner_extra = _COSTA_CORNER_EXTRA if skin_id == SKIN_COSTA else 0.0
@@ -747,6 +778,8 @@ static func _draw_cume_frame(canvas: CanvasItem, board_offset: Vector2, rows: in
 	var bh: float = rows * cell_size
 	var outer_pos: Vector2 = board_offset - Vector2(T, T)
 	var outer_end: Vector2 = board_offset + Vector2(bw, bh) + Vector2(T, T)
+	if skin_id == SKIN_COSTA:
+		_draw_costa_foam(canvas, outer_pos.x, outer_end.x, outer_end.y - T + (tt - _COSTA_FOAM_H) * S, S, tint)
 	_fill_strip(canvas, tex, Rect2(tt, 0.0, W - tt * 2.0, tt), Rect2(board_offset.x, outer_pos.y, bw, T), true, S, tint)
 	var bt: float = tt + drip   # faixa de baixo (+ escorridas)
 	_fill_strip(canvas, tex, Rect2(tt, H - bt, W - tt * 2.0, bt), Rect2(board_offset.x, outer_end.y - T, bw, bt * S), true, S, tint)
