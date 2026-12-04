@@ -50,6 +50,18 @@ func start_match_flow() -> void:
 	_host.board.clear_bonus_moves()
 	CoinFlipView.rigged_team = 0
 
+	# VERSUS: os dois baralhos embaralham com a semente da partida (pela cor do
+	# dono), então as mãos e as compras saem iguais nos dois PCs.
+	if _host.versus:
+		var ns: NetSession = NetSession.get_inst()
+		ns.rows = _host.board.rows
+		ns.cols = _host.board.cols
+		ns.reset_actions()
+		_remote_turns = 0
+		var me: String = "w" if VersusMatch.i_am_white() else "b"
+		ns.seed_key("deck_" + me)
+		_host.action_cards.card_deck_mgr.setup_duel(VersusMatch.build_deck(VersusMatch.my_card_ids))
+		ns.seed_key("deck_" + ("b" if me == "w" else "w"))
 	ai_deck_mgr = CardDeckManager.new()
 	ai_deck_mgr.setup_duel(_host._ai_starting_cards)
 	if _host.enemy_hand_ui != null:
@@ -69,9 +81,14 @@ func start_match_flow() -> void:
 	# Emboscada armada pelo jogador (evento "?"): a moeda cai pro lado dele, ele começa.
 	if RunManager.ambush_kind == "setup" and not TutorialManager.is_active:
 		_host.coin_flip_view.forced_result = 1
+	if _host.versus:
+		# a cor de cada um já foi decidida no draft: a moeda só mostra
+		_host.coin_flip_view.forced_result = 1 if VersusMatch.i_am_white() else 0
 	_host.coin_flip_view.play_toss(coin_center, _host.cell_size)
 
 func on_coin_flip_completed(player_won_white: bool) -> void:
+	if _host.versus:
+		_host.coin_flip_view.forced_result = -1
 	if RunManager.ambush_kind == "setup" and not TutorialManager.is_active:
 		_host.coin_flip_view.forced_result = -1   # só a moeda de abertura é garantida
 	_host.human_team = Board.WHITE if player_won_white else Board.BLACK
@@ -239,6 +256,9 @@ func handle_cell_click(pos: Vector2i) -> void:
 			var moving_piece: BoardPiece = board.grid[from_pos.y][from_pos.x]
 			var was_capture: bool = m["is_capture"]
 			host.extra_skip_kind = ""   # jogou: a jogada de bônus (se havia) foi usada
+			if host.versus:
+				var ns_m: NetSession = NetSession.get_inst()
+				versus_send({"t": "move", "from": ns_m.flip(from_pos), "to": ns_m.flip(pos)})
 
 			host.moving_piece_tile = from_pos
 			host.selected_tile = Vector2i(-1, -1)
@@ -263,6 +283,8 @@ func handle_cell_click(pos: Vector2i) -> void:
 			# antiga (moving_piece_tile já foi resetado acima, então o
 			# desenho normal do tabuleiro volta a mostrá-la — precisa que a
 			# grade já esteja atualizada nesse momento).
+			if host.versus:
+				NetSession.get_inst().seed_action()
 			var promoted = board.make_move(m)
 			# Leis da Mina: vagoneta (a peça pode ter ido parar em outra casa) e pepitas.
 			pos = await _play_mine_move_events(pos, true)
@@ -511,6 +533,9 @@ func play_ai_turn() -> void:
 	var host = _host
 	if host.is_game_over:
 		return
+	if host.versus:
+		await _play_remote_turn()   # VERSUS: no lugar da IA, o outro jogador
+		return
 
 	host.predicted_ai_move = {}
 
@@ -605,7 +630,7 @@ func _search_ai_move(board: Board, depth: int, team: int, exclude_from: Vector2i
 
 # Executa UM movimento da IA (com a cadeia de capturas obrigatórias que se
 # seguir) e devolve a casa onde a peça terminou — (-1,-1) se não havia movimento.
-func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
+func _ai_execute_move_chain(ai_move: Dictionary, follow: bool = true) -> Vector2i:
 	var host = _host
 	var final_pos := Vector2i(-1, -1)
 	var board = host.board
@@ -640,6 +665,8 @@ func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
 				if await RuleLastChance.try_save(host, vp, victim):
 					board.last_chance_piece = victim
 
+		if host.versus:
+			NetSession.get_inst().seed_action()
 		var promoted = board.make_move(ai_move)
 		board.last_chance_piece = null
 		target_pos = await _play_mine_move_events(target_pos, false)
@@ -670,7 +697,7 @@ func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
 					await host.king_animation_view.play_coronation(center, host.cell_size, piece)
 					host.animating_coronation_tile = Vector2i(-1, -1)
 
-		if was_capture and not promoted:
+		if was_capture and not promoted and follow:
 			var follow_ups_all = board.get_piece_captures(target_pos.y, target_pos.x)
 			var follow_ups = follow_ups_all.filter(func(m): return m.get("is_capture", false) and not m.get("optional", false) and not m.get("chess", false))
 			if not follow_ups.is_empty():
@@ -680,6 +707,115 @@ func _ai_execute_move_chain(ai_move: Dictionary) -> Vector2i:
 
 		break
 	return final_pos
+
+# ==========================================
+# VERSUS: O TURNO DO OUTRO JOGADOR
+# ==========================================
+# O adversário remoto entra no lugar da IA: as ações dele chegam pela rede
+# (carta, passo de movimento, fim de turno) e rodam pelos mesmos caminhos da IA
+# (carta revelada, movimento animado). Ver NetSession para a sincronia.
+var _remote_turns: int = 0
+
+# Manda uma ação minha com o retrato do tabuleiro de ANTES dela.
+func versus_send(msg: Dictionary) -> void:
+	var ns: NetSession = NetSession.get_inst()
+	if ns == null or not ns.is_online:
+		return
+	var snap: Dictionary = NetSync.snapshot(_host.board)
+	msg["snap"] = snap
+	msg["h"] = NetSync.digest(snap)
+	ns.send(msg)
+
+# Antes de aplicar a ação do outro: se o meu tabuleiro divergiu, copio o dele.
+func _versus_check_sync(msg: Dictionary) -> void:
+	if not msg.has("snap"):
+		return
+	var my_snap: Dictionary = NetSync.snapshot(_host.board)
+	if NetSync.digest(my_snap) != int(msg.get("h", 0)):
+		push_warning("[versus] tabuleiro divergiu (%s); copiando o do adversário: %s" % [String(msg.get("t", "")), NetSync.diff(my_snap, msg["snap"])])
+		NetSync.apply(_host.board, msg["snap"])
+		_host.queue_redraw()
+
+func _play_remote_turn() -> void:
+	var host = _host
+	var ns: NetSession = NetSession.get_inst()
+	host.is_ai_thinking = true
+	host.lost_piece_last_enemy_turn = false
+	CardRewind.snapshot(host, host.board)
+	# o 1º turno do duelo não compra carta (igual ao jogador do outro lado)
+	if ai_deck_mgr != null and not (_remote_turns == 0 and host.ai_team == Board.WHITE):
+		ai_deck_mgr.on_turn_started()
+	_remote_turns += 1
+	while true:
+		var msg: Dictionary = await ns.wait_message()
+		if msg.is_empty() or host.is_game_over:
+			host.is_ai_thinking = false
+			return   # conexão caiu (main mostra o aviso) ou o duelo já acabou
+		_versus_check_sync(msg)
+		match String(msg.get("t", "")):
+			"card":
+				await _remote_play_card(msg)
+				if await check_elimination():
+					host.is_ai_thinking = false
+					return
+			"move":
+				var from: Vector2i = ns.flip(msg.get("from", Vector2i(-1, -1)))
+				var to: Vector2i = ns.flip(msg.get("to", Vector2i(-1, -1)))
+				var mv: Dictionary = {}
+				for vm in host.board.get_all_valid_moves(host.ai_team):
+					if vm["from"] == from and vm["to"] == to:
+						mv = vm
+						break
+				if mv.is_empty() and host.board.is_valid_pos(from.y, from.x):
+					for vm in host.board.get_piece_captures(from.y, from.x):
+						if vm["to"] == to:
+							mv = vm
+							break
+				if mv.is_empty():
+					push_warning("[versus] jogada do adversário não bate com o meu tabuleiro (%s -> %s)" % [from, to])
+					continue   # o retrato da próxima ação corrige
+				await _ai_execute_move_chain(mv, false)
+			"end":
+				break
+	await _process_boss_turn_events()
+	host.is_ai_thinking = false
+	await _conclude_turn(host.ai_team)
+
+func _remote_play_card(msg: Dictionary) -> void:
+	var host = _host
+	var ns: NetSession = NetSession.get_inst()
+	var id: String = String(msg.get("id", ""))
+	var target: Vector2i = ns.flip(msg.get("target", Vector2i.ZERO))
+	var second: Vector2i = ns.flip(msg.get("second", Vector2i(-1, -1)))
+	var card: ActionCard = null
+	for c in ai_deck_mgr.hand:
+		if c.id == id:
+			card = c
+			break
+	var from_hand: bool = card != null
+	if card == null:
+		card = VersusMatch.make_card(id)
+	if card == null:
+		return
+	var context = {"main": host, "deck_mgr": ai_deck_mgr,
+		"opp_deck_mgr": host.action_cards.card_deck_mgr if host.action_cards != null else null, "second": second}
+	Sfx.play("carta_jogar")
+	if host.ai_card_reveal_view != null:
+		var from_pos = Vector2(get_viewport().get_visible_rect().size.x / 2.0, 75.0)
+		var to_pos = from_pos
+		if host.enemy_hud_bar != null:
+			to_pos = host.enemy_hud_bar.get_discard_pile_global_position()
+		host.ai_card_reveal_view.show_card(card, from_pos, to_pos)
+		await host.ai_card_reveal_view.sequence_finished
+	ns.seed_action()
+	@warning_ignore("redundant_await")
+	await card.execute(host.board, target, host.ai_team, context)
+	await resolve_new_crowns()
+	# igual ao jogador do outro lado: descarta depois do efeito (pela identidade)
+	if from_hand:
+		var i: int = ai_deck_mgr.hand.find(card)
+		if i >= 0:
+			ai_deck_mgr.play_card_at(i)
 
 # ==========================================
 # CARTAS DE AÇÃO DA IA (heurística simples — não integrada ao minimax)
@@ -2084,6 +2220,10 @@ func skip_extra() -> void:
 # carta, jogador ou IA, em vez de só existir pro caminho do jogador.
 func _conclude_turn(team_that_moved: int) -> void:
 	var host = _host
+	if host.versus and NetSession.active():
+		if team_that_moved == host.human_team:
+			versus_send({"t": "end"})
+		NetSession.get_inst().seed_action()
 	host.board.extra_move_piece = null
 	host.extra_skip_kind = ""
 	host.board.clear_bonus_moves()   # Avanço Heroico/Recuar valem só no turno em que foram usados
@@ -2164,12 +2304,17 @@ func _conclude_turn(team_that_moved: int) -> void:
 
 	if team_that_moved == host.human_team:
 		host.current_turn = host.ai_team
+		# VERSUS: as casas temporárias contam uma vez por rodada, no mesmo
+		# momento nos dois PCs (quando a vez volta para as brancas).
+		if host.versus and host.ai_team == Board.WHITE:
+			host.board.tick_scorched_tiles()
 		play_ai_turn()
 	else:
 		host.current_turn = host.human_team
 		host.action_cards.on_turn_started()
 		host.show_enemy_threats = false
-		host.board.tick_scorched_tiles()
+		if not host.versus or host.human_team == Board.WHITE:
+			host.board.tick_scorched_tiles()
 		if host.board.rule_pipeline != null:
 			host.board.rule_pipeline.emit_event(&"turn_started", {}, host.board)
 
@@ -2233,6 +2378,16 @@ func _process_card_hazards() -> void:
 
 func trigger_game_over(won: bool, rewards: Dictionary = {}, custom_title: String = "", defeat_message: String = "") -> void:
 	var host = _host
+	if host.versus:
+		if host.is_game_over:
+			return
+		host.is_game_over = true
+		CoinFlipView.rigged_team = 0
+		host.selected_tile = Vector2i(-1, -1)
+		host.valid_moves_for_selected = []
+		host.action_cards.cancel_selection()
+		host.show_versus_result(won, defeat_message if not won else custom_title)
+		return
 	# O Irmão caiu e o Grimório está completo: em vez do fim do duelo, "ele" entra.
 	if won and host.irmao != null and not host.ele_mode and not TutorialManager.is_active and MetaProgress.grimorio_complete():
 		host.start_ele_transition()
@@ -2268,7 +2423,13 @@ func trigger_game_over(won: bool, rewards: Dictionary = {}, custom_title: String
 	if host.ele_mode and won:
 		host._on_game_over_action(true)
 		return
-	host.boss_say("win" if won else "lose")
+	# O Irmão caiu com o Grimório incompleto: ele mesmo lembra o objetivo (e mostra
+	# o anel do Grimório com buracos) antes do painel de vitória.
+	if won and host.irmao != null and not TutorialManager.is_active and not MetaProgress.grimorio_complete():
+		IrmaoFalta.played = true
+		await IrmaoFalta.new().run(host)
+	else:
+		host.boss_say("win" if won else "lose")
 	# Fim do duelo: a trilha do duelo some em fade. Na vitória entra a calma do mapa
 	# (continua direto no mapa, sem reiniciar); na derrota fica em silêncio.
 	if not TutorialManager.is_active:

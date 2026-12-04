@@ -64,6 +64,8 @@ func _roll_lands_white() -> bool:
 		var rigged_white = (rigged_team == Board.WHITE)
 		rigged_team = 0
 		return rigged_white
+	if NetSession.active():
+		return NetSession.get_inst().coin_flip()   # versus: a mesma moeda nos dois PCs
 	return randi() % 2 == 0
 var coin_center: Vector2 = Vector2.ZERO
 var cell_size: float = 64.0

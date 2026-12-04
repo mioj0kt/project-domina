@@ -419,7 +419,7 @@ const DATA := {
 		"events": {
 			"start": [
 				"VOCÊ DE NOVO?! Ótimo. Eu ensaiei a risada. MUAHAHAHA!",
-				"Bem-vindo ao LADO DE BAIXO! Fui eu que pintei. Ficou ótimo, né?",
+				"Séculos de cara no chão... e olha eu aqui: de pé e MALVADO!",
 				"Ele ia odiar ver o estrago que eu ainda faço sozinho. Ia gostar também, no fundo.",
 				"Lembra de mim? O lado MALVADO. Muito malvado. Hoje eu trouxe as Leis de todo mundo!",
 				"Eu juntei tudo que você enfrentou. Revisão final! Vai cair na prova!",

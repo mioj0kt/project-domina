@@ -36,17 +36,19 @@ func _process(delta: float) -> void:
 
 	queue_redraw()
 
-func shatter_piece(world_center: Vector2, piece: BoardPiece, cell_size: float) -> void:
-	if piece == null:
+# tex_override: outra arte para partir (ex.: a peça do mapa, com o losango).
+func shatter_piece(world_center: Vector2, piece: BoardPiece, cell_size: float, tex_override: Texture2D = null) -> void:
+	if piece == null and tex_override == null:
 		return
 
-	var base_tex: Texture2D = PixelRenderer.get_piece_texture(piece)
+	var base_tex: Texture2D = tex_override if tex_override != null else PixelRenderer.get_piece_texture(piece)
 	if base_tex == null:
 		return
 
 	var tex_w = base_tex.get_width()
 	var tex_h = base_tex.get_height()
 	var display_size = cell_size * 0.85
+	var display_h = display_size * float(tex_h) / float(tex_w)   # arte não quadrada (aparências do mapa)
 
 	var split_x = randf_range(0.35, 0.65) * tex_w
 	var split_y = randf_range(0.35, 0.65) * tex_h
@@ -78,11 +80,11 @@ func shatter_piece(world_center: Vector2, piece: BoardPiece, cell_size: float) -
 		shard.texture = atlas
 		
 		var shard_w = (r.size.x / tex_w) * display_size
-		var shard_h = (r.size.y / tex_h) * display_size
+		var shard_h = (r.size.y / tex_h) * display_h
 		shard.size = Vector2(shard_w, shard_h)
 
 		var offset_x = ((r.position.x + r.size.x / 2.0) / tex_w - 0.5) * display_size
-		var offset_y = ((r.position.y + r.size.y / 2.0) / tex_h - 0.5) * display_size
+		var offset_y = ((r.position.y + r.size.y / 2.0) / tex_h - 0.5) * display_h
 		shard.pos = world_center + Vector2(offset_x, offset_y)
 
 		var base_dir = dir_bases[i].normalized()

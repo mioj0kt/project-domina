@@ -90,6 +90,7 @@ var irmao: IrmaoRotation = null
 var floating_games: FloatingGames = null
 # Depois do Irmão, com o Grimório completo: o duelo secreto contra "ele" (DuelEle).
 var ele_mode: bool = false
+var versus: bool = false          # VERSUS online: o "lado da IA" é o outro jogador
 var _ele_lines: Array = []        # RuleCard (falas dele) no quadro do jogador
 var _ele_react_ms: int = -100000
 var _ele_next_slot: int = 0
@@ -137,8 +138,9 @@ func _apply_sandstorm() -> void:
 
 func _ready() -> void:
 	PieceSkin.human_team = Board.WHITE
+	versus = VersusMatch.active and NetSession.active()
 	# Visual do adversário deste duelo: clássico na maioria, temático do bioma às vezes.
-	if TutorialManager.is_active:
+	if TutorialManager.is_active or versus:
 		PieceSkin.reset_enemy()
 	else:
 		PieceSkin.roll_enemy(RunManager.map_biome)
@@ -172,18 +174,26 @@ func _ready() -> void:
 	_setup_ui()
 	_setup_controllers()
 
-	if not TutorialManager.is_active:
+	if not TutorialManager.is_active and not versus:
 		RunManager.rules_updated.connect(_on_run_rules_updated)
+	if versus:
+		NetSession.get_inst().disconnected.connect(_on_versus_disconnected)
 
 	_start_selection_pulse_loop()
 	turn_controller.start_match_flow()
-	if RunManager.current_node_rasurado and not TutorialManager.is_active and not (current_duel is DuelBoss):
+	if RunManager.current_node_rasurado and not TutorialManager.is_active and not versus and not (current_duel is DuelBoss):
 		_apply_rasurado()
 	if MetaProgress.debug_ele_start != "" and irmao != null:
 		_debug_go_to_ele(MetaProgress.debug_ele_start)
 	MetaProgress.debug_ele_start = ""
 
 func _exit_tree() -> void:
+	if versus:
+		var ns: NetSession = NetSession.get_inst()
+		if ns.disconnected.is_connected(_on_versus_disconnected):
+			ns.disconnected.disconnect(_on_versus_disconnected)
+		ns.close()            # saiu do duelo (pelo menu de pausa, por ex.): encerra a conexão
+		VersusMatch.finish()
 	# Errata do Cronista no meio do duelo: a Lei não pode ficar riscada fora dele
 	if current_duel is DuelBossArquivo:
 		(current_duel as DuelBossArquivo).restore_errata()
@@ -194,6 +204,8 @@ func _exit_tree() -> void:
 		RunManager.rules_updated.disconnect(_on_run_rules_updated)
 
 func _create_duel(node_type: int) -> DuelBase:
+	if versus:
+		return DuelVersus.new()
 	match node_type:
 		MapNode.NodeType.Chefe:
 			# Cada bioma tem o seu chefe (e o seu conjunto de leis).
@@ -296,6 +308,10 @@ func _setup_enemy_side() -> void:
 	_ai_starting_cards.clear()
 	if TutorialManager.is_active:
 		return
+	if versus:
+		_enemy_rules = VersusMatch.build_rules(VersusMatch.opp_rule_ids, false)
+		_ai_starting_cards = VersusMatch.build_deck(VersusMatch.opp_card_ids)
+		return
 
 	var fixed: Array = current_duel.get_enemy_fixed_rules()
 	if irmao != null:
@@ -351,7 +367,10 @@ func _rebuild_duel_pipeline() -> void:
 		board.set_rule_pipeline(pipeline)
 		return
 
-	if TutorialManager.is_active:
+	if versus:
+		for rule in RunManager.active_rules:   # VersusMatch.begin() pôs as Leis do draft aqui
+			pipeline.add_rule_unchecked(rule)
+	elif TutorialManager.is_active:
 		# Lição 1: sem Leis. Lição 3: as Leis COMPRADAS na Loja (RunManager),
 		# com o kit do roteiro como reserva se a lista estiver vazia.
 		if TutorialManager.current_step == TutorialManager.Step.DUEL_3_CARDS_AND_LAWS:
@@ -1558,3 +1577,70 @@ func _on_piece_landed(center: Vector2, is_capture: bool) -> void:
 	Juice.burst(self, g, Color(1.0, 0.92, 0.6), 14, cell_size * 3.2, 0.45, maxf(4.0, cell_size / 12.0), 420.0, 360.0)
 	Juice.shake(self, 2.5, 0.14)
 	Juice.hit_stop(get_tree(), 0.045)
+
+
+# ---------------------------------------------------------------------------
+# VERSUS: fim do duelo e queda de conexão
+# ---------------------------------------------------------------------------
+func _on_versus_disconnected(reason: String) -> void:
+	if is_game_over:
+		return
+	is_game_over = true
+	show_versus_result(true, reason + " Vitória por desistência.")
+
+func show_versus_result(won: bool, detail: String = "") -> void:
+	Music.play("", 1.5)
+	Sfx.play("vitoria" if won else "derrota")
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.modulate.a = 0.0
+	layer.add_child(root)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.04, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+	var gold := Color("#f2c14e")
+	var red := Color(0.95, 0.35, 0.38)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(620, 0)
+	panel.add_theme_stylebox_override("panel", PixelUI.make_pixel_panel(Color(0.12, 0.08, 0.15, 0.98), gold if won else red, 30))
+	center.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 20)
+	panel.add_child(v)
+	var title := Label.new()
+	title.text = "VITÓRIA!" if won else "DERROTA"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_color_override("font_color", gold if won else red)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.07))
+	title.add_theme_constant_override("outline_size", 10)
+	v.add_child(title)
+	var sub := Label.new()
+	sub.text = detail if detail != "" else ("Você venceu o duelo." if won else "O adversário venceu o duelo.")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_font_size_override("font_size", 24)
+	sub.add_theme_color_override("font_color", Color("#efe6cf"))
+	v.add_child(sub)
+	var btn := Button.new()
+	btn.text = "VOLTAR AO MENU"
+	btn.custom_minimum_size = Vector2(320, 64)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	PixelUI.skin_button(btn, gold)
+	btn.pressed.connect(func():
+		btn.disabled = true
+		await NetSession.get_inst().leave()
+		VersusMatch.finish()
+		SceneTransition.go(VersusMatch.MENU_SCENE, "fade"))
+	v.add_child(btn)
+	create_tween().tween_property(root, "modulate:a", 1.0, 0.5)

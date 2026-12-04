@@ -117,6 +117,14 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		_on_thanks_input(ev)
 		get_viewport().set_input_as_handled()
 
+# VERSUS online: lobby + draft numa tela por cima do menu.
+func _on_versus_pressed() -> void:
+	if get_node_or_null("VersusScreen") != null:
+		return
+	var vs := VersusScreen.new()
+	vs.name = "VersusScreen"
+	add_child(vs)
+
 func _play_fade_in() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 200
@@ -181,6 +189,7 @@ func _setup_ui() -> void:
 		_board.set_new(grim_idx)
 	elif can_spend_coroas():
 		_board.set_alert(grim_idx)   # "!" no Grimório: dá para girar o Oráculo
+	_board.add_option("VERSUS", _on_versus_pressed)
 	_board.add_option("TUTORIAL", _on_tutorial_pressed)
 	_board.add_option("SAIR", _on_quit_pressed)
 	center_box.add_child(_board)

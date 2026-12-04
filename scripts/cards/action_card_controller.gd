@@ -36,7 +36,9 @@ func setup(host: Node2D, hud_bar: HUDBar) -> void:
 	card_deck_mgr.play_sounds = true
 
 	var starting_deck: Array[ActionCard] = []
-	if RunManager != null:
+	if VersusMatch.active:
+		starting_deck = VersusMatch.build_deck(VersusMatch.my_card_ids)   # o turn controller reembaralha com a semente
+	elif RunManager != null:
 		starting_deck = RunManager.player_deck
 	# Tutorial: o baralho é o que o jogador COMPROU na lição da Loja. Se por
 	# algum motivo estiver vazio, cai no kit padrão para a lição não quebrar.
@@ -224,7 +226,12 @@ func _execute_selected_card(pos: Vector2i, second: Vector2i = Vector2i(-1, -1)) 
 	# cair — sem esperar aqui, a carta seria descartada e a mão
 	# atualizada antes da animação sequer começar.
 	var played_card: ActionCard = selected_action_card
+	if _host.versus:
+		var ns: NetSession = NetSession.get_inst()
+		_host.turn_controller.versus_send({"t": "card", "id": played_card.id, "target": ns.flip(pos), "second": ns.flip(second)})
 	Juice.sparkle(_host, _host.get_global_mouse_position(), 18)   # juice: fagulhas ao jogar
+	if _host.versus:
+		NetSession.get_inst().seed_action()
 	@warning_ignore("redundant_await")
 	await selected_action_card.execute(_host.board, pos, _host.human_team, ctx)
 	# carta que coroou (Retaliação, Coroação...): avisa as Leis (Espelho de

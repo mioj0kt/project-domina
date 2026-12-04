@@ -45,22 +45,27 @@ func _begin() -> void:
 		await _defeat_intro()
 	_run_tally()
 
-# Derrota: a peça se parte como numa captura (mesmo efeito dos duelos) e só
-# então o resumo da run aparece. Clique pula.
+# Derrota: a peça do MAPA (a do jogador, com o losango ou a aparência escolhida)
+# se parte como numa captura (mesmo efeito dos duelos) e só então o resumo da
+# run aparece. Clique pula.
 func _defeat_intro() -> void:
 	var canvas: CanvasLayer = _fx.get_parent() as CanvasLayer
 	var vp := get_viewport_rect().size
 	_center_box.modulate.a = 0.0
 	var piece := BoardPiece.new(Board.WHITE, false)
-	var tex: Texture2D = PixelRenderer.get_piece_texture(piece)
+	var tex: Texture2D = PieceSkin.map_texture()
+	if tex == null:
+		tex = PixelRenderer.get_piece_texture(piece)
 	var centre := Vector2(vp.x * 0.5, vp.y * 0.5)
-	var side := 224.0
+	# mesmo tamanho de pixel da peça de 32 px (7x), em qualquer aparência
+	var px: float = 224.0 / 32.0
+	var side := float(tex.get_width()) * px
 	var spr := TextureRect.new()
 	spr.texture = tex
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spr.stretch_mode = TextureRect.STRETCH_SCALE
 	spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	spr.size = Vector2(side, side)
+	spr.size = Vector2(side, float(tex.get_height()) * px)
 	spr.pivot_offset = spr.size * 0.5
 	spr.position = centre - spr.size * 0.5
 	canvas.add_child(spr)
@@ -76,7 +81,7 @@ func _defeat_intro() -> void:
 		spr.position = centre - spr.size * 0.5 + Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * (1.0 + 5.0 * k * k)
 	if not _skip:
 		spr.queue_free()
-		shatter.shatter_piece(centre, piece, side / 0.85)
+		shatter.shatter_piece(centre, piece, side / 0.85, tex)
 		Sfx.play("captura")
 		t = 0.0
 		while t < 1.1 and not _skip:
@@ -406,7 +411,16 @@ func _run_tally() -> void:
 		await get_tree().create_timer(0.5).timeout
 		var rr: int = int(_summary.get("remaining_rules", 0))
 		var rc: int = int(_summary.get("remaining_cards", 0))
-		if rr + rc > 0:
+		if rr + rc > 0 and IrmaoFalta.played:
+			# o Irmão já disse isso no duelo: aqui fica só a contagem
+			IrmaoFalta.played = false
+			var bits: Array = []
+			if rr > 0:
+				bits.append("%d %s" % [rr, "Lei" if rr == 1 else "Leis"])
+			if rc > 0:
+				bits.append("%d %s" % [rc, "Carta" if rc == 1 else "Cartas"])
+			_msg_label.text = "Ainda %s no Grimório: %s." % ["falta" if rr + rc == 1 else "faltam", " e ".join(bits)]
+		elif rr + rc > 0:
 			var parts: Array = []
 			if rr > 0:
 				parts.append("%d %s" % [rr, "Lei" if rr == 1 else "Leis"])
