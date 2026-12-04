@@ -18,8 +18,8 @@ static var _tex_cache: Dictionary = {}
 
 var _sprites: Array[Sprite2D] = []
 
-static func _tex(name: String, on_light_square: bool) -> Texture2D:
-	var file = "trilha_%s_%s" % [name, "clara" if on_light_square else "escura"]
+static func _tex(trail_name: String, on_light_square: bool) -> Texture2D:
+	var file = "trilha_%s_%s" % [trail_name, "clara" if on_light_square else "escura"]
 	if not _tex_cache.has(file):
 		var path = DIR + file + ".png"
 		_tex_cache[file] = load(path) if ResourceLoader.exists(path) else null
@@ -54,11 +54,11 @@ static func build_moves(from_g: Vector2i, to_g: Vector2i) -> Array[String]:
 	var n_d = mini(absi(dx), rows)
 	var n_v = rows - n_d
 	var diag = "D+" if dx > 0 else "D-"
-	for i in range(n_v / 2):
+	for i in range(floori(n_v / 2.0)):
 		moves.append("V")
 	for i in range(n_d):
 		moves.append(diag)
-	for i in range(n_v - n_v / 2):
+	for i in range(n_v - floori(n_v / 2.0)):
 		moves.append("V")
 	return moves
 

@@ -459,9 +459,15 @@ func _debug_go_to_ele(mode: String) -> void:
 	current_turn = ai_team
 	turn_controller.play_ai_turn()
 
-# Final provisório: tudo escurece e sobra a última fala dele, numa Lei.
+# O fim do duelo contra "ele": a última peça dele cai e tudo para.
+# 1) SILÊNCIO abrupto por 2 s (música e sons cortam na hora; nada se mexe).
+# 2) A Lei "O RITUAL" aparece grande no meio ("Você é digno. Terminaremos o ritual
+#    agora."), com o resto escurecendo atrás.
+# 3) O ritual (EleRitual): todas as Leis e Cartas do jogo saem da Lei e se espalham,
+#    falham (tremem aos saltos, cópias de cor trocada, trocam de cara, blocos de dado
+#    corrompido, a tela rasga e inverte), são sugadas de volta, a Lei se desfaz em
+#    pixels, clarão, preto. Depois vem o epílogo.
 func _play_ele_ending() -> void:
-	# a Lei do ritual aparece na hora, grande, no meio; o resto escurece atrás dela
 	var layer := CanvasLayer.new()
 	layer.layer = 140
 	add_child(layer)
@@ -470,7 +476,13 @@ func _play_ele_ending() -> void:
 	black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	black.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.add_child(black)
-	Music.play("", 1.2)
+	# 1) silêncio abrupto
+	Music.play("", 0.01)
+	var master_bus: int = AudioServer.get_bus_index("Master")
+	AudioServer.set_bus_mute(master_bus, true)
+	await get_tree().create_timer(2.0).timeout
+	AudioServer.set_bus_mute(master_bus, false)
+	# 2) a Lei do ritual
 	var vp: Vector2 = get_viewport_rect().size
 	var rule: RuleCard = DuelEle.line_rule(DuelEle.REACT["win"][0], 999)
 	var big := RuleCardVisual.new(rule, null, false, 1.25)
@@ -480,12 +492,14 @@ func _play_ele_ending() -> void:
 	Sfx.play("carta_virar")
 	big.play_flip_reveal(0.0)
 	var tw := create_tween()
-	tw.tween_property(black, "color:a", 1.0, 2.2)
-	await get_tree().create_timer(5.0).timeout
-	var tw2 := create_tween()
-	tw2.tween_property(big, "modulate:a", 0.0, 1.2)
-	await tw2.finished
-	layer.queue_free()
+	tw.tween_property(black, "color:a", 0.82, 1.6)
+	await get_tree().create_timer(3.4).timeout
+	# 3) o ritual
+	var rit := EleRitual.new()
+	layer.add_child(rit)
+	rit.setup(vp / 2.0, vp, big)
+	await rit.play()
+	# (a camada fica: a tela continua preta até a troca de cena para o epílogo)
 
 # Tabuleiro limpo, sem Lei de ninguém, as peças de volta à disposição clássica; as
 # dele em preto puro. As Damas que o jogador fez contra o Irmão continuam Damas.
@@ -1261,7 +1275,10 @@ func _on_game_over_action(won: bool) -> void:
 		MetaProgress.ele_won_this_run = true
 		MetaProgress.settle_run(true)
 		RunManager.start_new_run()
-		_go_run_over()
+		# o epílogo "lá": o vislumbre do mundo depois do ritual; ao acabar, o resumo da run
+		EpilogueScene.next_scene = RUN_OVER_SCENE_PATH
+		EpilogueScene.thanks_pending = true   # ao voltar pro menu: "obrigado por jogar"
+		SceneTransition.go(EpilogueScene.SCENE_PATH, "fade")
 		return
 
 	# Fim de run (derrota ou Chefe derrotado): paga os Coroas e abre a tela de resumo.

@@ -19,6 +19,11 @@ extends Node
 #      "lá" por cima de tudo, as peças dele piscam nas formas que não fecham e o olho
 #      dele aparece no escuro atrás do tabuleiro, cada vez mais aberto.
 #    Nada disso mexe no jogo (só desenho e som); nada segura o clique.
+#
+# 3) O ROSTO DELE. No canto, onde os outros chefes ficam (rosto com aura e o nome
+#    embaixo), ele vai SURGINDO: começa invisível e ganha opacidade conforme o jogador
+#    chega perto do fim do duelo (o mesmo `reveal` das quebras). Quanto mais forte,
+#    mais ele treme e falha; mexe a boca quando fala (as Leis e as palavras).
 
 var host: Node2D
 var stage: int = 0
@@ -43,6 +48,15 @@ var _fx_layer: CanvasLayer        # visões, rachaduras, silhuetas (acima do tab
 var _fx: _Fx
 var _eye_layer: CanvasLayer       # o olho atrás do tabuleiro
 var _eye: _Eye
+var _face_layer: CanvasLayer      # o rosto dele no canto, surgindo
+var _face_frame: Control
+var _face: GuideFaceControl
+var _face_a: float = 0.0
+var _face_talk: float = 0.0
+var _face_base: Vector2
+var _last_react: int = -100000
+const FACE_PX: float = 96.0
+const FACE_TINT := Color(0.66, 0.6, 0.78)
 
 const TEAR_SHADER := """
 shader_type canvas_item;
@@ -113,6 +127,62 @@ func setup(p_host: Node2D) -> void:
 	_tear.material = _tear_mat
 	_tear.visible = false   # só liga durante o rasgo (não copia a tela à toa)
 	_tear_layer.add_child(_tear)
+	_build_face()
+
+# O rosto dele no canto da tela, no mesmo lugar e formato dos outros chefes
+# (BossBanterView: rosto com aura e o nome embaixo), mas sem balão: ele fala pelas Leis.
+func _build_face() -> void:
+	_face_layer = CanvasLayer.new()
+	_face_layer.layer = 105
+	add_child(_face_layer)
+	_face_frame = VBoxContainer.new()
+	_face_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face_frame.add_theme_constant_override("separation", 6)
+	_face_layer.add_child(_face_frame)
+	_face = GuideFaceControl.new()
+	_face.fallback_tint = FACE_TINT
+	_face.aura = true
+	_face.aura_color = FACE_TINT
+	_face.setup(FACE_PX, "boss_ele")
+	_face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_face_frame.add_child(_face)
+	var name_label := Label.new()
+	name_label.text = "???"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 26)
+	name_label.add_theme_color_override("font_color", FACE_TINT.lightened(0.35))
+	name_label.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.06))
+	name_label.add_theme_constant_override("outline_size", 8)
+	name_label.custom_minimum_size = Vector2(FACE_PX + 56.0, 0)
+	_face_frame.add_child(name_label)
+	# mesmo lugar do rosto dos chefes (BossBanterView.place_near + a margem de 16 px)
+	var vp: Vector2 = host.get_viewport().get_visible_rect().size
+	_face_base = Vector2(vp.x * 0.5 + 92.0 + 16.0, 4.0 + 16.0)
+	_face_frame.position = _face_base
+	_face_frame.modulate.a = 0.0
+	_last_react = int(host.get("_ele_react_ms"))
+
+func _face_tick(delta: float, reveal: float) -> void:
+	if _face_frame == null:
+		return
+	# surge com o fim do duelo; um pouquinho já no começo da 2ª metade
+	var target: float = 0.0 if _stopped else clampf(reveal * 1.1, 0.0, 1.0)
+	_face_a = move_toward(_face_a, target, delta * (0.35 if target > _face_a else 1.2))
+	var a: float = _face_a
+	if a > 0.02 and a < 0.98 and randf() < 0.04 * (1.0 + danger):
+		a *= randf_range(0.3, 0.8)   # falha, como sinal ruim
+	_face_frame.modulate.a = a
+	var jit: float = [0.0, 0.0, 1.0, 2.0][danger]
+	_face_frame.position = _face_base + (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * jit).round()
+	# boca: mexe quando ele fala (uma Lei nova, a história ou as palavras)
+	var r: int = int(host.get("_ele_react_ms"))
+	if r != _last_react:
+		_last_react = r
+		_face_talk = 1.8
+	if _talking:
+		_face_talk = maxf(_face_talk, 0.3)
+	_face_talk = maxf(0.0, _face_talk - delta)
+	_face.talking = _face_talk > 0.0
 
 func _count(team: int) -> int:
 	var n: int = 0
@@ -136,6 +206,8 @@ func stop() -> void:
 	_discard_hand()
 
 func _process(delta: float) -> void:
+	if _stopped and host != null and is_instance_valid(host):
+		_face_tick(delta, 0.0)   # o rosto some devagar depois do fim
 	if _stopped or host == null or not is_instance_valid(host):
 		return
 	if host.is_game_over:
@@ -164,6 +236,7 @@ func _process(delta: float) -> void:
 	var reveal: float = clampf((1.0 - frac) / 0.85, 0.0, 1.0)
 	_fx.reveal = reveal
 	_eye.reveal = reveal
+	_face_tick(delta, reveal)
 	# a música dele quebra junto (começa quando ele já perdeu umas peças)
 	Music.set_break(clampf((reveal - 0.1) / 0.9, 0.0, 1.0))
 	_fx.ghost_pieces = danger >= 3 and _chess_left <= 0
@@ -493,9 +566,9 @@ class _Fx extends Node2D:
 			var cell := Vector2(randi() % b.cols, randi() % b.rows)
 			var a: Vector2 = host.board_offset + (cell + Vector2(randf(), randf())) * cs
 			var ang: float = randf() * TAU
-			var len: float = cs * randf_range(0.6, 1.6)
+			var seg_len: float = cs * randf_range(0.6, 1.6)
 			var p: Vector2 = a
-			var steps: int = int(len / P)
+			var steps: int = int(seg_len / P)
 			for i in range(steps):
 				ang += randf_range(-0.35, 0.35)
 				p += Vector2.from_angle(ang) * P
@@ -562,18 +635,18 @@ class _Fx extends Node2D:
 				if pc == Board.EMPTY or pc.owner_team != host.ai_team:
 					continue
 				var c: Vector2 = host.board_offset + (Vector2(col, r) + Vector2(0.5, 0.5)) * cs
-				var seed: float = float(col * 7 + r * 13)
+				var sd: float = float(col * 7 + r * 13)
 				if reveal >= 0.7:
 					# a forma sai de dentro da peça, preta, e passa da borda dela
 					var a7: float = clampf((reveal - 0.7) / 0.2, 0.0, 1.0) * 0.75
-					var idx: int = (int(_t * 1.2 + seed) % n_shapes)
+					var idx: int = (int(_t * 1.2 + sd) % n_shapes)
 					EleTransition.EleSilhouettes.draw_shape(self, idx, c - Vector2(0, cs * 0.22), cs * 0.8,
 						Color(0.02, 0.0, 0.03, a7), Color(0, 0, 0, 0))
 				if reveal >= 0.45:
 					var a4: float = clampf((reveal - 0.45) / 0.2, 0.0, 1.0)
 					for k in range(3):
-						var ph: float = fmod(_t * 0.6 + seed * 0.37 + k * 0.33, 1.0)
-						var wx: float = sin(ph * 6.0 + seed + k) * cs * 0.12 + (k - 1) * cs * 0.12
+						var ph: float = fmod(_t * 0.6 + sd * 0.37 + k * 0.33, 1.0)
+						var wx: float = sin(ph * 6.0 + sd + k) * cs * 0.12 + (k - 1) * cs * 0.12
 						var wp: Vector2 = c + Vector2(wx, -cs * 0.25 - ph * cs * 0.55)
 						draw_rect(Rect2((wp / p).floor() * p, Vector2(p, p * 2.0)), Color(0, 0, 0, a4 * (1.0 - ph) * 0.9))
 
@@ -593,26 +666,26 @@ class _Fx extends Node2D:
 				if pc == Board.EMPTY or pc.owner_team != host.human_team:
 					continue
 				var c: Vector2 = host.board_offset + (Vector2(col, r) + Vector2(0.5, 0.5)) * cs
-				var seed: float = float(col * 11 + r * 5)
+				var sd: float = float(col * 11 + r * 5)
 				if reveal >= 0.3:
 					var a3: float = clampf((reveal - 0.3) / 0.2, 0.0, 1.0)
 					for k in range(3):
-						var ph: float = fmod(_t * 0.45 + seed * 0.29 + k * 0.33, 1.0)
-						var wx: float = sin(ph * 5.0 + seed + k * 2.0) * cs * 0.18
+						var ph: float = fmod(_t * 0.45 + sd * 0.29 + k * 0.33, 1.0)
+						var wx: float = sin(ph * 5.0 + sd + k * 2.0) * cs * 0.18
 						var wp: Vector2 = c + Vector2(wx, -cs * 0.15 - ph * cs * 0.7)
 						draw_rect(Rect2((wp / p).floor() * p, Vector2(p, p)), Color(1.0, 0.97, 0.88, a3 * (1.0 - ph) * 0.5))
 				var shown: bool = false
 				if reveal >= 0.8:
 					var a8: float = clampf((reveal - 0.8) / 0.15, 0.0, 1.0) * 0.35
-					var idx: int = (int(_t * 0.9 + seed) % n_shapes)
-					var jit := Vector2(round(sin(_t * 23.0 + seed) * 0.6), 0) * p
+					var idx: int = (int(_t * 0.9 + sd) % n_shapes)
+					var jit := Vector2(round(sin(_t * 23.0 + sd) * 0.6), 0) * p
 					EleTransition.EleSilhouettes.draw_shape(self, idx, c - Vector2(0, cs * 0.22) + jit, cs * 0.8,
 						Color(0.97, 0.94, 0.86, a8), Color(0, 0, 0, 0))
 					shown = true
 				if reveal >= 0.55 and not shown:
-					var cyc: float = fmod(_t * 0.5 + seed * 0.43, 3.0 + fmod(seed, 2.0))
+					var cyc: float = fmod(_t * 0.5 + sd * 0.43, 3.0 + fmod(sd, 2.0))
 					if cyc < 0.12:
-						EleTransition.EleSilhouettes.draw_shape(self, int(seed) % n_shapes, c - Vector2(0, cs * 0.1), cs * 0.85,
+						EleTransition.EleSilhouettes.draw_shape(self, int(sd) % n_shapes, c - Vector2(0, cs * 0.1), cs * 0.85,
 							Color(0.9, 0.88, 0.82, 0.45), Color(0, 0, 0, 0.3))
 
 
@@ -756,4 +829,3 @@ class _Calm extends Node2D:
 			var tw: float = 0.5 + 0.5 * sin(_t * 2.0 + float(m[3]))
 			var c: Color = [Color(0.5, 0.46, 0.36), Color(0.36, 0.34, 0.3), Color(0.55, 0.5, 0.42)][int(m[4])] * (a * tw)
 			draw_rect(Rect2(Vector2(x, y).snapped(Vector2(u, u)), Vector2(u, u)), c)
-

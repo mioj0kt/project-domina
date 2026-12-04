@@ -262,7 +262,7 @@ func locked_cards(rarity: int) -> Array[ActionCard]:
 # ---- Sorteio (Oráculo) ----
 # Raridade sorteada por peso; o item sai dos AINDA BLOQUEADOS dessa raridade
 # (nunca repete). Raridade esgotada cai para a mais próxima com itens.
-const ODDS: Array[int] = [60, 28, 10, 2]   # comum, rara, épica, lendária (pesos)
+const ODDS: Array[int] = [50, 30, 15, 5]   # comum, rara, épica, lendária (pesos; antes 60/28/10/2)
 
 func locked_rules_of_rarity(rarity: int) -> Array[RuleCard]:
 	var out: Array[RuleCard] = []

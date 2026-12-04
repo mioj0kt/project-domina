@@ -203,6 +203,17 @@ func _build_debug_panel() -> void:
 			ev_holder.add_child(load("res://scripts/debug/debug_event_picker.gd").new())
 		ev_holder.get_child(0).toggle())
 	row.add_child(ev_toggle)
+	# EPÍLOGO: abre o epílogo "lá" (o que vem depois de vencer "ele"); Esc pula.
+	var epi_btn := Button.new()
+	epi_btn.text = "EPÍLOGO"
+	epi_btn.custom_minimum_size = Vector2(130, 40)
+	epi_btn.add_theme_font_size_override("font_size", 22)
+	epi_btn.focus_mode = Control.FOCUS_NONE
+	epi_btn.pressed.connect(func():
+		hide_pickers.call(null)
+		_dbg_panel.visible = false
+		go("res://scenes/epilogue.tscn", "fade"))
+	row.add_child(epi_btn)
 	var toggle := Button.new()
 	toggle.text = "TRANS"
 	toggle.custom_minimum_size = Vector2(110, 40)

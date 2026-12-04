@@ -320,7 +320,10 @@ const AI_ELIGIBLE_CARD_IDS: Array[String] = [
 	# Cume e Caldeira
 	"freeze", "breathless", "hammer_blow", "temper",
 	# Costa e Arquivo
-	"wave", "message_bottle", "footnote"
+	"wave", "message_bottle", "footnote",
+	# Liberadas para a IA (dez/2026): cada uma com regra de bolso própria.
+	"buoy", "low_tide", "bookmark", "wind_up", "cool_down", "climbing_rope",
+	"loaded_coin", "flying_queen"
 ]
 
 # Pesos de raridade [comum, rara, épica, lendária] das cartas do inimigo por

@@ -220,13 +220,13 @@ func run(p_host: Node2D) -> void:
 	black.queue_free()
 	walk.queue_free()
 	Sfx.play("irmao_impacto", -6.0, 0.55)
-	var tr := create_tween()
-	tr.tween_method(func(v): rm.set_shader_parameter("prog", v), 0.0, 1.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tr.tween_method(func(v): rm.set_shader_parameter("outer", v), 0.0, 1.0, 1.2)
+	var tw_r := create_tween()
+	tw_r.tween_method(func(v): rm.set_shader_parameter("prog", v), 0.0, 1.0, 3.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw_r.tween_method(func(v): rm.set_shader_parameter("outer", v), 0.0, 1.0, 1.2)
 	# um tique grave a cada pedaço do tabuleiro que aparece
 	for i in range(8):
 		get_tree().create_timer(0.25 + i * 0.36).timeout.connect(func(): Sfx.play("carta_virar", -6.0, 0.45 + 0.04 * i))
-	await tr.finished
+	await tw_r.finished
 	top.queue_free()
 	var sl2 := CanvasLayer.new()
 	sl2.layer = 85

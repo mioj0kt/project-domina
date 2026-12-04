@@ -16,6 +16,106 @@ func _ready() -> void:
 	if fade_in_pending:
 		fade_in_pending = false
 		_play_fade_in()
+	if EpilogueScene.thanks_pending:
+		EpilogueScene.thanks_pending = false
+		_show_thanks()
+
+# Agradecimento depois do epílogo (só no fim de verdade, uma vez).
+const C_THANKS_GOLD := Color("#f2c14e")
+const C_THANKS_CREAM := Color("#efe6cf")
+var _thanks_layer: CanvasLayer = null
+var _thanks_closing: bool = false
+
+func _show_thanks() -> void:
+	_thanks_layer = CanvasLayer.new()
+	_thanks_layer.layer = 150
+	add_child(_thanks_layer)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.modulate.a = 0.0
+	_thanks_layer.add_child(root)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.04, 0.82)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.custom_minimum_size = Vector2(760, 0)
+	panel.add_theme_stylebox_override("panel", PixelUI.make_pixel_panel(Color(0.12, 0.08, 0.15, 0.98), C_THANKS_GOLD, 36))
+	center.add_child(panel)
+
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 22)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(v)
+
+	var crown := TextureRect.new()
+	var tex = load("res://assets/sprites/epilogo/the_end.png")
+	if tex != null:
+		crown.texture = tex
+		crown.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		crown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		crown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		crown.custom_minimum_size = Vector2(218, 126)
+		crown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(crown)
+
+	var title := _thanks_label("OBRIGADO POR JOGAR!", 52, C_THANKS_GOLD)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.07))
+	title.add_theme_constant_override("outline_size", 10)
+	v.add_child(title)
+
+	v.add_child(_thanks_label("Esse foi DOMINA.", 30, C_THANKS_CREAM))
+	v.add_child(_thanks_label("Apenas um projeto pessoal, feito com muito carinho.\nQue bom que você chegou até aqui.", 22, Color(0.81, 0.76, 0.65)))
+
+	var hint := _thanks_label("clique para continuar", 18, Color(0.6, 0.55, 0.65))
+	v.add_child(hint)
+
+	var tw := create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_property(root, "modulate:a", 1.0, 1.2)
+	tw.tween_callback(func():
+		var blink := hint.create_tween().set_loops()
+		blink.tween_property(hint, "modulate:a", 0.35, 0.8)
+		blink.tween_property(hint, "modulate:a", 1.0, 0.8)
+		root.gui_input.connect(_on_thanks_input))
+	Sfx.play("carta_jogar")
+
+func _thanks_label(text: String, size: int, color: Color) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func _on_thanks_input(ev: InputEvent) -> void:
+	if _thanks_closing or _thanks_layer == null:
+		return
+	if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventKey and ev.pressed):
+		_thanks_closing = true
+		var root: Control = _thanks_layer.get_child(0)
+		var tw := create_tween()
+		tw.tween_property(root, "modulate:a", 0.0, 0.6)
+		tw.tween_callback(_thanks_layer.queue_free)
+
+func _unhandled_key_input(ev: InputEvent) -> void:
+	if _thanks_layer != null and is_instance_valid(_thanks_layer) and ev.is_pressed():
+		_on_thanks_input(ev)
+		get_viewport().set_input_as_handled()
 
 func _play_fade_in() -> void:
 	var layer := CanvasLayer.new()
@@ -87,7 +187,8 @@ func _setup_ui() -> void:
 
 	# A rocha da ilha fica pendurada abaixo do tabuleiro: reserva o espaço dela.
 	var base_space := Control.new()
-	base_space.custom_minimum_size = Vector2(1, _board.base_height() - 40.0)
+	# (só uma parte: as pontas da rocha podem passar da borda de baixo da tela)
+	base_space.custom_minimum_size = Vector2(1, _board.base_height() - 100.0)
 	base_space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center_box.add_child(base_space)
 

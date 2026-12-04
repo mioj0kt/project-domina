@@ -117,12 +117,12 @@ func _blk(ci: CanvasItem, p: Vector2, c: Color, s: float = 1.0) -> void:
 	ci.draw_rect(Rect2(_snap(p), Vector2(px, px) * s), c)
 
 # Linha de tinta em blocos de pixel, com um leve tremido (letra à mão).
-func _ink_line(ci: CanvasItem, a: Vector2, b: Vector2, c: Color, thick: int = 1, wob: float = 0.0, seed: float = 0.0) -> void:
+func _ink_line(ci: CanvasItem, a: Vector2, b: Vector2, c: Color, thick: int = 1, wob: float = 0.0, sd: float = 0.0) -> void:
 	var n: int = maxi(1, int(a.distance_to(b) / px))
 	var perp: Vector2 = (b - a).orthogonal().normalized()
 	for k in range(n + 1):
 		var f: float = float(k) / float(n)
-		var p: Vector2 = a.lerp(b, f) + perp * sin(f * 9.0 + seed) * wob
+		var p: Vector2 = a.lerp(b, f) + perp * sin(f * 9.0 + sd) * wob
 		for tk in range(thick):
 			_blk(ci, p + perp * float(tk) * px, c)
 
@@ -138,11 +138,11 @@ func _draw() -> void:
 			if not bool(e["done"]) and not _swapped.has("%d:%d" % [i, j]):
 				continue
 			var c: Vector2 = pts[j]
-			var seed: int = int(c.x * 0.13 + c.y * 0.07)
+			var sd: int = int(c.x * 0.13 + c.y * 0.07)
 			# mancha irregular saindo por baixo do soquete (aparece só a borda)
 			for k in range(22):
-				var ang: float = TAU * float(k) / 22.0 + float(seed % 7) * 0.3
-				var rr: float = node_r * (1.02 + 0.22 * absf(sin(float(k * 3 + seed))))
+				var ang: float = TAU * float(k) / 22.0 + float(sd % 7) * 0.3
+				var rr: float = node_r * (1.02 + 0.22 * absf(sin(float(k * 3 + sd))))
 				var col := INK
 				col.a = 0.55
 				_blk(self, c + Vector2.from_angle(ang) * rr, col, 2.0)
@@ -216,7 +216,7 @@ func _draw_over() -> void:
 
 # Riscos de tinta vermelha (de revisão) atravessando o nó, com contorno escuro para
 # aparecer em cima de qualquer soquete (como uma palavra riscada numa errata).
-func _draw_strike(c: Vector2, seed: float, a: float) -> void:
+func _draw_strike(c: Vector2, sd: float, a: float) -> void:
 	var red := Color("#c8483a")
 	red.a = a
 	var dark := Color("#2a1418")
@@ -227,9 +227,9 @@ func _draw_strike(c: Vector2, seed: float, a: float) -> void:
 		[c + Vector2(-r, r * 0.12), c + Vector2(r, r * 0.38)],
 	]
 	for ln in lines:
-		_ink_line(_over, ln[0] + Vector2(0, -px), ln[1] + Vector2(0, -px), dark, 4, px * 0.6, seed)
+		_ink_line(_over, ln[0] + Vector2(0, -px), ln[1] + Vector2(0, -px), dark, 4, px * 0.6, sd)
 	for k in range(lines.size()):
-		_ink_line(_over, lines[k][0], lines[k][1], red, 2, px * 0.6, seed + float(k))
+		_ink_line(_over, lines[k][0], lines[k][1], red, 2, px * 0.6, sd + float(k))
 
 # Pedacinho de pergaminho preso no canto do nó com um "?" a tinta: avisa que o nó vai
 # ser reescrito, mas NÃO revela no que ele vira (só se descobre depois que a pena escreve).
@@ -263,20 +263,20 @@ func _draw_note(c: Vector2, a: float) -> void:
 				_over.draw_rect(Rect2(q0 + Vector2(xx, yy) * cell, Vector2(cell, cell)), ink)
 
 # Pena de escrever em pixel, indo e voltando por cima do nó; pinga tinta.
-func _draw_quill(c: Vector2, k: float, seed: float) -> void:
+func _draw_quill(c: Vector2, k: float, sd: float) -> void:
 	var r: float = node_r * 0.85
 	var f: float = clampf(k, 0.0, 1.0)
-	var zig: float = sin(f * PI * 5.0 + seed)
+	var zig: float = sin(f * PI * 5.0 + sd)
 	var tip: Vector2 = c + Vector2(lerpf(-r, r, f), zig * r * 0.35)
 	# rastro de tinta que a pena vai deixando (some depois da troca)
 	var trail_a: float = 1.0 if f < SWAP_AT else clampf(1.0 - (f - SWAP_AT) / (1.0 - SWAP_AT), 0.0, 1.0)
 	var col := INK
 	col.a = 0.9 * trail_a
 	var steps: int = int(f * 40.0)
-	var prev: Vector2 = c + Vector2(-r, sin(seed) * r * 0.35)
+	var prev: Vector2 = c + Vector2(-r, sin(sd) * r * 0.35)
 	for s in range(1, steps + 1):
 		var ff: float = float(s) / 40.0
-		var p: Vector2 = c + Vector2(lerpf(-r, r, ff), sin(ff * PI * 5.0 + seed) * r * 0.35)
+		var p: Vector2 = c + Vector2(lerpf(-r, r, ff), sin(ff * PI * 5.0 + sd) * r * 0.35)
 		_ink_line(_over, prev, p, col, 2)
 		prev = p
 	# a pena: haste e barba, inclinada

@@ -161,12 +161,14 @@ static func get_cost_by_rarity(r: Rarity) -> int:
 		Rarity.LEGENDARY: return 50
 	return 25
 
+# Peso de sorteio nas runs (loja, recompensas, eventos). Antes 60/28/10/2: épicas e
+# lendárias quase não apareciam. Agora um pouco menos raras.
 static func get_rarity_weight(r: Rarity) -> int:
 	match r:
-		Rarity.COMMON:    return 60
-		Rarity.RARE:      return 28
-		Rarity.EPIC:      return 10
-		Rarity.LEGENDARY: return 2
+		Rarity.COMMON:    return 50
+		Rarity.RARE:      return 30
+		Rarity.EPIC:      return 15
+		Rarity.LEGENDARY: return 5
 	return 50
 
 static func get_rarity_name(r: Rarity) -> String:

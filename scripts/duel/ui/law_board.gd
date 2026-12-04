@@ -115,9 +115,12 @@ func flash_slot(index: int, color: Color = Color(1.0, 0.85, 0.3)) -> void:
 			var dir: float = -1.0 if i % 2 == 0 else 1.0
 			sh.tween_property(slot, "position", base_pos + Vector2(dir * amp * (1.0 - i / 7.0), 0.0), 0.03)
 		sh.tween_property(slot, "position", base_pos, 0.03)
+	# O anel vai por weakref: se o slot for refeito antes do fim do tween, o anel já
+	# foi liberado e capturá-lo direto gera "Lambda capture ... was freed".
+	var ring_ref: WeakRef = weakref(ring)
 	tw.chain().tween_callback(func():
-		if is_instance_valid(slot):
-			slot.z_index = 0
-			slot.position = base_pos
-		if is_instance_valid(ring):
-			ring.queue_free())
+		slot.z_index = 0
+		slot.position = base_pos
+		var r: Node = ring_ref.get_ref()
+		if r != null:
+			r.queue_free())

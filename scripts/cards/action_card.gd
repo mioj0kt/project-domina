@@ -96,12 +96,14 @@ func _pop_banner(context: Dictionary, text: String, color: Color, cell: Vector2i
 		at = main_node.board_offset + Vector2(main_node.board.cols * main_node.cell_size / 2.0, main_node.board.rows * main_node.cell_size / 2.0)
 	main_node.rule_banner_view.pop_rule_trigger(at, text, color)
 
+# Peso de sorteio nas runs (loja, recompensas, eventos). Antes 60/28/10/2: épicas e
+# lendárias quase não apareciam. Agora um pouco menos raras.
 static func get_rarity_weight(r: Rarity) -> int:
 	match r:
-		Rarity.COMMON:    return 60
-		Rarity.RARE:      return 28
-		Rarity.EPIC:      return 10
-		Rarity.LEGENDARY: return 2
+		Rarity.COMMON:    return 50
+		Rarity.RARE:      return 30
+		Rarity.EPIC:      return 15
+		Rarity.LEGENDARY: return 5
 	return 50
 
 static func get_rarity_name(r: Rarity) -> String:

@@ -442,7 +442,7 @@ func _build_machine() -> void:
 
 # O Oráculo nunca deve gerar barra de rolagem: depois do layout assentar, ajusta
 # a altura da máquina ao espaço que sobra (entre 480 e 560 px).
-func _fit_machine(panel: Control, m: OrbitalMachine, info: Control) -> void:
+func _fit_machine(panel: Control, m: OrbitalMachine, _info: Control) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	if not is_instance_valid(panel) or not is_instance_valid(m) or _scroll == null or _tab != Tab.MAQUINA:

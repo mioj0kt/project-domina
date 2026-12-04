@@ -20,9 +20,22 @@ const TRACKS := {
 	"costa": "res://assets/audio/musica/mapa/costa.ogg",       # tools/music_costa_arquivo.py
 	"arquivo": "res://assets/audio/musica/mapa/arquivo.ogg",   # tools/music_costa_arquivo.py
 	"irmao": "res://assets/audio/musica/mapa/irmao.ogg",       # tools/music_irmao.py
+	# epílogo "lá": a mesma canção arranjada por bioma, todas com o mesmo comprimento
+	# (trocadas com sync = true); tools/music_epilogo.py
+	"epi_prologo": "res://assets/audio/musica/epilogo/prologo.ogg",
+	"epi_floresta": "res://assets/audio/musica/epilogo/floresta.ogg",
+	"epi_deserto": "res://assets/audio/musica/epilogo/deserto.ogg",
+	"epi_mina": "res://assets/audio/musica/epilogo/mina.ogg",
+	"epi_cume": "res://assets/audio/musica/epilogo/cume.ogg",
+	"epi_caldeira": "res://assets/audio/musica/epilogo/caldeira.ogg",
+	"epi_costa": "res://assets/audio/musica/epilogo/costa.ogg",
+	"epi_arquivo": "res://assets/audio/musica/epilogo/arquivo.ogg",
+	"epi_irmao": "res://assets/audio/musica/epilogo/irmao.ogg",
 }
 # (+6 dB em relação à versão antiga: a trilha estava baixa mesmo no 100%)
-const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0, "costa": -2.0, "arquivo": -2.0, "irmao": -2.0}
+const TRACK_DB := {"menu": -1.0, "floresta": -2.0, "deserto": -2.0, "mina": -2.0, "cume": -2.0, "caldeira": -2.0, "espelho": 0.0, "costa": -2.0, "arquivo": -2.0, "irmao": -2.0,
+	"epi_prologo": -2.0, "epi_floresta": -2.0, "epi_deserto": -2.0, "epi_mina": -2.0, "epi_cume": -2.0,
+	"epi_caldeira": -2.0, "epi_costa": -2.0, "epi_arquivo": -2.0, "epi_irmao": -3.0}
 const SILENT_DB := -60.0
 # Seções de duelo: musica/duelo/<bioma>/ e musica/duelo/chefe_<bioma>/ (os nomes dos
 # arquivos continuam os que tools/music_*.py geram).
@@ -94,7 +107,10 @@ func _beat_time() -> float:
 func _duel_folder() -> String:
 	return _duel_biome.replace("boss_", "chefe_")
 
-static func play(track: String, fade: float = 1.6) -> void:
+## sync = true: a faixa nova começa no mesmo ponto em que a anterior estava (faixas
+## com o mesmo andamento e o mesmo comprimento, como os arranjos do epílogo): a troca
+## soa como a mesma música mudando de instrumentos, sem recomeçar.
+static func play(track: String, fade: float = 1.6, sync: bool = false) -> void:
 	if _inst == null or not is_instance_valid(_inst):
 		var loop := Engine.get_main_loop()
 		if not (loop is SceneTree):
@@ -102,7 +118,7 @@ static func play(track: String, fade: float = 1.6) -> void:
 		_inst = Music.new()
 		(loop as SceneTree).root.add_child.call_deferred(_inst)
 	# adiado: a raiz pode estar "ocupada" montando a cena que chamou isto
-	_inst._go.call_deferred(track, fade)
+	_inst._go.call_deferred(track, fade, sync)
 
 func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -124,7 +140,7 @@ func _make_player() -> AudioStreamPlayer:
 	add_child(p)
 	return p
 
-func _go(track: String, fade: float) -> void:
+func _go(track: String, fade: float, sync: bool = false) -> void:
 	_brk_target = 0.0   # trocou de música: nada de quebra pendurada
 	_brk = 0.0
 	if _brk_amp != null:
@@ -141,6 +157,9 @@ func _go(track: String, fade: float) -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
 	var old := _active
+	var start_at: float = 0.0
+	if sync and old != null and old.playing:
+		start_at = old.get_playback_position() + AudioServer.get_time_since_last_mix()
 	if old != null:
 		var tw_out := create_tween()
 		tw_out.tween_property(old, "volume_db", SILENT_DB, fade)
@@ -157,7 +176,9 @@ func _go(track: String, fade: float) -> void:
 	var nxt: AudioStreamPlayer = _b if old == _a else _a
 	nxt.stream = stream
 	nxt.volume_db = SILENT_DB
-	nxt.play()
+	if start_at > 0.0 and stream.get_length() > 0.0:
+		start_at = fmod(start_at, stream.get_length())
+	nxt.play(start_at)
 	_active = nxt
 	_tween = create_tween()
 	_tween.tween_property(nxt, "volume_db", float(TRACK_DB.get(track, -8.0)), fade)

@@ -795,20 +795,65 @@ func _draw_chained(center: Vector2, size: float, turns: int) -> void:
 		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0 + u * 0.5, by + u * 0.5), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, dark)
 		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0, by), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
 
-# Contragolpe: coroa de espinhos roxos (pontas vermelhas) em volta da peça, pulsando.
+# Contragolpe: coroa de espinhos em PIXEL ART saindo da BORDA da peça (8 espinhos:
+# 4 retos e 4 na diagonal), na mesma grade de pixels da arte da peça (a peça é
+# desenhada com 82% da casa, arte de 32 px com o disco de raio 14). Roxos com contorno
+# escuro e ponta vermelha; a ponta acende e apaga em degrau (pulso).
+const _SPIKE_STRAIGHT: Array = [   # apontando para cima; âncora = meio da linha de baixo (no contorno da peça)
+	"..O..",
+	".ORO.",
+	".OrO.",
+	"OLPDO",
+	"OLPDO",
+	"OPPDO",
+]
+const _SPIKE_DIAG: Array = [       # apontando para cima-direita; âncora = canto de baixo-esquerdo.
+	"....OO",                      # a base larga entra por cima do contorno da peça, então
+	"...ORO",                      # o espinho fica grudado na borda (nada de espinho solto)
+	"..OrDO",
+	".OLPO.",
+	"OLPDO.",
+	"OPDO..",
+]
+const _PIECE_ART_PX: float = 32.0
+const _PIECE_DISC_R: float = 14.0
+const _PIECE_FRAC: float = 0.82
+
 func _draw_counterstrike_spikes(center: Vector2, size: float) -> void:
-	var t: float = Time.get_ticks_msec() / 1000.0
-	var pulse: float = 0.5 + 0.5 * sin(t * 5.0)
-	var r0: float = size * 0.36
-	var r1: float = size * (0.50 + 0.03 * pulse)
-	for i in range(8):
-		var a: float = TAU * float(i) / 8.0 + PI / 8.0
-		var dir := Vector2(cos(a), sin(a))
-		var side := Vector2(-dir.y, dir.x) * size * 0.06
-		var base: Vector2 = center + dir * r0
-		var tip: Vector2 = center + dir * r1
-		draw_colored_polygon(PackedVector2Array([base + side, tip, base - side]), Color(0.42, 0.3, 0.58, 0.95))
-		draw_colored_polygon(PackedVector2Array([base.lerp(tip, 0.55) + side * 0.45, tip, base.lerp(tip, 0.55) - side * 0.45]), Color(1.0, 0.38, 0.42, 0.7 + 0.3 * pulse))
+	var u: float = size * _PIECE_FRAC / _PIECE_ART_PX          # 1 pixel da arte da peça
+	var origin: Vector2 = center - Vector2(size, size) * _PIECE_FRAC * 0.5
+	var step: bool = int(Time.get_ticks_msec() / 260.0) % 2 == 0
+	var pal := {"O": Color("#24162e"), "P": Color("#6a4a8a"), "L": Color("#9a7ac0"), "D": Color("#4a3266"),
+		"R": Color("#ff5a5a") if step else Color("#d0303a"), "r": Color("#b02a3a")}
+	# âncoras no contorno do disco (pixels da arte; o disco vai de 2 a 29): retos no
+	# meio de cada lado, diagonais no último pixel do disco a 45°
+	var anchors := [
+		[Vector2i(16, 2), 0, false], [Vector2i(23, 8), 0, true],
+		[Vector2i(29, 16), 1, false], [Vector2i(23, 23), 1, true],
+		[Vector2i(15, 29), 2, false], [Vector2i(8, 23), 2, true],
+		[Vector2i(2, 15), 3, false], [Vector2i(8, 8), 3, true],
+	]
+	for an in anchors:
+		_draw_spike(origin, u, an[0], int(an[1]), bool(an[2]), pal)
+
+func _draw_spike(origin: Vector2, u: float, anchor_px: Vector2i, rot: int, diag: bool, pal: Dictionary) -> void:
+	var rows: Array = _SPIKE_DIAG if diag else _SPIKE_STRAIGHT
+	var h: int = rows.size()
+	var w: int = String(rows[0]).length()
+	var anchor := Vector2i(0, h - 1) if diag else Vector2i(int(w / 2.0), h - 1)
+	for y in range(h):
+		var row: String = rows[y]
+		for x in range(w):
+			var ch: String = row[x]
+			if ch == "." or not pal.has(ch):
+				continue
+			var d := Vector2i(x, y) - anchor
+			for k in range(rot):
+				d = Vector2i(-d.y, d.x)                         # 90° no sentido horário
+			var q: Vector2 = Vector2(anchor_px + d)
+			var a: Vector2 = (origin + q * u).round()
+			var b: Vector2 = (origin + (q + Vector2.ONE) * u).round()
+			draw_rect(Rect2(a, b - a), pal[ch])
 
 const _BADGE_FONT := preload("res://assets/fonts/m5x7.ttf")
 

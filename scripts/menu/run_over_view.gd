@@ -114,7 +114,7 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "VOCÊ DOMINOU O TABULEIRO!" if won else "FIM DA RUN"
 	if bool(_summary.get("ele", false)):
-		title.text = "O TABULEIRO É SEU"
+		title.text = "UM SÓ TABULEIRO"   # o ritual foi concluído: o mundo voltou a ser um só
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 44)
 	title.add_theme_color_override("font_color", C_GOLD if won else Color(0.95, 0.35, 0.38))
@@ -133,7 +133,7 @@ func _build_ui() -> void:
 	# Só a vitória tem subtítulo; na derrota o texto foi removido (e o espaço some junto).
 	sub.text = "O Chefe caiu. Seus feitos rendem Coroas." if won else ""
 	if bool(_summary.get("ele", false)):
-		sub.text = "Ele caiu. A escolha é sua."
+		sub.text = "O ritual foi concluído. Ninguém fica preso numa forma só."
 	sub.visible = won
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 22)

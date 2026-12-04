@@ -556,6 +556,8 @@ func play_ai_turn() -> void:
 	host.current_duel.note_ai_turn(not ai_move.is_empty())
 
 	var last_pos: Vector2i = await _ai_execute_move_chain(ai_move)
+	if board.extra_move_piece != null:
+		last_pos = await _ai_flying_queen_followup(last_pos)
 
 	# Lei do Contra-Ataque: peças perdidas viram movimentos extras com OUTRA peça.
 	var counter_rule = null
@@ -862,6 +864,34 @@ func _find_ai_card_target(card: ActionCard, board: Board, host: Node2D) -> Varia
 		"sudden_start":
 			@warning_ignore("incompatible_ternary")
 			return Vector2i.ZERO if _ai_material(board, host.ai_team) >= _ai_material(board, host.human_team) + 2 else null
+		"buoy":
+			return _ai_find_buoy_target(card, board, host)
+		"low_tide":
+			# Recolhe a água quando ela atrapalha mais a IA do que o jogador.
+			@warning_ignore("incompatible_ternary")
+			return Vector2i.ZERO if _ai_soaked(board, host.ai_team) > _ai_soaked(board, host.human_team) else null
+		"bookmark":
+			return _ai_find_threatened_own(card, board, host)
+		"climbing_rope":
+			return _ai_find_threatened_own(card, board, host)
+		"wind_up":
+			# Os dois ganham um turno: só vale quando a IA captura agora e o jogador não.
+			@warning_ignore("incompatible_ternary")
+			return Vector2i.ZERO if _ai_has_capture(board, host.ai_team) and not _ai_has_capture(board, host.human_team) else null
+		"cool_down":
+			return _ai_find_cool_down_target(card, board, host)
+		"loaded_coin":
+			# Vicia a moeda quando tem uma carta de moeda na mão para usar depois.
+			for c in ai_deck_mgr.hand:
+				if c.id in ["coin_of_destiny", "lucky_duel", "triple_toss"]:
+					return Vector2i.ZERO
+			return null
+		"flying_queen":
+			# Uma Dama da IA com captura agora: captura e ainda joga de novo.
+			for m in board.get_all_valid_moves(host.ai_team):
+				if m.get("is_capture", false) and card.is_valid_target(board, m["from"], host.ai_team, {}):
+					return m["from"]
+			return null
 		"recycle":
 			# Só recicla uma carta de verdade (não outra Reciclar), com espaço na mão,
 			# e só se a carta que voltaria tiver uso AGORA — senão ela volta, fica
@@ -876,6 +906,115 @@ func _find_ai_card_target(card: ActionCard, board: Board, host: Node2D) -> Varia
 			@warning_ignore("incompatible_ternary")
 			return Vector2i.ZERO if _find_ai_card_target(back_card, board, host) != null else null
 	return null
+
+func _ai_has_capture(board: Board, team: int) -> bool:
+	for m in board.get_all_valid_moves(team):
+		if m.get("is_capture", false):
+			return true
+	return false
+
+# Peças comuns de um time paradas na água da maré (lá elas não capturam).
+func _ai_soaked(board: Board, team: int) -> int:
+	var n := 0
+	for pos in board.tide_water.keys():
+		var p: BoardPiece = board.grid[pos.y][pos.x]
+		if p != Board.EMPTY and p.owner_team == team and not p.is_king and not p.is_tree:
+			n += 1
+	return n
+
+# Bóia: peça comum da IA na água; a mais avançada primeiro.
+func _ai_find_buoy_target(card: ActionCard, board: Board, host: Node2D) -> Variant:
+	var best: Variant = null
+	var best_prog := -1
+	for pos in board.tide_water.keys():
+		if not card.is_valid_target(board, pos, host.ai_team, {}):
+			continue
+		var p: BoardPiece = board.grid[pos.y][pos.x]
+		if p.is_king:
+			continue
+		var prog: int = pos.y if host.ai_team != board.human_team_color else board.rows - 1 - pos.y
+		if prog > best_prog:
+			best_prog = prog
+			best = pos
+	return best
+
+# Marcador / Corda: uma peça da IA que o jogador captura agora (Dama primeiro).
+func _ai_find_threatened_own(card: ActionCard, board: Board, host: Node2D) -> Variant:
+	var fallback: Variant = null
+	for m in board.get_all_valid_moves(host.human_team):
+		if not m.get("is_capture", false):
+			continue
+		var cp: Vector2i = m["captured"]
+		if not card.is_valid_target(board, cp, host.ai_team, {}):
+			continue
+		if board.grid[cp.y][cp.x].is_king:
+			return cp
+		if fallback == null:
+			fallback = cp
+	return fallback
+
+# Esfriar: a área 3x3 com mais casas quentes coladas (na diagonal) às peças da IA (2+).
+func _ai_find_cool_down_target(card: ActionCard, board: Board, host: Node2D) -> Variant:
+	var best: Variant = null
+	var best_n := 1
+	for r in range(board.rows):
+		for c in range(board.cols):
+			var pos := Vector2i(c, r)
+			if not card.is_valid_target(board, pos, host.ai_team, {}):
+				continue
+			var n := 0
+			for hp in CardCoolDown._hot_cells(board, pos):
+				for d in [Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+					var q: Vector2i = hp + d
+					if board.is_valid_pos(q.y, q.x):
+						var p: BoardPiece = board.grid[q.y][q.x]
+						if p != Board.EMPTY and p.owner_team == host.ai_team and not p.is_tree:
+							n += 1
+							break
+			if n > best_n:
+				best_n = n
+				best = pos
+	return best
+
+# Dama Voadora da IA: depois da jogada, a Dama marcada joga mais uma vez.
+# Captura se puder; senão vai para uma casa onde o jogador não a captura.
+func _ai_flying_queen_followup(last_pos: Vector2i) -> Vector2i:
+	var host = _host
+	var board = host.board
+	var fly: BoardPiece = board.extra_move_piece
+	board.extra_move_piece = null
+	if fly == null or last_pos.x < 0 or host.is_game_over:
+		return last_pos
+	if board.grid[last_pos.y][last_pos.x] != fly or not fly.is_king or fly.owner_team != host.ai_team:
+		return last_pos
+	var moves: Array = board.get_all_valid_moves(host.ai_team).filter(func(mv): return mv["from"] == last_pos)
+	if moves.is_empty():
+		return last_pos
+	var pick: Dictionary = {}
+	for mv in moves:
+		if mv.get("is_capture", false):
+			pick = mv
+			break
+	if pick.is_empty():
+		for mv in moves:
+			var sim: Board = board.clone()
+			sim.grid[mv["to"].y][mv["to"].x] = sim.grid[last_pos.y][last_pos.x]
+			sim.grid[last_pos.y][last_pos.x] = Board.EMPTY
+			var safe := true
+			for hm in sim.get_all_valid_moves(host.human_team):
+				if hm.get("is_capture", false) and hm["captured"] == mv["to"]:
+					safe = false
+					break
+			if safe:
+				pick = mv
+				break
+	if pick.is_empty():
+		return last_pos
+	if host.rule_banner_view != null:
+		var c: Vector2 = host.board_offset + Vector2(last_pos.x * host.cell_size + host.cell_size / 2.0, last_pos.y * host.cell_size + host.cell_size / 2.0)
+		host.rule_banner_view.pop_rule_trigger(c, "DAMA VOADORA!", Color(0.5, 0.85, 1.0))
+	await get_tree().create_timer(0.35).timeout
+	return await _ai_execute_move_chain(pick)
 
 # Cinzas: casa em chamas colada (na diagonal) a uma peça da IA, que a impede de andar.
 func _ai_find_ashes_target(card: ActionCard, board: Board, host: Node2D) -> Variant:

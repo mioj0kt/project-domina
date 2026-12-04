@@ -24,6 +24,7 @@ const TEXTURES := {
 	"boss_costa": "res://assets/sprites/retratos/boss_costa_talk.png",
 	"boss_arquivo": "res://assets/sprites/retratos/boss_arquivo_talk.png",
 	"boss_irmao": "res://assets/sprites/retratos/evil_talk.png",   # o Irmão do Guia (mesmo rosto do tutorial)
+	"boss_ele": "res://assets/sprites/retratos/boss_ele_talk.png",   # "ele" (duelo secreto): aparece aos poucos
 }
 var fallback_tint: Color = Color.WHITE
 const FALLBACK_PATH := "res://assets/sprites/retratos/evil_talk.png"

@@ -87,6 +87,9 @@ const BIOMES: Dictionary = {
 		"fireflies": Color("f5d070"), "n_fireflies": 14,
 		"leaves": [Color("bfe6e0"), Color("7cc6c4"), Color("f0a060")], "n_leaves": 0,
 		"spores": Color("bfe6e0"), "n_spores": 50,
+		# Cena da costa por cima da vinheta: mar com maré, farol com facho girando,
+		# naufrágio, gaivotas e discos antigos boiando (CoastBgFx).
+		"scene": "costa",
 		"trans_a": Color("1d2233"), "trans_b": Color("2d4a52"), "trans_boss": Color("2a1418"), "trans_edge": Color("7cc6c4"),
 	},
 	"arquivo": {
@@ -99,6 +102,9 @@ const BIOMES: Dictionary = {
 		"leaves": [Color("f1e6c8"), Color("e0cfa4"), Color("c4ad7c")], "n_leaves": 8,
 		"spores": Color("e0b84a"), "n_spores": 44,
 		"snow": Color("e0cfa4"), "n_snow": 24,
+		# Cena do arquivo por cima da vinheta: estantes, torres de relógio no tempo da
+		# música (a da direita anda para trás), engrenagens e fachos de luz (ArchiveBgFx).
+		"scene": "arquivo",
 		"trans_a": Color("10191e"), "trans_b": Color("2c3a40"), "trans_boss": Color("2a1418"), "trans_edge": Color("e0b84a"),
 	},
 	# O Lado de Baixo (Irmão): o fundo do tutorial "virado", em vinho, com brasas vermelhas
@@ -218,6 +224,11 @@ func _ready() -> void:
 		_forge_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_forge_fx.draw.connect(func(): _forge_draw(get_viewport().get_visible_rect().size, _unit(get_viewport().get_visible_rect().size)))
 		add_child(_forge_fx)
+	match String(_cfg.get("scene", "")):
+		"costa":
+			add_child(CoastBgFx.new())
+		"arquivo":
+			add_child(ArchiveBgFx.new())
 	if int(_cfg.get("n_snow", 0)) > 0:
 		_snow_fx = Node2D.new()
 		_snow_fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

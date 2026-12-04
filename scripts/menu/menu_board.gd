@@ -12,18 +12,19 @@ signal arrived(row: int)
 ## A linha de destino mudou.
 signal target_changed(row: int)
 
-const PIX: float = 2.0                      # escala do pixel art (32 px de arte por casa)
-const CELL: float = 32.0 * PIX              # 64 px
+const PIX: float = 2.5                      # escala do pixel art (32 px de arte por casa)
+const CELL: float = 32.0 * PIX              # 80 px
 const WALK_COLS: int = 2                    # casas por onde a peça anda
 const SLAB_COLS: int = 5                    # casa do encaixe + placa com o nome
 const COLS: int = WALK_COLS + SLAB_COLS
 const SKIN := BoardSkin.SKIN_TUTORIAL
 const HOP_SEC: float = 0.16
-const HOP_HEIGHT: float = 16.0
+const HOP_HEIGHT: float = 8.0 * PIX
 const BASE_DIR := "res://assets/sprites/mapa/ilha/tutorial/"
 const FONT := preload("res://assets/fonts/m5x7.ttf")
 
 const FX_SEC: float = 0.35
+const FONT_SIZE: int = 60                   # cresce junto com o PIX (era 48 com PIX 2)
 const C_OUT := Color("1f161d")
 const C_TRAY := Color("2c2129")
 const C_CREAM_HI := Color("f4ecd6")
@@ -75,7 +76,7 @@ func add_option(text: String, action: Callable, disabled: bool = false) -> Butto
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", FONT)
-	b.add_theme_font_size_override("font_size", 48)
+	b.add_theme_font_size_override("font_size", FONT_SIZE)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color", "font_disabled_color"]:
 		b.add_theme_color_override(k, Color(0, 0, 0, 0))   # o texto é desenhado pela placa
 	for k in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
@@ -481,7 +482,7 @@ func _draw_slab(r: int) -> void:
 		var ssz := stex.get_size() * u
 		draw_texture_rect(stex, Rect2((sc - ssz * 0.5).round(), ssz), false)
 	# nome
-	var fs: int = 48
+	var fs: int = FONT_SIZE
 	var txt: String = b.text
 	var tx: float = p.x + u * 7.0
 	var ty: float = p.y + u + body_h * 0.5 + (FONT.get_ascent(fs) - FONT.get_descent(fs)) * 0.5 - u
@@ -493,7 +494,7 @@ func _draw_slab(r: int) -> void:
 	draw_string(FONT, Vector2(roundf(tx), roundf(ty) + u * 1.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
 	draw_string(FONT, Vector2(roundf(tx), roundf(ty)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
 	if _new_rows.get(r, false) and not dis:
-		var nfs: int = 24
+		var nfs: int = int(FONT_SIZE / 2.0)
 		var nt := "NOVO"
 		var nw: float = FONT.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
 		var bw: float = roundf((nw + u * 8.0) / u) * u
