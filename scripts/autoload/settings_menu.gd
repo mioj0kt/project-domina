@@ -73,7 +73,10 @@ func _load_settings() -> void:
 	_apply_volumes()
 	display_mode = clampi(int(cfg.get_value("display", "mode", 0)), 0, 2)
 	Juice.screen_fx = true   # tremor/impacto sempre ligados (a opção saiu das configurações)
-	PieceSkin.set_player(int(cfg.get_value("pieces", "player", 0)))
+	var pidx: int = int(cfg.get_value("pieces", "player", 0))
+	if PieceUnlocks.color_hidden(pidx):
+		pidx = 0   # a cor de "ele" só vale para quem zerou (ex.: progresso apagado)
+	PieceSkin.set_player(pidx)
 	PieceSkin.set_star(int(cfg.get_value("pieces", "player_star", 0)))
 	PieceSkin.set_map_face(String(cfg.get_value("pieces", "map_face", "")))
 	var r = cfg.get_value("display", "resolution", resolution)

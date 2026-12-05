@@ -22,6 +22,7 @@ const COLOR_REQ: Array = [
 	{"boss": "caldeira"},                       # ROSA
 	{"visit": "caldeira"},                      # MARROM
 	{"boss": "cume"},                           # CINZA
+	{"ele": true},                              # ??? (a de "ele"; escondida até zerar)
 ]
 # Estrela da Dama (índice de PieceSkin.STARS) -> condição.
 const STAR_REQ: Array = [
@@ -38,6 +39,8 @@ const STAR_REQ: Array = [
 static func _met(req: Dictionary) -> bool:
 	if req.is_empty():
 		return true
+	if req.has("ele") and not MetaProgress.ele_defeated:
+		return false
 	if req.has("tutorial") and not MetaProgress.tutorial_done:
 		return false
 	if req.has("visit") and not MetaProgress.visited_biomes.has(String(req["visit"])):
@@ -53,6 +56,8 @@ static func _met(req: Dictionary) -> bool:
 	return true
 
 static func _text(req: Dictionary) -> String:
+	if req.has("ele"):
+		return "Zere o jogo"
 	if req.has("tutorial"):
 		return "Conclua o tutorial"
 	if req.has("visit"):
@@ -67,6 +72,10 @@ static func _text(req: Dictionary) -> String:
 	if req.has("event"):
 		return "Encontre este personagem num evento (%s)" % String(req.get("where", ""))
 	return ""
+
+# Itens de "ele": nem aparecem (nem trancados) antes de zerar, para não estragar a surpresa.
+static func color_hidden(i: int) -> bool:
+	return i >= 0 and i < COLOR_REQ.size() and COLOR_REQ[i].has("ele") and not MetaProgress.ele_defeated
 
 static func color_unlocked(i: int) -> bool:
 	return i < 0 or i >= COLOR_REQ.size() or _met(COLOR_REQ[i])
@@ -85,6 +94,9 @@ static func star_hint(i: int) -> String:
 # ---------------------------------------------------------------------
 const RETRATOS := "res://assets/sprites/retratos/"
 const CENA := "res://assets/sprites/events/cena/"
+# Personagens cujo sprite da cena vem com cenário junto: a aparência usa só a peça.
+# (o id continua o do sprite da cena, para não perder o que já foi desbloqueado)
+const FACE_ART := {"salvavidas_cadeira": "salvavidas_peca"}
 const BOSS_ORDER: Array = ["floresta", "deserto", "mina", "cume", "caldeira", "costa", "arquivo"]
 
 static var _faces: Array = []
@@ -92,6 +104,15 @@ static var _faces: Array = []
 ## Todos os rostos: o guia, os personagens dos eventos e os chefes, cada um com
 ## {id, name, path, frame (largura do quadro, 0 = imagem inteira), req}.
 static func faces() -> Array:
+	var base: Array = _base_faces()
+	if not MetaProgress.ele_defeated:
+		return base   # "ele" nem aparece antes de zerar
+	return base + [ELE_FACE]
+
+# "Ele" como peça do mapa: o rosto dele (disco escuro, rachado, cheio de olhos).
+const ELE_FACE := {"id": "boss:ele", "name": "???", "path": RETRATOS + "boss_ele_talk.png", "frame": 32, "req": {"ele": true}}
+
+static func _base_faces() -> Array:
 	if not _faces.is_empty():
 		return _faces
 	_faces.append({"id": "guide", "name": "O GUIA", "path": RETRATOS + "guide_talk.png", "frame": 32, "req": {"tutorial": true}})
@@ -107,7 +128,8 @@ static func faces() -> Array:
 			if seen_sprites.has(spr) or not ResourceLoader.exists(CENA + spr + ".png"):
 				continue
 			seen_sprites[spr] = true
-			_faces.append({"id": "npc:" + spr, "name": _speaker_name(sc, key), "path": CENA + spr + ".png", "frame": 0,
+			var face_path: String = CENA + String(FACE_ART.get(spr, spr)) + ".png"
+			_faces.append({"id": "npc:" + spr, "name": _speaker_name(sc, key), "path": face_path, "frame": 0,
 				"req": {"event": eid, "where": titles.get(eid, eid)}})
 	for b in BOSS_ORDER:
 		var p: String = RETRATOS + "boss_%s_talk.png" % b

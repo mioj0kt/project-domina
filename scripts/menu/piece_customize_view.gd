@@ -79,6 +79,7 @@ func _ready() -> void:
 	v.add_child(row)
 	for i in range(PieceSkin.SKINS.size()):
 		var b := _swatch(PieceSkin.name_of(i))
+		b.visible = not PieceUnlocks.color_hidden(i)
 		b.pressed.connect(_on_color.bind(i))
 		b.mouse_entered.connect(_show_hint.bind("color", i))
 		b.mouse_exited.connect(_show_hint.bind("", -1))
@@ -229,6 +230,8 @@ func _refresh() -> void:
 	var got: int = 0
 	var total: int = 0
 	for i in range(_color_btns.size()):
+		if PieceUnlocks.color_hidden(i):
+			continue   # a de "ele" não existe (nem trancada) antes de zerar
 		var lk: bool = not PieceUnlocks.color_unlocked(i)
 		_color_btns[i].icon = PieceSkin.texture(i, false)
 		# a cor que já estava escolhida antes do desbloqueio existir continua liberada

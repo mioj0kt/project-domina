@@ -92,12 +92,12 @@ func _show_thanks() -> void:
 		root.gui_input.connect(_on_thanks_input))
 	Sfx.play("carta_jogar")
 
-func _thanks_label(text: String, size: int, color: Color) -> Label:
+func _thanks_label(text: String, font_size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
@@ -203,6 +203,11 @@ func _setup_ui() -> void:
 
 	_add_version_label(canvas)
 	_add_reset_button(canvas)
+	# Zerou (derrotou "ele"): selo no canto de cima, à esquerda
+	if MetaProgress.ele_defeated:
+		var seal := CompletionSeal.new()
+		seal.position = Vector2(28, 22)
+		canvas.add_child(seal)
 
 	# Espaçador no fim: como a caixa é centralizada, ele empurra o conjunto
 	# (logo + botões) pra cima em MENU_RAISE_PX pixels. Ajuste aqui.

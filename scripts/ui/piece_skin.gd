@@ -20,7 +20,10 @@ const SKINS: Array = [
 	{"name": "ROSA", "col": Color8(228, 136, 174)},
 	{"name": "MARROM", "col": Color8(146, 102, 70)},
 	{"name": "CINZA", "col": Color8(142, 138, 154)},
+	# a de "ele": só aparece depois de zerar o jogo (PieceUnlocks esconde antes)
+	{"name": "???", "col": Color8(6, 5, 8), "ele": true},
 ]
+const ELE_SKIN: int = 12
 
 # Adversários temáticos de cada bioma: [cor da peça, cor da estrela] (índices
 # de SKINS e STARS). A maioria dos duelos continua com as clássicas preta e
@@ -87,7 +90,7 @@ static func set_player(i: int) -> void:
 
 ## Adversário padrão (fora dos duelos e no tutorial): preta, ou branca se a preta é do jogador.
 static func reset_enemy() -> void:
-	enemy_idx = 0 if player_idx == 1 else 1
+	enemy_idx = 0 if (player_idx == 1 or player_idx == ELE_SKIN) else 1
 	enemy_star = 0 if enemy_idx == 0 else 1
 	version += 1
 
@@ -96,7 +99,7 @@ static func reset_enemy() -> void:
 ## do jogador.
 static func roll_enemy(biome: String) -> void:
 	var opts: Array = []     # [peso, cor, estrela]
-	if player_idx != 1:
+	if player_idx != 1 and player_idx != ELE_SKIN:   # preto contra preto não se lê
 		opts.append([CLASSIC_BLACK_CHANCE, 1, 1])
 	if player_idx != 0:
 		opts.append([CLASSIC_WHITE_CHANCE, 0, 0])
@@ -304,6 +307,8 @@ static func _body_ramp(idx: int) -> Array:
 		return [Color8(46, 34, 44), Color8(74, 58, 70), Color8(26, 18, 26), Color8(20, 14, 20)]
 	if idx == ELE_IDX:   # preto puro: só um fio de brilho para a silhueta ler no tabuleiro
 		return [Color8(0, 0, 0), Color8(22, 20, 26), Color8(0, 0, 0), Color8(0, 0, 0)]
+	if idx == ELE_SKIN:  # a peça de "ele" na mão do jogador: preta, com brilho frio para ler no tabuleiro
+		return [Color8(8, 6, 10), Color8(58, 50, 70), Color8(3, 2, 5), Color8(0, 0, 0)]
 	var base: Color = color_of(idx)
 	return [base, base.lightened(0.38), base.darkened(0.24), base.darkened(0.46)]
 

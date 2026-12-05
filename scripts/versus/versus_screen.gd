@@ -369,8 +369,16 @@ func _refresh_slot(i: int) -> void:
 func _names(ids: Array, laws: bool) -> String:
 	var out: Array = []
 	for id in ids:
-		var o = VersusMatch.make_rule(String(id), true) if laws else VersusMatch.make_card(String(id))
-		out.append(o.name if o != null else String(id))
+		var nm: String = String(id)
+		if laws:
+			var r: RuleCard = VersusMatch.make_rule(String(id), true)
+			if r != null:
+				nm = r.name
+		else:
+			var c: ActionCard = VersusMatch.make_card(String(id))
+			if c != null:
+				nm = c.name
+		out.append(nm)
 	return ", ".join(out) if not out.is_empty() else "—"
 
 func _refresh_draft() -> void:
