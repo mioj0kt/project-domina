@@ -221,6 +221,11 @@ func _run_rewards_animation() -> void:
 	total_label.text = "TOTAL RECEBIDO: +%d OURO" % reward_data.get("total", total_gold_accum)
 	if int(reward_data.get("coroas", 0)) > 0:
 		total_label.text += "\n+%d COROAS (META)" % int(reward_data["coroas"])
+	if reward_data.has("challenge_title"):
+		if bool(reward_data.get("challenge_ok", false)):
+			total_label.text += "\nDESAFIO CUMPRIDO: %s. Escolha uma Lei!" % String(reward_data["challenge_title"]).to_upper()
+		else:
+			total_label.text += "\nDESAFIO NÃO CUMPRIDO: %s" % String(reward_data["challenge_title"]).to_upper()
 	_show_discoveries(reward_data.get("discoveries", []))
 	# fecha com um estouro de moedas no total
 	total_label.pivot_offset = total_label.size * 0.5

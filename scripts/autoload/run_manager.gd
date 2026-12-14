@@ -30,6 +30,8 @@ var caldeira_plan: Dictionary = {}
 var arquivo_plan: Dictionary = {}
 # O duelo atual nasceu de uma reescrita (duelo rasurado).
 var current_node_rasurado: bool = false
+# Duelo Forte: desafio do nó atual (DuelChallenge.IDS), "" fora dele.
+var current_node_challenge: String = ""
 var _gold: int = 0
 # Com DebugFlags ligadas: ouro infinito (leitura fixa, escritas ignoradas).
 var gold: int:
@@ -95,6 +97,7 @@ func advance_to_next_biome() -> void:
 	caldeira_plan = {}
 	arquivo_plan = {}
 	current_node_rasurado = false
+	current_node_challenge = ""
 	clear_ambush()
 
 var map_data: Array[Array] = []

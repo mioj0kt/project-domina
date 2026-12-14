@@ -845,9 +845,12 @@ func _setup_ui() -> void:
 
 	enemy_hud_bar = EnemyHudBar.new()
 	ui_layer.add_child(enemy_hud_bar)
-	if duel_challenge() != null:
-		var chip := ChallengeChip.new()
-		ui_layer.add_child(chip)
+	if duel_challenge() != null and enemy_hud_bar.side_container != null:
+		# plaquinha do desafio: topo da coluna do inimigo, espelhando o contador da Morte
+		# Súbita (topo da coluna do jogador), para um nunca cobrir o outro
+		var chip = preload("res://scripts/duel/ui/challenge_chip.gd").new()
+		enemy_hud_bar.side_container.add_child(chip)
+		enemy_hud_bar.side_container.move_child(chip, 0)
 		chip.setup(duel_challenge(), RunManager.current_board_size)
 	enemy_hud_bar.refresh(_enemy_rules)
 	enemy_hud_bar.align_board_with(hud_bar.law_board)

@@ -53,6 +53,15 @@ var rasurado: bool = false
 
 # Disposição inicial das peças (ver Board.layout_cells); só duelos comuns/fortes sorteiam.
 var board_layout: String = Board.LAYOUT_CLASSIC
+# Duelo Forte: desafio do duelo (DuelChallenge.IDS). Sorteado na primeira vez que é lido.
+var challenge: String = ""
+
+func get_challenge() -> String:
+	if type != NodeType.DueloForte:
+		return ""
+	if challenge == "":
+		challenge = DuelChallenge.random_id()
+	return challenge
 
 func has_special_layout() -> bool:
 	return board_layout != Board.LAYOUT_CLASSIC

@@ -60,14 +60,14 @@ static func describe(cid: String, board_size: Vector2i) -> String:
 	match cid:
 		"clean_hands": return "Vença sem jogar Cartas."
 		"lightning": return "Vença em até %d turnos." % lightning_limit(board_size)
-		"before_end": return "Vença capturando todas as peças ou travando o inimigo, sem ir para os pontos."
-		"coronation": return "Promova 2 peças a Dama."
-		"double_strike": return "Capture 2 ou mais peças num lance só."
-		"first_blood": return "Faça a primeira captura do duelo."
+		"before_end": return "Vença sem ir para os pontos."
+		"coronation": return "Faça 2 Damas."
+		"double_strike": return "Capture 2 peças num lance."
+		"first_blood": return "Capture antes do inimigo."
 		"king_hunt": return "Capture uma Dama inimiga."
-		"arsenal": return "Jogue 3 Cartas no duelo."
-		"no_crown": return "Vença sem promover nenhuma Dama."
-		"overtime": return "Vença na contagem de pontos da Morte Súbita."
+		"arsenal": return "Jogue 3 Cartas."
+		"no_crown": return "Vença sem fazer Dama."
+		"overtime": return "Vença nos pontos."
 	return ""
 
 func setup(cid: String, board_size: Vector2i) -> void:
@@ -89,7 +89,7 @@ func progress_text() -> String:
 		"lightning":
 			return "Turno %d de %d" % [mini(turns, limit), limit] if not failed else "Passou de %d turnos" % limit
 		"before_end":
-			return "Vença sem ir para os pontos"
+			return "Eliminação ou bloqueio"
 		"coronation":
 			return "Damas %d de %d" % [mini(crowns, CROWNS_NEEDED), CROWNS_NEEDED]
 		"double_strike", "king_hunt":
@@ -101,8 +101,16 @@ func progress_text() -> String:
 		"no_crown":
 			return "Você promoveu uma Dama" if failed else "Nenhuma Dama promovida"
 		"overtime":
-			return "Vença pelos pontos"
+			return "Leve até a Morte Súbita"
 	return ""
+
+# [atual, total] para a barra em blocos da plaquinha; [] quando o desafio não conta nada.
+func progress_counts() -> Array:
+	match id:
+		"lightning": return [mini(turns, limit), limit]
+		"coronation": return [mini(crowns, CROWNS_NEEDED), CROWNS_NEEDED]
+		"arsenal": return [mini(cards, CARDS_NEEDED), CARDS_NEEDED]
+	return []
 
 # --- eventos do duelo -------------------------------------------------------
 

@@ -507,6 +507,20 @@ func _instantiate_node_ui(layers: Array[Array]) -> void:
 					layout_label.position = Vector2(0, 36)
 					size_label.add_child(layout_label)
 					node_layout_labels[node] = layout_label
+				# Duelo Forte: o desafio do duelo, em dourado, embaixo do tamanho (e da disposição).
+				if node.type == MapNode.NodeType.DueloForte:
+					var ch_label = Label.new()
+					ch_label.text = DuelChallenge.title(node.get_challenge())
+					ch_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					ch_label.add_theme_font_size_override("font_size", 24)
+					ch_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.3))
+					ch_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02))
+					ch_label.add_theme_constant_override("outline_size", 6)
+					ch_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					ch_label.size = Vector2(node_px.x + 120, 30)
+					ch_label.position = Vector2(-60, 36 + (28 if node.has_special_layout() else 0))
+					size_label.add_child(ch_label)
+					btn.tooltip_text = "DESAFIO: %s\n%s\nCumprir dá a escolha de Lei." % [DuelChallenge.title(node.get_challenge()).to_upper(), DuelChallenge.describe(node.get_challenge(), node.board_size)]
 
 # Mina dos Cristais: sorteia grutas (no máximo 3 por mapa). Cada gruta cobre um
 # nodo e, às vezes, também um filho dele (ligados por um túnel); nodos que ficam
@@ -1522,6 +1536,7 @@ func _on_node_clicked(node: MapNode) -> void:
 	RunManager.current_node_island = node.island and _is_duel(node)
 	RunManager.current_node_lit = _current_biome() == "costa" and _is_duel(node) and node.id == RunManager.costa_lit_node
 	RunManager.current_node_rasurado = node.rasurado and _is_duel(node)
+	RunManager.current_node_challenge = node.get_challenge()
 	# Salvamento automático: entrou no nodo (se sair agora, continua daqui de dentro)
 	RunSave.save(true)
 
