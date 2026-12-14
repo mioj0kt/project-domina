@@ -15,9 +15,9 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Domina"
-config/version="3.5-Beta"
+config/version="6.5-Beta"
 run/main_scene="res://scenes/splash_view.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 config/icon="res://icon.png"
@@ -40,7 +40,7 @@ window/stretch/aspect="expand"
 [gui]
 
 theme/custom="uid://cpokgv43gin6s"
-theme/custom_font="uid://coq3d87nwthqr"
+theme/custom_font="res://assets/fonts/domina_serifa.ttf"
 
 [physics]
 

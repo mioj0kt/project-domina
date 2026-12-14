@@ -47,6 +47,7 @@ var shield_turns: int = 0
 var fuse: bool = false
 # Lei da Ponte de Recuo: esta peça já usou o seu recuo em ponte.
 var back_hop_used: bool = false
+var side_step_used: bool = false   # Lei do Desvio: o passo para o lado já foi usado
 # Lei da Guarda Real: Dama inicial que NÃO conta para ativar a Morte Súbita.
 var sd_exempt: bool = false
 # --- Chefe do Cume ---
@@ -64,6 +65,7 @@ var freeze_turns: int = 0
 # beliscão do caranguejo (perde a próxima jogada) e o caranguejo em si (neutro).
 var anchored: bool = false
 var pinched: bool = false
+var stunned: bool = false   # Tempestade: atingida pelo raio (perde a vez)
 var is_crab: bool = false
 # Destroço à deriva (chefe da Costa): obstáculo neutro que flutua de lado.
 var is_debris: bool = false
@@ -153,6 +155,7 @@ func clone() -> BoardPiece:
 	copy.shield_turns = shield_turns
 	copy.fuse = fuse
 	copy.back_hop_used = back_hop_used
+	copy.side_step_used = side_step_used
 	copy.sd_exempt = sd_exempt
 	copy.frost = frost
 	copy.frozen = frozen
@@ -161,6 +164,7 @@ func clone() -> BoardPiece:
 	copy.freeze_turns = freeze_turns
 	copy.anchored = anchored
 	copy.pinched = pinched
+	copy.stunned = stunned
 	copy.is_crab = is_crab
 	copy.is_debris = is_debris
 	copy.debris_dir = debris_dir

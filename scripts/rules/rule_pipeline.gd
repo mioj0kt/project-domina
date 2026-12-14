@@ -86,6 +86,13 @@ func can_retreat_hop(piece: BoardPiece, human_team: int) -> bool:
 				return true
 	return false
 
+func can_side_step(piece: BoardPiece, human_team: int) -> bool:
+	for rule in active_rules:
+		if rule.applies_to_team(piece.owner_team, human_team):
+			if rule.id == "side_step":
+				return true
+	return false
+
 func can_hop_allies(piece: BoardPiece, human_team: int) -> bool:
 	for rule in active_rules:
 		if rule.applies_to_team(piece.owner_team, human_team):

@@ -23,8 +23,28 @@ var display_mode: int = 0
 var resolution: Vector2i = Vector2i(1920, 1080)
 # Volumes (0..1) por canal de áudio; ver Sfx.ensure_buses().
 var volumes: Dictionary = {"Master": 1.0, "SFX": 1.0, "Music": 0.8}
+# Nome que aparece para o outro jogador no VERSUS (e no nome da sala).
+var versus_name: String = ""
 const VOLUME_LABELS: Dictionary = {"Master": "VOLUME GERAL", "SFX": "EFEITOS SONOROS", "Music": "MÚSICA"}
 var _vol_sliders: Dictionary = {}
+
+# ---------------------------------------------------------------------
+# Texto legível abaixo de 1080p
+# A fonte pixel só lê bem quando cada pixel dela vira ~1,5 px de tela ou mais (como no
+# menu principal). Abaixo de 1080p tudo encolhe junto com a tela; então as fontes Domina
+# crescem na mesma proporção (até TEXT_MULT_MAX), trocando o unitsPerEm do .ttf em
+# memória. Assim TODO texto cresce (Label, Button, draw_string) e o código que mede texto
+# (get_string_size, ajuste de título de carta) continua certo. Em 1080p ou mais: 1.0.
+# ---------------------------------------------------------------------
+const FONT_SERIFA := "res://assets/fonts/domina_serifa.ttf"
+const FONT_GROSSA := "res://assets/fonts/domina_serifa_grossa.ttf"
+const TEXT_MULT_MAX: float = 1.5    # Serifa fina (interface, falas, HUD)
+const CARD_MULT_MAX: float = 1.2    # Serifa Grossa (texto das cartas: espaço fixo)
+const TEXT_SHADOW := Color(0.12, 0.086, 0.114, 0.9)   # mesma sombra do menu principal (1f161d)
+var _font_orig: Dictionary = {}     # caminho -> bytes originais do .ttf
+var _font_mult: Dictionary = {}     # caminho -> multiplicador aplicado
+var _unscaled: Dictionary = {}      # caminho -> FontFile sem escala (menu principal)
+
 var _vol_values: Dictionary = {}
 
 var _close_x: Button
@@ -55,8 +75,11 @@ func _ready() -> void:
 		get_tree().root.theme = scroll_theme
 	Sfx.boot()
 	_load_settings()
+	_setup_text_shadow()
+	_apply_text_scale()
 	_build_ui()
 	_apply_display()
+	get_tree().root.size_changed.connect(_apply_text_scale)
 
 # ---------------------------------------------------------------------
 # Persistência + aplicação
@@ -65,6 +88,7 @@ func _load_settings() -> void:
 	resolution = DisplayServer.window_get_size()
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
+		Loc.set_lang("en")   # primeira vez: inglês
 		_sync_mode_from_window()
 		_apply_volumes()
 		return
@@ -78,7 +102,9 @@ func _load_settings() -> void:
 		pidx = 0   # a cor de "ele" só vale para quem zerou (ex.: progresso apagado)
 	PieceSkin.set_player(pidx)
 	PieceSkin.set_star(int(cfg.get_value("pieces", "player_star", 0)))
+	versus_name = String(cfg.get_value("versus", "name", ""))
 	PieceSkin.set_map_face(String(cfg.get_value("pieces", "map_face", "")))
+	Loc.set_lang(String(cfg.get_value("display", "lang", "en")))
 	var r = cfg.get_value("display", "resolution", resolution)
 	if r is Vector2i:
 		resolution = r
@@ -101,9 +127,11 @@ func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("display", "mode", display_mode)
 	cfg.set_value("display", "resolution", resolution)
+	cfg.set_value("display", "lang", Loc.lang)
 	cfg.set_value("pieces", "player", PieceSkin.player_idx)
 	cfg.set_value("pieces", "player_star", PieceSkin.player_star)
 	cfg.set_value("pieces", "map_face", PieceSkin.map_face)
+	cfg.set_value("versus", "name", versus_name)
 	for k in volumes.keys():
 		cfg.set_value("audio", String(k), volumes[k])
 	cfg.save(SAVE_PATH)
@@ -115,6 +143,9 @@ func _apply_display() -> void:
 	# entre as duas etapas (trocar de tela cheia para janela é assíncrono).
 	var token := _apply_token + 1
 	_apply_token = token
+	# A janela não estica arrastando a borda (nem maximiza): o tamanho vem só
+	# da resolução escolhida nas configurações.
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, true)
 	match display_mode:
 		0:
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
@@ -140,6 +171,221 @@ func _apply_display() -> void:
 				return
 			DisplayServer.window_set_size(resolution)
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+
+var _lang_drop: Button
+var _lang_caret: Control
+var _lang_list: PanelContainer
+
+const LANG_ROW_H: float = 58.0
+
+func _on_lang_pressed(l: String) -> void:
+	_close_lang_list()
+	if l != Loc.lang:
+		Loc.set_lang(l)
+		_save_settings()
+	_refresh_lang_btns()
+	Sfx.play("clique")
+
+func _refresh_lang_btns() -> void:
+	if _lang_drop == null:
+		return
+	_lang_drop.text = "   " + String(Loc.LANG_NAMES.get(Loc.lang, Loc.lang))
+	if _lang_caret != null:
+		_lang_caret.queue_redraw()
+
+func _draw_lang_caret(c: Control) -> void:
+	# Triângulo em "degraus" de pixel (sem contorno), 7 px de altura em escala 4.
+	var open := _lang_list != null and _lang_list.visible
+	var px := 4.0
+	var col := C_CREAM
+	for row in range(4):
+		var w := (7 - row * 2) * px
+		var y := (row if not open else 3 - row) * px + 2.0
+		c.draw_rect(Rect2((c.size.x - w) * 0.5, y, w, px), col)
+
+func _toggle_lang_list() -> void:
+	if _lang_list != null and _lang_list.visible:
+		_close_lang_list()
+	else:
+		_open_lang_list()
+	Sfx.play("clique")
+
+func _open_lang_list() -> void:
+	if _lang_list == null:
+		_lang_list = PanelContainer.new()
+		_lang_list.add_theme_stylebox_override("panel", PixelUI.make_pixel_panel(Color(0.11, 0.08, 0.13, 0.99), Color(0.49, 0.39, 0.54), 3))
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 6)
+		_lang_list.add_child(vb)
+		for l in Loc.LANGS:
+			var ob := Button.new()
+			ob.name = String(l)
+			ob.text = "   " + String(Loc.LANG_NAMES[l])
+			ob.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			ob.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			ob.custom_minimum_size = Vector2(0, LANG_ROW_H)
+			ob.add_theme_font_size_override("font_size", 24)
+			ob.focus_mode = Control.FOCUS_NONE
+			ob.pressed.connect(_on_lang_pressed.bind(String(l)))
+			vb.add_child(ob)
+		_backdrop.add_child(_lang_list)   # por cima do painel, fora dos containers
+	for ob in _lang_list.get_child(0).get_children():
+		var on: bool = String(ob.name) == Loc.lang
+		_color_button(ob, C_GREEN if on else Color.WHITE, on)
+	var r := _lang_drop.get_global_rect()
+	_lang_list.position = Vector2(r.position.x, r.end.y + 6.0)
+	_lang_list.size = Vector2(r.size.x, 0)
+	_lang_list.custom_minimum_size = Vector2(r.size.x, 0)
+	_lang_list.visible = true
+	_lang_caret.queue_redraw()
+
+func _close_lang_list() -> void:
+	if _lang_list != null and _lang_list.visible:
+		_lang_list.visible = false
+		_lang_caret.queue_redraw()
+
+var _last_win := Vector2i.ZERO
+func _process(_dt: float) -> void:
+	# No Godot 4.8 o size_changed da janela raiz nem sempre dispara ao trocar a
+	# resolução: confere o tamanho a cada quadro (barato) e reaplica a escala do texto.
+	var w := _win_size()
+	if w != _last_win:
+		_last_win = w
+		_apply_text_scale()
+
+func _win_size() -> Vector2i:
+	var w := DisplayServer.window_get_size()   # tamanho real da janela (o root.size pode atrasar)
+	if w.x <= 0 or w.y <= 0:
+		w = Vector2i(get_tree().root.size)
+	return w
+
+func _screen_scale() -> float:
+	var ws := Vector2(_win_size())
+	return minf(ws.x / 1920.0, ws.y / 1080.0)
+
+# Multiplicador de tamanho atual da fonte (1.0 em 1080p+). Quem calcula altura de
+# letra "na mão" (7 px de maiúscula num em de 16) multiplica por isto.
+func font_mult(f: Font) -> float:
+	if f == null:
+		return 1.0
+	return float(_font_mult.get(f.resource_path, 1.0))
+
+# Cópia da fonte que NÃO cresce (o menu principal já usa letra grande).
+func unscaled_font(path: String) -> Font:
+	if _unscaled.has(path):
+		return _unscaled[path]
+	var src := load(path) as FontFile
+	if src == null:
+		return null
+	var f := FontFile.new()
+	f.data = _font_orig.get(path, src.data)
+	f.antialiasing = src.antialiasing
+	f.hinting = src.hinting
+	f.subpixel_positioning = src.subpixel_positioning
+	f.generate_mipmaps = src.generate_mipmaps
+	f.fallbacks = src.fallbacks
+	_unscaled[path] = f
+	return f
+
+func _apply_text_scale() -> void:
+	var inv := 1.0 / maxf(_screen_scale(), 0.01)
+	var changed := false
+	for path in [FONT_SERIFA, FONT_GROSSA]:
+		var cap: float = TEXT_MULT_MAX if path == FONT_SERIFA else CARD_MULT_MAX
+		var m: float = clampf(inv, 1.0, cap)
+		m = snappedf(m, 0.05)
+		if is_equal_approx(float(_font_mult.get(path, 1.0)), m) and _font_orig.has(path):
+			continue
+		var f := load(path) as FontFile
+		if f == null:
+			continue
+		if not _font_orig.has(path):
+			var raw: PackedByteArray = f.data
+			if not _is_ttf(raw) and FileAccess.file_exists(path):
+				raw = FileAccess.get_file_as_bytes(path)   # dado importado veio vazio/comprimido: lê o .ttf
+			if not _is_ttf(raw):
+				print("[texto] não consegui ler o .ttf de ", path, " (", raw.size(), " bytes) - escala desligada")
+				continue
+			_font_orig[path] = raw
+			unscaled_font(path)   # guarda a cópia sem escala antes de mexer
+		var patched := _patch_units_per_em(_font_orig[path], roundi(1024.0 / m))
+		var tag := "%s_%d" % [path.get_file().get_basename(), roundi(m * 100.0)]
+		_swap_font_data(f, patched, tag)
+		# Godot 4.5+: a fonte padrão do tema (gui/theme/custom_font) é carregada como outra
+		# instância do mesmo .ttf; ela também precisa da troca.
+		var fb := ThemeDB.fallback_font as FontFile
+		if fb != null and fb != f and fb.resource_path == path:
+			_swap_font_data(fb, patched, tag)
+		_font_mult[path] = m
+		changed = true
+		print("[texto] ", path.get_file(), " x", m, " (janela ", _win_size(), ")")
+	if changed and is_inside_tree():
+		# Labels/botões já montados re-medem o texto; desenhos feitos em código redesenham.
+		get_tree().root.propagate_notification(Control.NOTIFICATION_THEME_CHANGED)
+		_redraw_all(get_tree().root)
+
+func _redraw_all(n: Node) -> void:
+	if n is CanvasItem:
+		(n as CanvasItem).queue_redraw()
+	for c in n.get_children():
+		_redraw_all(c)
+
+# Troca os bytes da fonte já carregada (o mesmo objeto que o tema e os preload usam).
+# No Godot 4.5+ atribuir FontFile.data não refaz a face da fonte já importada; o
+# load_dynamic_font (a partir de um arquivo em user://) refaz. Ele zera as opções de
+# importação, então elas são guardadas e devolvidas.
+const _FONT_PROPS := ["antialiasing", "hinting", "subpixel_positioning", "generate_mipmaps", "multichannel_signed_distance_field",
+		"allow_system_fallback", "force_autohinter", "keep_rounding_remainders", "fallbacks", "oversampling", "disable_embedded_bitmaps"]
+func _swap_font_data(f: FontFile, bytes: PackedByteArray, tag: String) -> void:
+	var keep := {}
+	for p in _FONT_PROPS:
+		if p in f:
+			keep[p] = f.get(p)
+	DirAccess.make_dir_recursive_absolute("user://font_cache")
+	var tmp := "user://font_cache/%s.ttf" % tag
+	var fa := FileAccess.open(tmp, FileAccess.WRITE)
+	if fa != null:
+		fa.store_buffer(bytes)
+		fa.close()
+		if f.load_dynamic_font(tmp) != OK:
+			f.data = bytes
+	else:
+		f.data = bytes
+	for p in keep:
+		f.set(p, keep[p])
+
+static func _is_ttf(b: PackedByteArray) -> bool:
+	if b.size() < 12:
+		return false
+	return (b[0] == 0 and b[1] == 1 and b[2] == 0 and b[3] == 0) or (b[0] == 0x74 and b[1] == 0x72 and b[2] == 0x75 and b[3] == 0x65)
+
+# Troca o unitsPerEm da tabela 'head' do .ttf: letra (e métricas) maiores no mesmo tamanho.
+static func _patch_units_per_em(src: PackedByteArray, upm: int) -> PackedByteArray:
+	var b := src.duplicate()
+	if b.size() < 12:
+		return b
+	var n: int = (b[4] << 8) | b[5]
+	for i in range(n):
+		var r := 12 + i * 16
+		if r + 16 > b.size():
+			break
+		if b[r] == 0x68 and b[r + 1] == 0x65 and b[r + 2] == 0x61 and b[r + 3] == 0x64:   # "head"
+			var off: int = (b[r + 8] << 24) | (b[r + 9] << 16) | (b[r + 10] << 8) | b[r + 11]
+			b[off + 18] = (upm >> 8) & 0xff
+			b[off + 19] = upm & 0xff
+			break
+	return b
+
+# Sombra de 1 px embaixo do texto (a mesma do menu principal): separa a letra do fundo.
+func _setup_text_shadow() -> void:
+	var th := ThemeDB.get_project_theme()
+	if th == null:
+		return
+	for t in ["Label", "RichTextLabel"]:
+		th.set_color("font_shadow_color", t, TEXT_SHADOW)
+		th.set_constant("shadow_offset_x", t, 0)
+		th.set_constant("shadow_offset_y", t, 2)
+		th.set_constant("shadow_outline_size", t, 0)
 
 func _available_resolutions() -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
@@ -214,6 +460,29 @@ func _build_ui() -> void:
 	title.add_theme_font_size_override("font_size", 46)
 	title.add_theme_color_override("font_color", BW_WHITE)
 	v.add_child(title)
+
+	v.add_child(_section_label("IDIOMA"))
+	var lang_row := HBoxContainer.new()
+	v.add_child(lang_row)
+	_lang_drop = Button.new()
+	_lang_drop.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # o nome do idioma fica sempre na própria língua
+	_lang_drop.custom_minimum_size = Vector2(430, 64)
+	_lang_drop.add_theme_font_size_override("font_size", 26)
+	_lang_drop.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_lang_drop.focus_mode = Control.FOCUS_NONE
+	_lang_drop.pressed.connect(_toggle_lang_list)
+	_color_button(_lang_drop, Color.WHITE)
+	lang_row.add_child(_lang_drop)
+	var caret := Control.new()   # setinha pixelada (aponta p/ baixo; p/ cima com a lista aberta)
+	caret.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caret.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	caret.offset_left = -52.0
+	caret.offset_right = -24.0
+	caret.offset_top = -10.0
+	caret.offset_bottom = 10.0
+	caret.draw.connect(_draw_lang_caret.bind(caret))
+	_lang_drop.add_child(caret)
+	_lang_caret = caret
 
 	v.add_child(_section_label("MODO DE TELA"))
 	var mode_row := HBoxContainer.new()
@@ -370,6 +639,7 @@ func _small_button(t: String) -> Button:
 	return b
 
 func _refresh() -> void:
+	_refresh_lang_btns()
 	for i in range(_mode_btns.size()):
 		var on := i == display_mode
 		_mode_btns[i].button_pressed = on
@@ -400,6 +670,18 @@ func _in_main_menu() -> bool:
 # ---------------------------------------------------------------------
 # ESC abre/fecha as configurações (telas que usam ESC para fechar algo
 # marcam o evento como tratado antes, então não chega aqui).
+func _input(event: InputEvent) -> void:
+	# Lista de idiomas aberta: clique fora fecha (sem consumir o clique); ESC fecha só a lista.
+	if _lang_list == null or not _lang_list.visible:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		var p: Vector2 = event.position
+		if not _lang_list.get_global_rect().has_point(p) and not _lang_drop.get_global_rect().has_point(p):
+			_close_lang_list()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_close_lang_list()
+		get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		toggle()
@@ -417,6 +699,7 @@ func open() -> void:
 	get_tree().paused = true
 
 func close() -> void:
+	_close_lang_list()
 	_backdrop.visible = false
 	get_tree().paused = false
 
@@ -441,6 +724,11 @@ func _on_res_step(dir: int) -> void:
 	_refresh()
 
 func _on_exit_pressed() -> void:
+	# Mini Run do VERSUS: sair = desistir da partida (a campanha não é tocada).
+	if VersusRun.active:
+		close()
+		VersusRun.abort("Você saiu da partida.")
+		return
 	# Run normal: a run fica salva (RunSave), então sai direto, sem confirmação.
 	if not (TutorialManager != null and TutorialManager.is_active):
 		close()

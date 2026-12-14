@@ -714,11 +714,11 @@ func _draw_overlay(g: Control) -> void:
 		var hs: int = int(30.0 * _sc * 0.8)
 		var pulse: float = 0.8 + 0.2 * sin(_time * 3.0) if enabled else 0.8
 		var hcol: Color = Color(GOLD, pulse) if enabled else Color(0.75, 0.6, 0.6, pulse)
-		var tw: Vector2 = hf.get_string_size(hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hs)
+		var tw: Vector2 = hf.get_string_size(Loc.t(hint_text), HORIZONTAL_ALIGNMENT_LEFT, -1, hs)
 		var hp := Vector2(c.x - tw.x * 0.5, ped_y + 30.0 + hs * 0.35)   # no meio do pedestal
 		for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2), Vector2(2, 2)]:
-			g.draw_string(hf, hp + o, hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.1, 0.06, 0.14, pulse))
-		g.draw_string(hf, hp, hint_text, HORIZONTAL_ALIGNMENT_LEFT, -1, hs, hcol)
+			g.draw_string(hf, hp + o, Loc.t(hint_text), HORIZONTAL_ALIGNMENT_LEFT, -1, hs, Color(0.1, 0.06, 0.14, pulse))
+		g.draw_string(hf, hp, Loc.t(hint_text), HORIZONTAL_ALIGNMENT_LEFT, -1, hs, hcol)
 
 	_draw_altar_labels(g, c, ped_y)
 
@@ -945,12 +945,12 @@ func _draw_altar_labels(g: Control, c: Vector2, ped_y: float) -> void:
 	var f := get_theme_default_font()
 	var fs: int = 22
 	var floor_y: float = ped_y + 116.0
-	var tw: Vector2 = f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var tw: Vector2 = f.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var tp := Vector2(c.x - tw.x * 0.5, floor_y + 22.0)
 	var col := Color("#efe6cf")
 	for o in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1)]:
-		g.draw_string(f, tp + o * 1.5, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.1, 0.06, 0.14, 0.9))
-	g.draw_string(f, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, 0.85))
+		g.draw_string(f, tp + o * 1.5, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.1, 0.06, 0.14, 0.9))
+	g.draw_string(f, tp, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(col, 0.85))
 
 # ---- rachaduras do altar ----
 func _target_open() -> int:

@@ -67,7 +67,7 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, _sudden_death_mgr:
 		p_board.refuge_col = int(p_board.cols / 2.0) - (1 if _refuge_dir > 0 else 0)
 	tide = null
 	gears = null
-	if RunManager != null and not TutorialManager.is_active:
+	if RunManager != null and not TutorialManager.is_active and not (self is DuelVersus):
 		# mod_biome: o Irmão copiando uma Lei da Costa/Arquivo traz junto a maré/o mecanismo
 		var mb: String = mod_biome if mod_biome != "" else RunManager.map_biome
 		if mb == "costa":
@@ -218,6 +218,10 @@ func get_status_text() -> String:
 
 func is_fogged(pos: Vector2i) -> bool:
 	return fog_strength(pos) > 0.0
+
+# Tem névoa fora da noite? (tempestade de areia; Vultos na Neblina, do Faroleiro)
+func has_fog() -> bool:
+	return sandstorm != null
 
 # 0 = visível; > 0 = casa encoberta (a peça inimiga ali some).
 func fog_strength(pos: Vector2i) -> float:

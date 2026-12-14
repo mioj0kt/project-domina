@@ -179,7 +179,7 @@ const CHAPTERS := [
 			{"sprite": "", "form": "peao", "cell": Vector2i(-1, 23), "act": "conversa", "props": []},
 		],
 		"boss": {"sprite": "costa_faroleiro", "form": "torre", "cell": Vector2i(0, 5), "props": [["mapa/farol_costa", Vector2i(-2, -1)], ["events/cena/mastro_quebrado", Vector2i(2, 0)]],
-			"line": "Terra à vista, grumete! E mar também. Novos mares pra vigiar. Huum."},
+			"line": "Terra à vista, meu jovem! E mar também, um mar novinho pra vigiar. Huum."},
 	},
 	{
 		"biome": "arquivo",

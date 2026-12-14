@@ -23,12 +23,29 @@ extends DuelBoss
 #  - Caranguejos: 3 caranguejos neutros andam DE LADO (2 casas, mesma cor) a cada
 #    rodada, bloqueando as casas; o que parar colado na diagonal numa peça comum
 #    sua belisca: ela perde a próxima jogada.
+#  - Tempestade: a cada STORM_EVERY rodadas cai um raio. Na rodada antes, uma
+#    área 3x3 fica marcada (perto das suas peças); no fim da rodada
+#    seguinte o raio cai numa casa dessa área (de preferência numa peça sua; nunca
+#    numa do chefe, que sabe onde cai). A peça atingida fica atordoada por
+#    STORM_STUN rodadas. Chove no tabuleiro inteiro o duelo todo.
+#  - Vultos na Neblina: neblina cobre o tabuleiro e esconde as peças do chefe (como a
+#    névoa da Coruja, mas fixa). O facho do farol ilumina 3 FILEIRAS e anda 1
+#    fileira por rodada, indo e voltando; colada numa peça sua também enxerga.
+#    Quando você captura, o facho pula para a fileira onde sua peça pousou.
+#    No fim da rodada, um vulto (peça escondida do chefe) anda 1 casa no escuro.
 
 const LAW_SPRING_TIDE := "spring_tide"
 const LAW_DEBRIS := "debris"
 const LAW_ANCHOR := "anchor"
 const LAW_CRABS := "crabs"
-const COSTA_LAWS: Array = [LAW_SPRING_TIDE, LAW_DEBRIS, LAW_ANCHOR, LAW_CRABS]
+const LAW_STORM := "storm"
+const LAW_FOG := "fog_beam"
+const COSTA_LAWS: Array = [LAW_SPRING_TIDE, LAW_DEBRIS, LAW_ANCHOR, LAW_CRABS, LAW_STORM, LAW_FOG]
+
+const STORM_EVERY := 2             # rodadas do chefe entre um raio e outro
+const STORM_STUN := 3              # rodadas que a peça atingida fica atordoada
+const BEAM_HALF := 1               # facho = fileira do meio ± 1 (3 fileiras)
+const FOG_STRENGTH := 0.7
 
 const DEBRIS_FIRST_ROUND := 1      # rodadas do chefe (o tick só roda no turno dele)
 const DEBRIS_SPAWN_ROUNDS := 2
@@ -53,6 +70,16 @@ var debris_vdir: Dictionary = {}    # instance_id -> +1/-1 (sobe/desce ao longo 
 var crab_dirs: Dictionary = {}
 # Última jogada dos caranguejos ([[de, para], ...]) para a animação
 var crab_moves: Array = []
+# Tempestade: centro da área marcada (3x3) do próximo raio, ou (-1, -1)
+var storm_center: Vector2i = Vector2i(-1, -1)
+var _storm_rounds: int = 0
+# Vultos na Neblina: fileira do meio do facho e para onde ele anda (+1 desce / -1 sobe)
+var beam_row: int = -1
+var beam_dir: int = 1
+var _pull_beam: bool = false
+# Vultos na Neblina: peças do chefe que andaram no escuro [{piece, from, t_seen}].
+# Piscam quando a luz chega nelas (CostaFx) e saem da lista.
+var shadow_marks: Array = []
 
 func _init() -> void:
 	law_id = LAW_DEBRIS
@@ -76,6 +103,12 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, p_sudden_death_mgr
 	debris_vdir = {}
 	crab_dirs = {}
 	crab_moves = []
+	storm_center = Vector2i(-1, -1)
+	_storm_rounds = 0
+	beam_row = -1
+	beam_dir = 1 if randf() < 0.5 else -1
+	_pull_beam = false
+	shadow_marks.clear()
 
 func apply_board_modifiers() -> void:
 	board.night_boost_team = 0
@@ -85,6 +118,8 @@ func apply_board_modifiers() -> void:
 			debris_next = _pick_debris_spot()
 		LAW_CRABS:
 			_place_crabs()
+		LAW_FOG:
+			beam_row = clampi(int(board.rows / 2.0) + (0 if beam_dir > 0 else -1), BEAM_HALF, board.rows - 1 - BEAM_HALF)
 
 func get_enemy_fixed_rules() -> Array[RuleCard]:
 	var rules: Array[RuleCard] = []
@@ -95,6 +130,10 @@ func get_enemy_fixed_rules() -> Array[RuleCard]:
 			rules.append(RuleAnchor.new())
 		LAW_CRABS:
 			rules.append(RuleCrabs.new())
+		LAW_STORM:
+			rules.append(RuleStorm.new())
+		LAW_FOG:
+			rules.append(RuleFogBeam.new())
 		_:
 			rules.append(RuleDebris.new())
 	return rules
@@ -112,6 +151,14 @@ func advance_turn() -> Array:
 			# só no fim do turno do chefe: o beliscão vale para a PRÓXIMA jogada sua
 			if mover_team == ai_team:
 				events.append_array(_tick_crabs())
+		LAW_STORM:
+			if mover_team == ai_team:
+				events.append_array(_tick_storm())
+		LAW_FOG:
+			events.append_array(_tick_beam())
+			# fim da rodada: com o facho já no lugar novo, um vulto anda no escuro
+			if mover_team == ai_team:
+				events.append_array(_tick_shadow())
 	return events
 
 func get_status_text() -> String:
@@ -124,6 +171,12 @@ func get_status_text() -> String:
 			return "DESTROÇOS EM %d RODADA(S) · %s" % [_rounds_to_debris(), tide.get_status_text() if tide != null else ""]
 		LAW_ANCHOR:
 			return "ÂNCORA EM %d RODADA(S)" % _rounds_to_anchor()
+		LAW_STORM:
+			if storm_center.x >= 0:
+				return "TEMPESTADE: O RAIO CAI NA ÁREA DA CHUVA NO FIM DA RODADA"
+			return "TEMPESTADE: PRÓXIMO RAIO MARCADO EM %d RODADA(S)" % (1 if _storm_rounds % STORM_EVERY == 0 else STORM_EVERY - (_storm_rounds % STORM_EVERY) + 1)
+		LAW_FOG:
+			return "VULTOS NA NEBLINA: O FACHO ILUMINA AS FILEIRAS %d A %d" % [beam_row - BEAM_HALF + 1, beam_row + BEAM_HALF + 1]
 	return tide.get_status_text() if tide != null else ""
 
 func _rounds_to_anchor() -> int:
@@ -395,3 +448,178 @@ func _tick_crabs() -> Array:
 				events.append({"type": "crab_pinch", "pos": q, "crab": cpos})
 				break
 	return events
+
+
+# --- Tempestade -------------------------------------------------------------
+
+# Casas escuras da área 3x3 marcada para o raio.
+func storm_area() -> Array:
+	var out: Array = []
+	if storm_center.x < 0 or board == null:
+		return out
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q := storm_center + Vector2i(dx, dy)
+			if board.is_valid_pos(q.y, q.x) and (q.x + q.y) % 2 == 1:
+				out.append(q)
+	return out
+
+func _tick_storm() -> Array:
+	var events: Array = []
+	_storm_rounds += 1
+	if storm_center.x >= 0:
+		# o raio: uma peça sua na área, se houver; senão uma casa vazia; nunca o chefe
+		var mine: Array = []
+		var empty: Array = []
+		for q in storm_area():
+			var p: BoardPiece = board.grid[q.y][q.x]
+			if p == Board.EMPTY:
+				empty.append(q)
+			elif _is_real_piece(p) and p.owner_team == human_team:
+				mine.append(q)
+		var target := Vector2i(-1, -1)
+		if not mine.is_empty():
+			target = mine[randi() % mine.size()]
+		elif not empty.is_empty():
+			target = empty[randi() % empty.size()]
+		var hit: bool = false
+		if target.x >= 0:
+			var tp: BoardPiece = board.grid[target.y][target.x]
+			if _is_real_piece(tp) and tp.owner_team == human_team:
+				tp.rooted_turns = maxi(tp.rooted_turns, STORM_STUN)
+				tp.stunned = true
+				hit = true
+				if board.get_all_valid_moves(human_team).is_empty():
+					tp.rooted_turns = 0   # nunca deixa o jogador sem jogada
+					tp.stunned = false
+					hit = false
+		events.append({"type": "storm_strike", "pos": target, "hit": hit, "area": storm_area()})
+		storm_center = Vector2i(-1, -1)
+		return events
+	if _storm_rounds % STORM_EVERY == 1 or STORM_EVERY == 1:
+		storm_center = _pick_storm_center()
+		if storm_center.x >= 0:
+			events.append({"type": "storm_cloud", "center": storm_center, "area": storm_area()})
+	return events
+
+# A área marcada fica em cima de uma peça sua (sorteada) e não sai do tabuleiro.
+func _pick_storm_center() -> Vector2i:
+	var mine: Array = []
+	for r in range(board.rows):
+		for c in range(board.cols):
+			var p: BoardPiece = board.grid[r][c]
+			if _is_real_piece(p) and p.owner_team == human_team:
+				mine.append(Vector2i(c, r))
+	if mine.is_empty():
+		return Vector2i(-1, -1)
+	var at: Vector2i = mine[randi() % mine.size()]
+	return Vector2i(clampi(at.x, 1, board.cols - 2), clampi(at.y, 1, board.rows - 2))
+
+# --- Vultos na Neblina ---------------------------------------------------------------
+
+func beam_rows() -> Array:
+	var out: Array = []
+	if beam_row < 0 or board == null:
+		return out
+	for r in range(beam_row - BEAM_HALF, beam_row + BEAM_HALF + 1):
+		if r >= 0 and r < board.rows:
+			out.append(r)
+	return out
+
+func beam_next_row() -> int:
+	if beam_row < 0 or board == null:
+		return -1
+	var nxt: int = beam_row + beam_dir
+	if nxt < BEAM_HALF or nxt > board.rows - 1 - BEAM_HALF:
+		nxt = beam_row - beam_dir
+	return nxt
+
+func on_piece_captured(captured_piece: BoardPiece) -> void:
+	super.on_piece_captured(captured_piece)
+	if law_id == LAW_FOG:
+		_pull_beam = true
+
+func _tick_beam() -> Array:
+	var events: Array = []
+	if beam_row < 0:
+		return events
+	# sua captura puxa o facho para a fileira onde a peça pousou
+	if mover_team == human_team and _pull_beam:
+		_pull_beam = false
+		var lm: BoardPiece = board.last_moved_piece
+		for r in range(board.rows):
+			for c in range(board.cols):
+				if lm != null and board.grid[r][c] == lm:
+					var to_row: int = clampi(r, BEAM_HALF, board.rows - 1 - BEAM_HALF)
+					if to_row != beam_row:
+						beam_row = to_row
+						events.append({"type": "beam_pull", "row": r})
+		return events
+	# fim da rodada (turno do chefe): o facho anda uma fileira
+	if mover_team == ai_team:
+		var nxt: int = beam_row + beam_dir
+		if nxt < BEAM_HALF or nxt > board.rows - 1 - BEAM_HALF:
+			beam_dir = -beam_dir
+			nxt = beam_row + beam_dir
+		beam_row = nxt
+	return events
+
+# Vultos na Neblina: no fim da rodada, UMA peça escondida do chefe anda uma casa
+# na diagonal para a frente, numa casa vazia e também escondida (fora do facho e
+# longe das suas peças, então nunca acontece na sua frente). Não captura, não vira
+# Dama (nunca pisa na última fileira) e não deixa ninguém sem jogada.
+func _tick_shadow() -> Array:
+	var fwd: int = 1 if board.human_team_color != ai_team else -1
+	var last_row: int = board.rows - 1 if fwd > 0 else 0
+	var cands: Array = []
+	for r in range(board.rows):
+		for c in range(board.cols):
+			var p: BoardPiece = board.grid[r][c]
+			if not _is_real_piece(p) or p.owner_team != ai_team or p.is_crab:
+				continue
+			if p.rooted_turns > 0 or p.frozen or p.anchored:
+				continue
+			var pos := Vector2i(c, r)
+			if fog_strength(pos) <= 0.0:
+				continue
+			for dx in [-1, 1]:
+				var to: Vector2i = pos + Vector2i(dx, fwd)
+				if to.y == last_row or not _crab_free(to) or fog_strength(to) <= 0.0:
+					continue
+				cands.append([pos, to])
+	cands.shuffle()
+	for cand in cands:
+		var from: Vector2i = cand[0]
+		var to2: Vector2i = cand[1]
+		var piece: BoardPiece = board.grid[from.y][from.x]
+		board.grid[to2.y][to2.x] = piece
+		board.grid[from.y][from.x] = Board.EMPTY
+		if _both_can_move():
+			shadow_marks.append({"piece": piece, "from": from, "t_seen": -1.0})
+			return [{"type": "shadow_move", "from": from, "to": to2}]
+		board.grid[from.y][from.x] = piece
+		board.grid[to2.y][to2.x] = Board.EMPTY
+	return []
+
+func has_fog() -> bool:
+	return law_id == LAW_FOG and beam_row >= 0
+
+func fog_strength(pos: Vector2i) -> float:
+	if not has_fog():
+		return super.fog_strength(pos)
+	if abs(pos.y - beam_row) <= BEAM_HALF:
+		return 0.0
+	# colada numa peça sua também enxerga
+	for dy in range(-1, 2):
+		for dx in range(-1, 2):
+			var q: Vector2i = pos + Vector2i(dx, dy)
+			if board.is_valid_pos(q.y, q.x):
+				var p: BoardPiece = board.grid[q.y][q.x]
+				if p != Board.EMPTY and p.owner_team == human_team and not p.is_tree:
+					return 0.0
+	return FOG_STRENGTH
+
+func fog_color() -> Color:
+	if has_fog():
+		return Color(0.42, 0.48, 0.66)   # bruma azulada, de noite
+	return super.fog_color()

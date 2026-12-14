@@ -12,8 +12,8 @@ signal arrived(row: int)
 ## A linha de destino mudou.
 signal target_changed(row: int)
 
-const PIX: float = 2.5                      # escala do pixel art (32 px de arte por casa)
-const CELL: float = 32.0 * PIX              # 80 px
+const PIX: float = 2.2                      # escala do pixel art (32 px de arte por casa)
+const CELL: float = 32.0 * PIX              # 70.4 px
 const WALK_COLS: int = 2                    # casas por onde a peça anda
 const SLAB_COLS: int = 5                    # casa do encaixe + placa com o nome
 const COLS: int = WALK_COLS + SLAB_COLS
@@ -21,10 +21,11 @@ const SKIN := BoardSkin.SKIN_TUTORIAL
 const HOP_SEC: float = 0.16
 const HOP_HEIGHT: float = 8.0 * PIX
 const BASE_DIR := "res://assets/sprites/mapa/ilha/tutorial/"
-const FONT := preload("res://assets/fonts/m5x7.ttf")
+# Menu já usa letra grande: fica fora da escala de texto abaixo de 1080p (SettingsMenu).
+var FONT: Font = SettingsMenu.unscaled_font("res://assets/fonts/domina_serifa.ttf")
 
 const FX_SEC: float = 0.35
-const FONT_SIZE: int = 60                   # cresce junto com o PIX (era 48 com PIX 2)
+const FONT_SIZE: int = 53                   # cresce junto com o PIX (48 com PIX 2, 60 com PIX 2.5)
 const C_OUT := Color("1f161d")
 const C_TRAY := Color("2c2129")
 const C_CREAM_HI := Color("f4ecd6")
@@ -491,12 +492,12 @@ func _draw_slab(r: int) -> void:
 		tc = Color("f8e6a0")
 	elif dis:
 		tc = Color("6a616c")
-	draw_string(FONT, Vector2(roundf(tx), roundf(ty) + u * 1.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
-	draw_string(FONT, Vector2(roundf(tx), roundf(ty)), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+	draw_string(FONT, Vector2(roundf(tx), roundf(ty) + u * 1.0), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
+	draw_string(FONT, Vector2(roundf(tx), roundf(ty)), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
 	if _new_rows.get(r, false) and not dis:
 		var nfs: int = int(FONT_SIZE / 2.0)
 		var nt := "NOVO"
-		var nw: float = FONT.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
+		var nw: float = FONT.get_string_size(Loc.t(nt), HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x
 		var bw: float = roundf((nw + u * 8.0) / u) * u
 		var bh: float = u * 11.0
 		var bp := Vector2(p.x + w - bw - u * 5.0, p.y + roundf((body_h - bh) * 0.5 / u) * u + u)
@@ -505,4 +506,4 @@ func _draw_slab(r: int) -> void:
 		_r(bp + Vector2(0, u), Vector2(bw, bh - u * 2.0), C_OUT)
 		_r(bp + Vector2(u, u), Vector2(bw - u * 2.0, bh - u * 2.0), C_GOLD_SH.lerp(C_GOLD, pulse))
 		var nty: float = bp.y + bh * 0.5 + (FONT.get_ascent(nfs) - FONT.get_descent(nfs)) * 0.5
-		draw_string(FONT, Vector2(roundf(bp.x + (bw - nw) * 0.5), roundf(nty)), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, C_OUT)
+		draw_string(FONT, Vector2(roundf(bp.x + (bw - nw) * 0.5), roundf(nty)), Loc.t(nt), HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, C_OUT)

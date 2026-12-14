@@ -18,6 +18,9 @@ const BIOMES: Dictionary = {
 		"fireflies": Color("d9a441"), "n_fireflies": 22,
 		"leaves": [Color("5b8f4e"), Color("3f6b3a"), Color("d0802f")], "n_leaves": 14,
 		"spores": Color("7fa874"), "n_spores": 46,
+		# Cena da floresta por cima da vinheta: lua nascendo atrás da mata, luar,
+		# cipós, cogumelos que brilham e um laguinho com sapo (ForestDuelBgFx).
+		"scene": "floresta",
 		# Cores das transições de cena (SceneTransition): a, b, chefe, detalhe.
 		"trans_a": Color("16201c"), "trans_b": Color("2a3a31"), "trans_boss": Color("2a1418"), "trans_edge": Color("5b8f4e"),
 	},
@@ -33,6 +36,8 @@ const BIOMES: Dictionary = {
 		"fireflies": Color("f2cf6b"), "n_fireflies": 12,
 		"leaves": [Color("cdb078"), Color("a88a58"), Color("e3c98a")], "n_leaves": 0,
 		"spores": Color("d9bb82"), "n_spores": 64,
+		# Cena do deserto: dunas, lua sobre pirâmides, caravana, cactos e estrelas (DesertBgFx).
+		"scene": "deserto",
 		"trans_a": Color("2b2118"), "trans_b": Color("5a4530"), "trans_boss": Color("3a1a14"), "trans_edge": Color("a8854f"),
 	},
 	"mina": {
@@ -45,6 +50,8 @@ const BIOMES: Dictionary = {
 		"spores": Color("7fcfc0"), "n_spores": 52,
 		# Estalactites (teto) e estalagmites (chão) no fundo: [rocha, rocha clara, ponta de cristal].
 		"cave": [Color("07131a"), Color("1a3a42"), Color("7fd1c0")],
+		# Cena da mina: cristais, escoramento, trilhos com vagonete, lampiões e goteiras (MineBgFx).
+		"scene": "mina",
 		"trans_a": Color("0d1c22"), "trans_b": Color("1d3a40"), "trans_boss": Color("2a1418"), "trans_edge": Color("4fb3a0"),
 	},
 	"cume": {
@@ -56,6 +63,9 @@ const BIOMES: Dictionary = {
 		"wind": Color("f4f7fa"), "n_wind": 40,
 		"snow": Color("f4f7fa"), "n_snow": 170,
 		"aurora": true,
+		# Cena do Cume por cima da vinheta: cordilheira, o pico do Montanhista com a
+		# bandeira, pinheiros nevados e o acampamento com lampião (SummitBgFx).
+		"scene": "cume",
 		# Faíscas de aurora (verde-água) no lugar dos vaga-lumes.
 		"fireflies": Color("6fe0b8"), "n_fireflies": 10,
 		"leaves": [Color("dfe8ef"), Color("a9dcef"), Color("c3d2de")], "n_leaves": 0,
@@ -225,6 +235,14 @@ func _ready() -> void:
 		_forge_fx.draw.connect(func(): _forge_draw(get_viewport().get_visible_rect().size, _unit(get_viewport().get_visible_rect().size)))
 		add_child(_forge_fx)
 	match String(_cfg.get("scene", "")):
+		"floresta":
+			add_child(ForestDuelBgFx.new())
+		"deserto":
+			add_child(DesertBgFx.new())
+		"mina":
+			add_child(MineBgFx.new())
+		"cume":
+			add_child(SummitBgFx.new())
 		"costa":
 			add_child(CoastBgFx.new())
 		"arquivo":

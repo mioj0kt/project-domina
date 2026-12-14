@@ -12,9 +12,21 @@ extends CanvasLayer
 # 8 quadros 32x32). Sem ele, usa o rosto do Irmão tingido com a cor do bioma.
 
 const FACE_PX: float = 96.0
-const BUBBLE_W: float = 560.0
-const FONT_SIZE: int = 32
-const BUBBLE_H: float = 140.0   # altura do balão (até 3 linhas)
+const BUBBLE_W: float = 520.0
+const FONT_SIZE: int = 30
+const BUBBLE_H: float = 140.0   # altura máxima do balão (até 3 linhas)
+const MINI_FACE: float = 84.0    # medalhão do chefe grudado no balão
+# Balão da fala (versão C): sai da casa onde a ação aconteceu (a peça capturada,
+# a que virou Dama, a casa da Lei...), no painel escuro do jogo com a borda na
+# cor do chefe. O rosto do chefe VOA lá de cima até o balão e vira um medalhão
+# grudado nele (o retrato de cima apaga), e volta quando a fala acaba. O balão
+# é meio transparente e quase some com o mouse por cima (para ver o tabuleiro).
+# Falas sem lugar saem do próprio rosto lá em cima.
+const BG := Color(0.1, 0.08, 0.13, 0.94)
+const TEXT := Color("#efe6cf")
+const ALPHA_IDLE: float = 0.9
+const ALPHA_HOVER: float = 0.12
+const TAIL_H: float = 24.0
 const ALWAYS := ["start", "win", "lose", "sudden_death", "multi_capture", "boss_combo", "boss_low", "player_low"]
 # (velocidade, pausas e voz de cada chefe: BossDialogue.type_cps / pause_mul / voice)
 
@@ -43,6 +55,17 @@ var _cap_times: Dictionary = {}  # evento de captura -> último instante (detect
 var _last_time_ms: int = -100000
 var _busy_until_ms: int = 0
 var _intro_fx: IntroFx = null
+# para onde o balão aponta: retângulo da casa na tela (Rect2() = sem lugar: usa o padrão)
+var anchor_default: Callable = Callable()   # () -> Rect2: a borda de cima do tabuleiro
+var _anchor: Rect2 = Rect2()
+var _anchor_cell: bool = false              # é uma casa (desenha o brilho em volta)?
+var _tail: BubbleTail = null
+var _ring: CellRing = null
+var _mini_face: GuideFaceControl = null
+var _tag: Label = null                  # plaquinha com o nome em cima do balão
+var _badge_home: Vector2 = Vector2.ZERO # onde o medalhão fica no balão (centro)
+var _fade_k: float = 1.0                # 1 = normal, 0 = some (mouse por cima)
+var _showing: bool = false
 var _big_face: GuideFaceControl = null
 var _big_title: Label = null
 var intro_playing: bool = false
@@ -95,6 +118,56 @@ class IntroFx extends Control:
 		if flash > 0.0:
 			draw_rect(Rect2(Vector2.ZERO, vp), Color(1, 1, 1, flash * 0.75))
 
+# Rabicho do balão: triângulo em degraus (pixel) de `from` (base, na borda do
+# balão) até `to` (ponta), com a borda escura.
+class BubbleTail extends Control:
+	var fill: Color = BG
+	var edge: Color = Color.WHITE
+	var base_x: float = 0.0
+	var tip: Vector2 = Vector2.ZERO
+	var down: bool = true          # balão em cima, rabicho descendo
+	var base_y: float = 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+	func _draw() -> void:
+		var steps: int = 5
+		var h: float = absf(tip.y - base_y)
+		for i in range(steps):
+			var k: float = float(i) / float(steps)
+			var y: float = base_y + (tip.y - base_y) * k
+			var x: float = lerpf(base_x, tip.x, k)
+			var hw: float = lerpf(18.0, 3.0, k)
+			var row_h: float = h / float(steps) + 1.0
+			var ry: float = y if down else y - row_h
+			draw_rect(Rect2(Vector2(x - hw - 4.0, ry).round(), Vector2(hw * 2.0 + 8.0, row_h).round()), edge)
+			draw_rect(Rect2(Vector2(x - hw, ry - (4.0 if down else -4.0) * (1.0 if i == 0 else 0.0)).round(), Vector2(hw * 2.0, row_h).round()), fill)
+
+# Brilho em volta da casa de onde a fala saiu (pulsando, na cor do chefe).
+class CellRing extends Control:
+	var rect: Rect2 = Rect2()
+	var tint: Color = Color.WHITE
+	var t: float = 0.0
+	var alpha: float = 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+	func _process(delta: float) -> void:
+		t += delta
+		queue_redraw()
+	func _draw() -> void:
+		if alpha <= 0.0 or rect.size == Vector2.ZERO:
+			return
+		var pulse: float = 0.5 + 0.5 * sin(t * 6.0)
+		var u: float = maxf(3.0, roundf(rect.size.x / 22.0))
+		for k in range(3):
+			var r: Rect2 = rect.grow(u * float(k) + u * pulse)
+			var c := Color(tint.lightened(0.3), alpha * (0.85 - 0.25 * float(k)))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, u)), c)
+			draw_rect(Rect2(r.position + Vector2(0, r.size.y - u), Vector2(r.size.x, u)), c)
+			draw_rect(Rect2(r.position, Vector2(u, r.size.y)), c)
+			draw_rect(Rect2(r.position + Vector2(r.size.x - u, 0), Vector2(u, r.size.y)), c)
+
 func setup(p_biome: String, p_law_id: String = "") -> void:
 	biome = p_biome
 	law_id = p_law_id
@@ -136,25 +209,53 @@ func _build() -> void:
 	_name_label.custom_minimum_size = Vector2(FACE_PX + 56.0, 0)
 	fv.add_child(_name_label)
 
+	_ring = CellRing.new()
+	_ring.tint = BossDialogue.boss_tint(biome)
+	_root.add_child(_ring)
+	var tint: Color = BossDialogue.boss_tint(biome)
+	_tail = BubbleTail.new()
+	_tail.edge = tint.darkened(0.15)
+	_tail.visible = false
+	_root.add_child(_tail)
 	_bubble = PanelContainer.new()
 	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Mesmo painel em pixel art do resto do jogo, tingido com a cor do chefe
-	# (verde de Musgo, dourado do Faraó).
-	var bst: StyleBox = PixelUI.make_pixel_panel(PixelUI.FUNDO_QUADRO, Color.WHITE, 10)
-	if bst is StyleBoxTexture:
-		(bst as StyleBoxTexture).modulate_color = Color.WHITE.lerp(BossDialogue.boss_tint(biome), 0.85)
+	var bst := StyleBoxFlat.new()
+	bst.bg_color = BG
+	bst.border_color = tint.darkened(0.15)
+	bst.set_border_width_all(4)
+	bst.set_content_margin_all(14.0)
+	bst.content_margin_left = MINI_FACE * 0.5 + 18.0   # o medalhão invade a borda esquerda
+	bst.content_margin_right = 20.0
 	_bubble.add_theme_stylebox_override("panel", bst)
-	_bubble.custom_minimum_size = Vector2(BUBBLE_W, 0)
 	_bubble.visible = false
 	_root.add_child(_bubble)
 	_label = Label.new()
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.add_theme_font_size_override("font_size", FONT_SIZE)
-	_label.add_theme_color_override("font_color", Color("#efe6cf"))
-	_label.custom_minimum_size = Vector2(BUBBLE_W - 28.0, 0)
+	_label.add_theme_color_override("font_color", TEXT)
+	_label.custom_minimum_size = Vector2(BUBBLE_W - MINI_FACE * 0.5 - 40.0, 0)
 	_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble.add_child(_label)
+	_tag = Label.new()
+	_tag.text = BossDialogue.boss_name(biome)
+	_tag.add_theme_font_size_override("font_size", 24)
+	_tag.add_theme_color_override("font_color", tint.lightened(0.35))
+	_tag.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.06))
+	_tag.add_theme_constant_override("outline_size", 8)
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tag.visible = false
+	_root.add_child(_tag)
+	_mini_face = GuideFaceControl.new()
+	_mini_face.fallback_tint = tint
+	_mini_face.aura = true
+	_mini_face.aura_color = tint
+	_mini_face.setup(MINI_FACE, "boss_" + biome)
+	_mini_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mini_face.pivot_offset = Vector2(MINI_FACE, MINI_FACE) / 2.0
+	_mini_face.visible = false
+	_root.add_child(_mini_face)
 
 # Entrada dramática (como a do Irmão do Guia): a tela escurece, o rosto do chefe
 # SE CHOCA no centro com clarão, onda de choque, brasas e tremor, o nome aparece
@@ -269,16 +370,11 @@ func place_near(_ref: Control = null) -> void:
 	var frame: Control = _root.get_node("Frame")
 	var y0: float = 4.0
 	var x0: float = vp.x * 0.5 + 92.0
-	var fsz: Vector2 = frame.get_combined_minimum_size()
-	var bw: float = minf(BUBBLE_W, vp.x - 100.0 - (x0 + fsz.x + 10.0))
-	_bubble.custom_minimum_size = Vector2(bw, BUBBLE_H)
-	_label.custom_minimum_size = Vector2(bw - 40.0, 0)
-	_bubble.size = Vector2(bw, BUBBLE_H)
 	frame.position = Vector2(x0, y0)
-	_bubble.position = Vector2(x0 + fsz.x + 10.0, y0 + maxf(0.0, fsz.y - BUBBLE_H))
+	# (o balão não fica mais aqui: sai da casa da ação, ver _place_bubble)
 
 # Pronuncia um evento (com ritmo). `force` ignora chance e tempo mínimo.
-func react(event: String, force: bool = false) -> void:
+func react(event: String, force: bool = false, anchor: Rect2 = Rect2()) -> void:
 	if not enabled or _root == null or intro_playing:
 		return
 	# duas capturas do mesmo lado quase juntas = captura múltipla (fala especial)
@@ -303,7 +399,7 @@ func react(event: String, force: bool = false) -> void:
 	if line == "":
 		return
 	_queued.clear()
-	say(line)
+	say(line, anchor)
 	# no começo: primeiro a personalidade, depois a fala que apresenta a lei
 	if event == "start" and (law_id != "" or start_followup != ""):
 		var law_line: String = BossDialogue.pick(biome, start_followup if start_followup != "" else "start_" + law_id)
@@ -323,9 +419,7 @@ func hush() -> void:
 	if _hide_tween != null and _hide_tween.is_valid():
 		_hide_tween.kill()
 	if _bubble != null:
-		var tw := create_tween()
-		tw.tween_property(_bubble, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(func(): _bubble.visible = false)
+		_fade_out(0.25)
 
 # Fala extra que entra depois da atual (sem interromper).
 func queue_line(text: String) -> void:
@@ -337,7 +431,19 @@ func queue_line(text: String) -> void:
 # letra varia um pouco (mais "cantado" no Faraó e no Garimpeiro, mais reto no
 # Montanhista).
 func _process(delta: float) -> void:
-	if _label == null or not _typing:
+	if _label == null:
+		return
+	# mouse em cima do balão ou da casa: o balão quase some (para ver o tabuleiro)
+	if _showing:
+		var mp: Vector2 = get_viewport().get_mouse_position()
+		var over: bool = _bubble.get_global_rect().grow(8.0).has_point(mp) or (_ring.rect.size != Vector2.ZERO and _ring.rect.has_point(mp))
+		_fade_k = move_toward(_fade_k, 0.0 if over else 1.0, delta * 6.0)
+		var a: float = lerpf(ALPHA_HOVER, ALPHA_IDLE, _fade_k)
+		_bubble.modulate.a = a
+		_tail.modulate.a = a
+		_tag.modulate.a = a
+		_mini_face.modulate.a = lerpf(0.25, 1.0, _fade_k)
+	if not _typing:
 		return
 	if _type_pause > 0.0:
 		_type_pause -= delta
@@ -370,6 +476,7 @@ func _process(delta: float) -> void:
 	if upto >= txt.length():
 		_typing = false
 		_face.talking = false
+		_mini_face.talking = false
 		_finish_line(txt)
 
 func _finish_line(text: String) -> void:
@@ -382,12 +489,70 @@ func _finish_line(text: String) -> void:
 	if not _queued.is_empty():
 		_hide_tween.tween_callback(func():
 			if not _queued.is_empty():
-				say(String(_queued.pop_front())))
+				say(String(_queued.pop_front()), _anchor if _anchor_cell else Rect2()))
 		return
-	_hide_tween.tween_property(_bubble, "modulate:a", 0.0, 0.3)
-	_hide_tween.tween_callback(func(): _bubble.visible = false)
+	_hide_tween.tween_callback(func(): _fade_out(0.3))
 
-func say(text: String) -> void:
+func _fade_out(dur: float) -> void:
+	_showing = false
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_bubble, "modulate:a", 0.0, dur)
+	tw.tween_property(_tail, "modulate:a", 0.0, dur)
+	tw.tween_property(_tag, "modulate:a", 0.0, dur)
+	tw.tween_property(_ring, "alpha", 0.0, dur)
+	# o rosto volta voando para o retrato lá em cima
+	var home: Vector2 = _face.get_global_rect().get_center() if _face != null else _mini_face.position
+	tw.tween_property(_mini_face, "position", home - Vector2(MINI_FACE, MINI_FACE) / 2.0, dur + 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_mini_face, "modulate:a", 0.0, dur + 0.15)
+	var fr: Control = _root.get_node("Frame")
+	tw.tween_property(fr, "modulate:a", 1.0, dur + 0.15)
+	tw.chain().tween_callback(func():
+		_bubble.visible = false
+		_tail.visible = false
+		_tag.visible = false
+		_mini_face.visible = false)
+
+# Posiciona o balão em cima (ou embaixo, se não couber) do retângulo de onde a
+# fala sai, centrado nele e sem sair da tela; o rabicho liga os dois.
+func _place_bubble() -> void:
+	var vp: Vector2 = get_viewport().get_visible_rect().size
+	var a: Rect2 = _anchor
+	if a.size == Vector2.ZERO:
+		_anchor_cell = false
+		# sem casa: aponta para o rosto do chefe lá em cima (é ele falando)
+		var face_r: Rect2 = (_root.get_node("Frame") as Control).get_global_rect().grow(-10.0) if _root.get_node("Frame").modulate.a > 0.0 else Rect2()
+		if face_r.size != Vector2.ZERO:
+			a = face_r
+		else:
+			a = anchor_default.call() if anchor_default.is_valid() else Rect2(Vector2(vp.x / 2.0, 170.0), Vector2(2, 2))
+	_label.custom_minimum_size = Vector2(BUBBLE_W - MINI_FACE * 0.5 - 40.0, 0)
+	_bubble.reset_size()
+	var bs: Vector2 = _bubble.get_combined_minimum_size()
+	_bubble.size = bs
+	var cx: float = a.get_center().x
+	var top_margin: float = 140.0   # mão do inimigo e placar no alto
+	var from_face: bool = not _anchor_cell
+	var y_above: float = a.position.y - TAIL_H - bs.y - 4.0
+	var down: bool = y_above >= top_margin and not from_face
+	var y: float = y_above if down else a.end.y + TAIL_H + 4.0
+	var x: float = clampf(cx - bs.x * (0.15 if from_face else 0.35), 16.0, vp.x - bs.x - 16.0)
+	_bubble.position = Vector2(x, y).round()
+	_tail.down = down
+	_tail.base_x = clampf(cx, x + 30.0, x + bs.x - 30.0)
+	_tail.base_y = (y + bs.y - 4.0) if down else (y + 4.0)
+	_tail.tip = Vector2(cx, a.position.y - 2.0) if down else Vector2(cx, a.end.y + 2.0)
+	_tail.visible = true
+	_tail.modulate.a = 1.0
+	_tail.queue_redraw()
+	_ring.rect = a if _anchor_cell else Rect2()
+	_ring.alpha = 1.0 if _anchor_cell else 0.0
+	_badge_home = _bubble.position + Vector2(0.0, bs.y * 0.5)
+	_tag.reset_size()
+	_tag.position = (_bubble.position + Vector2(MINI_FACE * 0.5 + 10.0, -_tag.get_combined_minimum_size().y + 6.0)).round()
+
+func say(text: String, anchor: Rect2 = Rect2()) -> void:
+	_anchor = anchor
+	_anchor_cell = anchor.size != Vector2.ZERO
 	var fr0: Control = _root.get_node("Frame")
 	if fr0.modulate.a < 1.0 and not intro_playing:
 		fr0.modulate.a = 1.0
@@ -400,16 +565,31 @@ func say(text: String) -> void:
 	_label.text = text
 	_label.visible_characters = 0
 	_bubble.visible = true
-	_bubble.modulate.a = 1.0
-	_bubble.pivot_offset = Vector2(0.0, BUBBLE_H * 0.5)
-	_bubble.scale = Vector2(0.8, 0.8)
+	_bubble.modulate.a = ALPHA_IDLE
+	_fade_k = 1.0
+	_place_bubble()
+	_bubble.pivot_offset = Vector2(_tail.base_x - _bubble.position.x, _bubble.size.y if _tail.down else 0.0)
+	_bubble.scale = Vector2(0.6, 0.6)
 	var pop := create_tween()
 	pop.tween_property(_bubble, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_face.talking = true
+	_mini_face.talking = true
+	_showing = true
+	_tag.visible = true
+	_tag.modulate.a = 1.0
+	# o rosto sai do retrato lá de cima e voa até o balão (o retrato apaga)
 	var fr: Control = _root.get_node("Frame")
-	fr.pivot_offset = fr.size / 2.0
-	fr.scale = Vector2(1.12, 1.12)
-	create_tween().tween_property(fr, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var from_c: Vector2 = _face.get_global_rect().get_center()
+	var was_here: bool = _mini_face.visible and _mini_face.modulate.a > 0.5
+	_mini_face.visible = true
+	_mini_face.modulate.a = 1.0
+	if not was_here:
+		_mini_face.position = from_c - Vector2(MINI_FACE, MINI_FACE) / 2.0
+	var fly := create_tween().set_parallel(true)
+	fly.tween_property(_mini_face, "position", _badge_home - Vector2(MINI_FACE, MINI_FACE) / 2.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fly.tween_property(fr, "modulate:a", 0.3, 0.2)
+	_mini_face.scale = Vector2(1.25, 1.25)
+	fly.tween_property(_mini_face, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_typing = true
 	_type_pos = 0.0
 	_type_pause = 0.0

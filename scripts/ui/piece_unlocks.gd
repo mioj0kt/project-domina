@@ -70,7 +70,7 @@ static func _text(req: Dictionary) -> String:
 	if req.has("grimorio"):
 		return "Desbloqueie %d itens no Grimório" % int(req["grimorio"])
 	if req.has("event"):
-		return "Encontre este personagem num evento (%s)" % String(req.get("where", ""))
+		return "Encontre este personagem num evento (%s)" % _event_title(String(req.get("event", "")))
 	return ""
 
 # Itens de "ele": nem aparecem (nem trancados) antes de zerar, para não estragar a surpresa.
@@ -117,7 +117,6 @@ static func _base_faces() -> Array:
 		return _faces
 	_faces.append({"id": "guide", "name": "O GUIA", "path": RETRATOS + "guide_talk.png", "frame": 32, "req": {"tutorial": true}})
 	var seen_sprites: Dictionary = {}
-	var titles: Dictionary = _event_titles()
 	for eid in EventStage.SCRIPTS.keys():
 		var sc: Dictionary = EventStage.SCRIPTS[eid]
 		var actors: Dictionary = sc.get("actors", {})
@@ -130,7 +129,7 @@ static func _base_faces() -> Array:
 			seen_sprites[spr] = true
 			var face_path: String = CENA + String(FACE_ART.get(spr, spr)) + ".png"
 			_faces.append({"id": "npc:" + spr, "name": _speaker_name(sc, key), "path": face_path, "frame": 0,
-				"req": {"event": eid, "where": titles.get(eid, eid)}})
+				"req": {"event": eid}})
 	for b in BOSS_ORDER:
 		var p: String = RETRATOS + "boss_%s_talk.png" % b
 		if ResourceLoader.exists(p):
@@ -138,6 +137,14 @@ static func _base_faces() -> Array:
 	# o Irmão: o mesmo rosto do tutorial, liberado ao derrotá-lo no Lado de Baixo
 	_faces.append({"id": "boss:irmao", "name": BossDialogue.boss_name("irmao"), "path": RETRATOS + "evil_talk.png", "frame": 32, "req": {"boss": "irmao"}})
 	return _faces
+
+# Nome do evento só quando a dica pede (montar todos os eventos para pegar os títulos
+# custava ~0,3 s e travava a tela MINHA PEÇA na primeira abertura).
+static var _titles: Dictionary = {}
+static func _event_title(eid: String) -> String:
+	if _titles.is_empty():
+		_titles = _event_titles()
+	return String(_titles.get(eid, eid))
 
 static func _event_titles() -> Dictionary:
 	var out: Dictionary = {}

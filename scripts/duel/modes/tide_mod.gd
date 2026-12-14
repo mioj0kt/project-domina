@@ -12,14 +12,13 @@ extends RefCounted
 #  - Correnteza: peça comum que termina DUAS jogadas seguidas do seu time na água é
 #    puxada uma casa na diagonal para o meio (se a casa estiver livre; nunca para as
 #    fileiras de coroação).
-#  - Poças de maré (Board.tide_pools): quem pousa numa poça a seca; se for o
-#    jogador, ganha ouro.
+#  - Cartas na garrafa (Board.tide_pools; antes eram poças de ouro): quem pousa
+#    na casa pega a garrafa e ganha uma carta aleatória na mão (os dois lados).
 #  - Nunca deixa um lado sem jogada (desfaz a correnteza se for o caso).
 
 const TIDE_INTERVAL_PLIES: int = 6
 const LEVELS: Array[int] = [0, 1, 2, 1]
-const POOL_GOLD: int = 5
-const POOLS: int = 2
+const POOLS: int = 2   # garrafas por duelo
 
 var board: Board
 var human_team: int = Board.WHITE
@@ -153,7 +152,7 @@ func _free(pos: Vector2i) -> bool:
 # {"type": "tide", "level", "rising"}.
 func advance(mover: int) -> Array:
 	var events: Array = []
-	# poças: quem do time que jogou está em cima de uma
+	# garrafas: quem do time que jogou está em cima de uma
 	for pos in board.tide_pools.keys():
 		var p: BoardPiece = board.grid[pos.y][pos.x]
 		if _is_team_piece(p) and p.owner_team == mover:

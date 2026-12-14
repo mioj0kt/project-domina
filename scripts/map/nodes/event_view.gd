@@ -1421,8 +1421,8 @@ func _draw_art_placeholder() -> void:
 		var t = float(i) / bands
 		art_layer.draw_rect(Rect2(0, t * ART_SIZE.y, ART_SIZE.x, ART_SIZE.y / bands + 1), base.darkened(0.55).lerp(base.lightened(0.1), t))
 	var font = ThemeDB.fallback_font
-	art_layer.draw_string(font, Vector2(0, ART_SIZE.y / 2.0 - 10), String(event["title"]), HORIZONTAL_ALIGNMENT_CENTER, ART_SIZE.x, 54, Color(1, 1, 1, 0.22))
-	art_layer.draw_string(font, Vector2(0, ART_SIZE.y / 2.0 + 34), "[ arte do evento: %s%s.png  -  900x405 ]" % [ART_DIR.trim_prefix("res://"), event["id"]], HORIZONTAL_ALIGNMENT_CENTER, ART_SIZE.x, 22, Color(1, 1, 1, 0.35))
+	art_layer.draw_string(font, Vector2(0, ART_SIZE.y / 2.0 - 10), Loc.t(String(event["title"])), HORIZONTAL_ALIGNMENT_CENTER, ART_SIZE.x, 54, Color(1, 1, 1, 0.22))
+	art_layer.draw_string(font, Vector2(0, ART_SIZE.y / 2.0 + 34), Loc.t("[ arte do evento: %s%s.png  -  900x405 ]" % [ART_DIR.trim_prefix("res://"), event["id"]]), HORIZONTAL_ALIGNMENT_CENTER, ART_SIZE.x, 22, Color(1, 1, 1, 0.35))
 
 # Texto longo não pode empurrar o painel para fora da tela: quebra em linhas
 # na largura do painel e, se ainda passar de MAX_TEXT_H, reduz a fonte aos poucos.
@@ -1436,7 +1436,7 @@ func _set_fit_text(label: Label, text: String, base_size: int) -> void:
 	var font: Font = label.get_theme_font("font")
 	var font_size := base_size
 	var wrapped := _wrap_text(font, text, width, font_size)
-	while font_size > MIN_TEXT_FONT and font.get_multiline_string_size(wrapped, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y > MAX_TEXT_H:
+	while font_size > MIN_TEXT_FONT and font.get_multiline_string_size(Loc.t(wrapped), HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y > MAX_TEXT_H:
 		font_size -= 2
 		wrapped = _wrap_text(font, text, width, font_size)
 	label.add_theme_font_size_override("font_size", font_size)
@@ -1448,7 +1448,7 @@ func _wrap_text(font: Font, text: String, width: float, font_size: int) -> Strin
 		var line := ""
 		for word in para.split(" "):
 			var trial := word if line == "" else line + " " + word
-			if line != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			if line != "" and font.get_string_size(Loc.t(trial), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
 				out.append(line)
 				line = word
 			else:

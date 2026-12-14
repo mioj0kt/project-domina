@@ -176,5 +176,5 @@ func _piece(tex: Texture2D, p: Vector2, d: float, label: String, col: Color, hot
 	var font: Font = ThemeDB.fallback_font
 	var ty: float = p.y + d * 0.5 + 44.0
 	for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-		draw_string(font, Vector2(p.x - 80, ty) + o, label, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 26, INK)
-	draw_string(font, Vector2(p.x - 80, ty), label, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 26, col)
+		draw_string(font, Vector2(p.x - 80, ty) + o, Loc.t(label), HORIZONTAL_ALIGNMENT_CENTER, 160.0, 26, INK)
+	draw_string(font, Vector2(p.x - 80, ty), Loc.t(label), HORIZONTAL_ALIGNMENT_CENTER, 160.0, 26, col)

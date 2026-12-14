@@ -38,6 +38,7 @@ func _setup_card_root(card_size: Vector2) -> void:
 	# +metade (canto inferior direito), e a rotação/flip giravam em torno dele.
 	card_root.pivot_offset = Vector2.ZERO
 	card_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_root.theme = _no_shadow_theme()   # a carta já tem o próprio destaque de texto
 	add_child(card_root)
 	set_process(idle_float)
 	mouse_entered.connect(tilt_begin)
@@ -268,7 +269,11 @@ const _TEXT_FACE_VBOX_SEPARATION: float = 8.0
 const _TEXT_FACE_DESC_BOX_MARGIN: float = 6.0
 const _TEXT_FACE_DESC_INSET_H: float = 8.0
 const _TEXT_FACE_DESC_INSET_V: float = 10.0
-const _DESC_FONT_PATH: String = "res://assets/fonts/m5x7.ttf"
+# Leis e Cartas usam a Domina Serifa Grossa (o resto do jogo usa a Domina Serifa, do tema).
+const _DESC_FONT_PATH: String = "res://assets/fonts/domina_serifa_grossa.ttf"
+# O nome no banner é pequeno: na grossa ele embola. Vai na Domina Serifa com o
+# "negrito" de cópia deslocada, que dá o mesmo peso e continua legível.
+const _TITLE_FONT_PATH: String = "res://assets/fonts/domina_serifa.ttf"
 const _FRONT_TEXTURE_PATH: String = "res://assets/sprites/ui/front_parchment.png"
 const _PAPER_INSET: float = 8.0
 
@@ -389,6 +394,7 @@ func _build_text_face(card_size: Vector2, title_text: String, description_text: 
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_override("font", load(_TITLE_FONT_PATH))
 	title.add_theme_font_size_override("font_size", int(22 * scale_factor))
 	title.add_theme_color_override("font_color", title_color)
 	title.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 1.0))
@@ -442,6 +448,7 @@ func _build_text_face(card_size: Vector2, title_text: String, description_text: 
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	desc.add_theme_font_override("font", load(_DESC_FONT_PATH))
 	desc.add_theme_font_size_override("font_size", int(19 * scale_factor))
 	desc.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
 	desc.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 1.0))
@@ -476,12 +483,28 @@ func _build_text_face(card_size: Vector2, title_text: String, description_text: 
 
 	return wrapper
 
-# Y do topo do Label para que as MAIÚSCULAS (altura ~5/7 do corpo na m5x7)
+# Y do topo do Label para que as MAIÚSCULAS (altura ~5/7 do corpo nas fontes Domina)
 # fiquem centradas verticalmente numa faixa de altura h. Centralizar pelo
 # get_height() deixava o texto alto demais (o espaço dos descendentes fica
 # embaixo da linha).
+# Maiúscula acentuada (Á, Ê, Ç...) precisa de folga em cima para o acento não ser cortado.
+# Sem a sombra global de texto (SettingsMenu._setup_text_shadow) dentro das cartas.
+static var _no_shadow: Theme
+static func _no_shadow_theme() -> Theme:
+	if _no_shadow == null:
+		_no_shadow = Theme.new()
+		for t in ["Label", "RichTextLabel"]:
+			_no_shadow.set_color("font_shadow_color", t, Color(0, 0, 0, 0))
+	return _no_shadow
+
+static func _has_accent(t: String) -> bool:
+	for ch in "ÁÀÂÃÉÊÍÓÔÕÚÜÇ":
+		if t.contains(ch):
+			return true
+	return false
+
 func _caps_center_y(font: Font, fs: int, h: float) -> float:
-	var cap_h: float = fs * 5.0 / 7.0
+	var cap_h: float = fs * SettingsMenu.font_mult(font) * 7.0 / 16.0   # maiúscula: 7 px num em de 16 (fontes Domina)
 	return floor(h * 0.5 - font.get_ascent(fs) + cap_h * 0.5)
 
 func _maybe_start_description_scroll(desc: Label, available_width: float, available_height: float) -> void:
@@ -505,7 +528,7 @@ func _maybe_start_description_scroll(desc: Label, available_width: float, availa
 	if font_size <= 0:
 		font_size = 15
 
-	var content_height = font.get_multiline_string_size(desc.text, HORIZONTAL_ALIGNMENT_CENTER, available_width, font_size).y
+	var content_height = font.get_multiline_string_size(Loc.t(desc.text), HORIZONTAL_ALIGNMENT_CENTER, available_width, font_size).y
 	var scroll_distance = content_height - available_height
 
 	if scroll_distance <= 2.0:

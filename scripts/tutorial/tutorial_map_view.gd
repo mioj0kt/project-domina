@@ -413,9 +413,9 @@ func _draw_overlay() -> void:
 	var tip = top + Vector2(0, bob)
 	overlay.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-16, -22), tip + Vector2(16, -22)]), Color(1.0, 0.85, 0.3))
 	var txt = "PRÓXIMA LIÇÃO"
-	var w = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-	overlay.draw_string_outline(font, tip + Vector2(-w / 2.0, -32), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 7, Color(0.04, 0.05, 0.08))
-	overlay.draw_string(font, tip + Vector2(-w / 2.0, -32), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.9, 0.5))
+	var w = font.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+	overlay.draw_string_outline(font, tip + Vector2(-w / 2.0, -32), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 7, Color(0.04, 0.05, 0.08))
+	overlay.draw_string(font, tip + Vector2(-w / 2.0, -32), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(1.0, 0.9, 0.5))
 
 # ---------------------------------------------------------------------------
 # Estado visual (mesmas regras de arte do mapa real)

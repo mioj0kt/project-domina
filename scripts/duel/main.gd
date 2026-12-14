@@ -140,7 +140,9 @@ func _ready() -> void:
 	PieceSkin.human_team = Board.WHITE
 	versus = VersusMatch.active and NetSession.active()
 	# Visual do adversário deste duelo: clássico na maioria, temático do bioma às vezes.
-	if TutorialManager.is_active or versus:
+	if versus:
+		VersusMatch.apply_enemy_skin()   # a peça que o adversário escolheu
+	elif TutorialManager.is_active:
 		PieceSkin.reset_enemy()
 	else:
 		PieceSkin.roll_enemy(RunManager.map_biome)
@@ -166,6 +168,11 @@ func _ready() -> void:
 	if RunManager.current_node_storm and not TutorialManager.is_active:
 		_apply_sandstorm()
 	current_duel = _create_duel(node_type)
+	# Duelo Forte: o desafio deste nó (mostrado no mapa).
+	if current_duel is DuelHard and not TutorialManager.is_active and RunManager.current_node_challenge != "":
+		var ch := DuelChallenge.new()
+		ch.setup(RunManager.current_node_challenge, active_size)
+		(current_duel as DuelHard).challenge = ch
 	_setup_board(active_size, node_type)
 	_setup_enemy_side()
 	_rebuild_duel_pipeline()
@@ -202,6 +209,12 @@ func _exit_tree() -> void:
 	PieceSkin.reset_enemy()
 	if RunManager.rules_updated.is_connected(_on_run_rules_updated):
 		RunManager.rules_updated.disconnect(_on_run_rules_updated)
+
+# Desafio do Duelo Forte (null nos outros duelos).
+func duel_challenge() -> DuelChallenge:
+	if current_duel is DuelHard:
+		return (current_duel as DuelHard).challenge
+	return null
 
 func _create_duel(node_type: int) -> DuelBase:
 	if versus:
@@ -720,7 +733,10 @@ func law_duel_of(cls) -> DuelBase:
 # 2ª Lei do Irmão), senão o modo do duelo (tempestade de areia etc.).
 func fog_duel() -> DuelBase:
 	var owl = law_duel_with(DuelBoss.LAW_OWL)
-	return owl if owl != null else current_duel
+	if owl != null:
+		return owl
+	var fog = law_duel_with(DuelBossCosta.LAW_FOG)   # Vultos na Neblina, do Faroleiro (pode ser a 2ª Lei do Irmão)
+	return fog if fog != null else current_duel
 
 # O modo ativo que tem aquela Lei (ids de Lei são únicos entre os chefes), ou null.
 func law_duel_with(law: String) -> DuelBase:
@@ -829,6 +845,10 @@ func _setup_ui() -> void:
 
 	enemy_hud_bar = EnemyHudBar.new()
 	ui_layer.add_child(enemy_hud_bar)
+	if duel_challenge() != null:
+		var chip := ChallengeChip.new()
+		ui_layer.add_child(chip)
+		chip.setup(duel_challenge(), RunManager.current_board_size)
 	enemy_hud_bar.refresh(_enemy_rules)
 	enemy_hud_bar.align_board_with(hud_bar.law_board)
 
@@ -851,6 +871,7 @@ func _setup_ui() -> void:
 			boss_banter.start_followup = "copy_" + String(irmao.current_biomes()[0])
 			boss_banter.start_followup2 = "copy_" + String(irmao.current_biomes()[1])
 		boss_banter.place_near.call_deferred(enemy_hud_bar.law_board)
+		boss_banter.anchor_default = banter_default_anchor
 
 	tile_hover_view = BoardTileHoverView.new()
 	ui_layer.add_child(tile_hover_view)
@@ -932,6 +953,8 @@ func _setup_controllers() -> void:
 	action_cards = ActionCardController.new()
 	add_child(action_cards)
 	action_cards.setup(self, hud_bar)
+	if duel_challenge() != null and action_cards.card_deck_mgr != null:
+		action_cards.card_deck_mgr.card_played.connect(func(_c): duel_challenge().on_card_played())
 
 	turn_controller = DuelTurnController.new()
 	add_child(turn_controller)
@@ -1165,12 +1188,28 @@ func _get_common_piece_positions(team: int) -> Array[Vector2i]:
 	return positions
 
 # O Chefe comenta (se este duelo for de Chefe). Sem efeito nos outros duelos.
-func boss_say(event: String, force: bool = false) -> void:
+# `at` = casa de onde a fala sai (o balão aponta para ela). Sem casa: promoções
+# usam a peça que acabou de mexer; o resto sai da borda de cima do tabuleiro.
+func boss_say(event: String, force: bool = false, at: Vector2i = Vector2i(-1, -1)) -> void:
 	if ele_mode:
 		ele_say(event, force)
 		return
 	if boss_banter != null and is_instance_valid(boss_banter):
-		boss_banter.react(event, force)
+		if at.x < 0 and event.begins_with("promote_") and board != null and board.last_moved_piece != null:
+			at = board.find_piece(board.last_moved_piece)
+		boss_banter.react(event, force, cell_screen_rect(at))
+
+# Retângulo da casa na tela (Rect2() se a casa não existir).
+func cell_screen_rect(cell: Vector2i) -> Rect2:
+	if board == null or cell.x < 0 or cell.y < 0 or cell.x >= board.cols or cell.y >= board.rows:
+		return Rect2()
+	return Rect2(board_offset + Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
+
+# De onde sai a fala que não tem casa: o meio da borda de cima do tabuleiro.
+func banter_default_anchor() -> Rect2:
+	if board == null:
+		return Rect2(Vector2(get_viewport().get_visible_rect().size.x / 2.0, 160.0), Vector2(1, 1))
+	return Rect2(board_offset + Vector2(board.cols * cell_size / 2.0 - 1.0, 0.0), Vector2(2.0, 2.0))
 
 # Falas de virada: o chefe ou o jogador ficou com 3 peças ou menos (uma vez cada).
 var _said_low: Dictionary = {}
@@ -1206,15 +1245,18 @@ func _tick_boss_idle(delta: float) -> void:
 		boss_say("idle", true)
 
 func _on_board_piece_destroyed(grid_pos: Vector2i, destroyed_piece: BoardPiece) -> void:
+	if duel_challenge() != null and destroyed_piece != null and not destroyed_piece.is_tree:
+		duel_challenge().on_piece_lost(destroyed_piece.owner_team == human_team, destroyed_piece.is_king)
 	# Perdeu uma peça por QUALQUER causa (captura, carta como Duelo de Sorte,
 	# Cara ou Coroa Triplo...): libera cartas de "perdeu uma peça" (Retaliação).
 	if destroyed_piece != null and not destroyed_piece.is_tree and destroyed_piece.owner_team == human_team:
 		lost_piece_last_enemy_turn = true
 	if destroyed_piece != null and not is_game_over:
-		boss_say("piece_lost" if destroyed_piece.owner_team == ai_team else "capture_boss")
+		boss_say("piece_lost" if destroyed_piece.owner_team == ai_team else "capture_boss", false, grid_pos)
 		_check_low_pieces.call_deferred()
 	var piece_center = board_offset + Vector2(grid_pos.x * cell_size + cell_size / 2.0, grid_pos.y * cell_size + cell_size / 2.0)
 	piece_shatter_view.shatter_piece(piece_center, destroyed_piece, cell_size)
+	board_renderer.life.shake_around(grid_pos)
 
 func _on_board_capture_prevented(grid_pos: Vector2i, _piece: BoardPiece) -> void:
 	Sfx.play("bloqueio")
@@ -1264,6 +1306,10 @@ func _on_rule_fired_for_team(rule_id: String, team: int) -> void:
 
 func _on_game_over_action(won: bool) -> void:
 	game_over_modal.visible = false
+
+	# Mini Run do VERSUS: derrota ou o último chefe encerram a run (vai pra espera).
+	if VersusRun.active and not versus and VersusRun.on_duel_over(won):
+		return
 
 	if TutorialManager.is_active:
 		TutorialManager.last_duel_won = won
@@ -1321,12 +1367,17 @@ func _on_game_over_action(won: bool) -> void:
 		_go_run_over()
 		return
 
-	# Tempestade de areia: duelo comum dá a escolha de LEI (como um duelo forte);
-	# duelo forte dá a Lei E depois a Carta.
+	# Tempestade de areia: duelo comum dá a escolha de LEI.
+	# Duelo Forte: sempre dá a Carta; cumprir o DESAFIO (ou a tempestade) dá também a
+	# escolha de Lei, antes da Carta.
 	var storm: bool = current_duel != null and current_duel.is_hazard()
 	if RunManager.current_node_type == MapNode.NodeType.DueloForte:
-		_storm_card_after_law = storm
-		rule_reward_modal.open_reward_draft()
+		var hard_ok: bool = current_duel is DuelHard and (current_duel as DuelHard).challenge_ok
+		if hard_ok or storm:
+			_storm_card_after_law = true
+			rule_reward_modal.open_reward_draft()
+		else:
+			action_card_reward_modal.prompt_reward()
 	elif storm:
 		rule_reward_modal.open_reward_draft()
 	else:
@@ -1561,11 +1612,14 @@ func debug_toggle_rule(rule_id: String, make_rule: Callable) -> void:
 	else:
 		RunManager.add_rule(make_rule.call())
 
-# Juice do duelo. Movimento: duas lufadas de poeira no pouso. Captura: só o
+# Juice do duelo. Movimento: só o "tum" da peça, sem partículas. Captura: só o
 # impacto aqui (poeira, tremor curto e hit-stop); a explosão em si vem da peça
 # se despedaçando, sem clarão nem anéis.
 func _on_piece_landed(center: Vector2, is_capture: bool) -> void:
 	Sfx.play("captura" if is_capture else "mover")
+	# "tum" do pouso (a peça encolhe e volta), sem partículas
+	var lp := Vector2i(floori((center.x - board_offset.x) / cell_size), floori((center.y - board_offset.y) / cell_size))
+	board_renderer.life.landed(lp)
 	# Movimento comum: sem partículas, anel, clarão ou tremor.
 	if not is_capture:
 		return
@@ -1626,7 +1680,7 @@ func show_versus_result(won: bool, detail: String = "") -> void:
 	title.add_theme_constant_override("outline_size", 10)
 	v.add_child(title)
 	var sub := Label.new()
-	sub.text = detail if detail != "" else ("Você venceu o duelo." if won else "O adversário venceu o duelo.")
+	sub.text = detail if detail != "" else ("Você venceu %s." % VersusMatch.opp_name if won else "%s venceu o duelo." % VersusMatch.opp_name)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 24)

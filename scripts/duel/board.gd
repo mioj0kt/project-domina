@@ -101,6 +101,7 @@ func clear_law_state() -> void:
 			p.polar_shield = false
 			p.anchored = false
 			p.pinched = false
+			p.stunned = false
 			p.clocked = false
 			p.dazzled = false
 			p.rooted_turns = 0
@@ -288,7 +289,7 @@ var snow_tiles: Dictionary = {}
 var ember_tiles: Dictionary = {}
 var lava_tiles: Dictionary = {}
 # Costa do Farol (TideMod): casas alagadas pela maré (peça comum ali não captura)
-# e poças de maré (dão ouro a quem pisa). Arquivo das Horas (GearMod): a ampulheta.
+# e cartas na garrafa (tide_pools: quem pisa ganha uma carta). Arquivo das Horas (GearMod): a ampulheta.
 var tide_water: Dictionary = {}
 var tide_pools: Dictionary = {}
 var hourglass_tiles: Dictionary = {}
@@ -503,6 +504,7 @@ func tick_piece_effects(team: int) -> Array:
 			if p.rooted_turns == 0:
 				p.winded = false
 				p.pinched = false
+				p.stunned = false
 				p.clocked = false
 			if p.buoy_turns > 0:
 				p.buoy_turns -= 1
@@ -829,7 +831,6 @@ func get_piece_captures(r: int, c: int) -> Array:
 
 	var can_hop_allies: bool = (rule_pipeline != null and rule_pipeline.can_hop_allies(piece_obj, human_team_color))
 	var has_power_center = rule_pipeline != null and rule_pipeline.has_rule("power_center")
-	var has_iron_crown = rule_pipeline != null and rule_pipeline.has_rule("iron_crown")
 
 	# Alcance de salto (1 = peça adjacente). Leis como Sangue e Fúria Vingativa
 	# aumentam: o inimigo pode estar a até `reach` casas na diagonal, com o
@@ -875,10 +876,6 @@ func get_piece_captures(r: int, c: int) -> Array:
 					break
 				# Validação RulePowerCenter: Alvo aliado no centro imune a peças inimigas comuns
 				if has_power_center and target.owner_team == human_team_color and is_center_tile(cap_r, cap_c) and not is_king:
-					break
-
-				# Validação RuleIronCrown: Damas inimigas imunes a peças não-damas
-				if has_iron_crown and target.owner_team != human_team_color and target.is_king and not is_king:
 					break
 
 				var cap_move := {
@@ -983,6 +980,7 @@ func get_piece_moves(r: int, c: int) -> Array:
 	_append_vine_moves(r, c, piece_obj, directions, moves)
 	_append_bridge_moves(r, c, piece_obj, directions, moves)
 	_append_retreat_hops(r, c, piece_obj, moves)
+	_append_side_steps(r, c, piece_obj, moves)
 	return moves
 
 # Lei da Ponte de Recuo: peça comum recua UMA vez em linha reta, 2 casas para
@@ -1000,6 +998,21 @@ func _append_retreat_hops(r: int, c: int, piece_obj: BoardPiece, moves: Array) -
 		if m["to"] == dest:
 			return
 	moves.append({"from": Vector2i(c, r), "to": dest, "is_capture": false, "captured": Vector2i(-1, -1), "via_bridge": true, "retreat_hop": true})
+
+# Lei do Desvio: peça comum anda UMA vez 2 casas para o lado, na mesma fileira
+# (por cima da casa clara do meio). Uma vez por peça.
+func _append_side_steps(r: int, c: int, piece_obj: BoardPiece, moves: Array) -> void:
+	if piece_obj.is_king or piece_obj.side_step_used or rule_pipeline == null:
+		return
+	if not rule_pipeline.can_side_step(piece_obj, human_team_color):
+		return
+	for dx in [-2, 2]:
+		var dest := Vector2i(c + dx, r)
+		if not is_valid_pos(dest.y, dest.x) or grid[dest.y][dest.x] != EMPTY or scorched_tiles.has(dest):
+			continue
+		if moves.any(func(m): return m["to"] == dest):
+			continue
+		moves.append({"from": Vector2i(c, r), "to": dest, "is_capture": false, "captured": Vector2i(-1, -1), "side_step": true})
 
 # Cipós: a peça ao lado de um cipó (casa clara) atravessa em linha reta até a casa
 # escura do outro lado. Na horizontal vale sempre; na vertical, ir "para trás"
@@ -1220,6 +1233,8 @@ func make_move(move_dict: Dictionary) -> bool:
 		last_moved_piece = piece
 	if move_dict.get("retreat_hop", false):
 		piece.back_hop_used = true
+	if move_dict.get("side_step", false):
+		piece.side_step_used = true
 
 	if _protected_piece != null and piece.owner_team != _protected_attacker_team:
 		_protected_piece = null

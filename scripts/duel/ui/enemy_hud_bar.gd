@@ -18,6 +18,7 @@ var deck_mgr_ref: CardDeckManager
 var draw_deck_stack: Control
 var discard_deck_stack: Control
 var _discard_widget: Control
+var _draw_widget: Control
 var _piles_row: Control
 var _viewer: CanvasLayer
 var _viewer_grid: GridContainer
@@ -155,7 +156,9 @@ func _build_side_panel() -> void:
 	side_container.add_child(piles_hbox)
 	_piles_row = piles_hbox
 
-	var draw_pile_widget = _create_pile_display()
+	# selo do monte de compra: o mesmo ícone do monte do jogador, avermelhado
+	var draw_pile_widget = _create_pile_display("icone_deck")
+	_draw_widget = draw_pile_widget
 	piles_hbox.add_child(draw_pile_widget)
 	draw_deck_stack = draw_pile_widget.get_node("StackContainer")
 
@@ -216,6 +219,8 @@ func update_pile_visual_stacks() -> void:
 		discard_deck_stack.add_child(_create_discard_card_face(card_ref, i * -3.0))
 	if _discard_widget != null and _discard_widget.has_node("Badge"):
 		_discard_widget.get_node("Badge").visible = discard_count > 0
+	if _draw_widget != null and _draw_widget.has_node("Badge"):
+		_draw_widget.get_node("Badge").visible = draw_count > 0
 
 # Verso da carta real (sprite se existir pra essa raridade, senão o mesmo
 # fallback procedural) — mesmo padrão que a HUD do jogador usa. Como é

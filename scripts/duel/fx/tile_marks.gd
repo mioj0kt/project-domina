@@ -90,14 +90,14 @@ static func tiles_for_rule(rule_id: String, board: Board, host) -> Array:
 				for c in range(board.cols):
 					if board.is_center_tile(r, c):
 						out.append(Vector2i(c, r))
-		"trail", "poison", "inferno":
+		"trail", "inferno":
 			out.append_array(board.fire_tiles.keys())
 		# ---- Leis que mexem em peças: acende as peças afetadas
 		"shield", "mourning":
 			out = _pieces(board, func(p): return p.shield_turns > 0)
 		"short_fuse":
 			out = _pieces(board, func(p): return p.fuse)
-		"iron_crown", "golden_queen", "ascension_law":
+		"golden_queen", "ascension_law":
 			out = _pieces(board, func(p): return p.is_king)
 		# ---- Floresta
 		"frog_devourer":
@@ -184,6 +184,15 @@ static func tiles_for_rule(rule_id: String, board: Board, host) -> Array:
 			out = _pieces(board, func(p): return p.anchored)
 		"crabs":
 			out = _pieces(board, func(p): return p.is_crab or p.pinched)
+		"storm":
+			out = _pieces(board, func(p): return p.stunned)
+			if duel is DuelBossCosta:
+				out.append_array(duel.storm_area())
+		"fog_beam":
+			if duel is DuelBossCosta:
+				for row in duel.beam_rows():
+					for c in range(board.cols):
+						out.append(Vector2i(c, int(row)))
 		# ---- Arquivo
 		"page_turn":
 			if duel is DuelBossArquivo:

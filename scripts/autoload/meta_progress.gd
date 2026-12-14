@@ -97,6 +97,11 @@ var run_discoveries: Array = []   # [{name, coroas}] da run, para o resumo
 # {won, duels, strong, boss, total, before, after, gold, laws, cards}
 var last_summary: Dictionary = {}
 
+# Mini Run do VERSUS: o jogo roda uma run descartável. Nada vai pro disco, nada
+# é desbloqueado; no fim VersusRun chama load_data() para desfazer o que mudou
+# na memória.
+var sandbox: bool = false
+
 func _ready() -> void:
 	load_data()
 
@@ -137,6 +142,8 @@ func load_data() -> void:
 	_sanitize()
 
 func save_data() -> void:
+	if sandbox:
+		return
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "coroas", _coroas)
 	cfg.set_value("meta", "unlocked_rules", unlocked_rules)
@@ -499,7 +506,7 @@ const BOSS_LEFTOVER_COROAS: int = 8
 ## Cartas ainda bloqueadas (entram no Grimório e já podem aparecer nesta run).
 ## Devolve {biome, rules, cards, coroas} ou {} se não for a 1ª vez.
 func claim_boss_first_win(biome: String) -> Dictionary:
-	if _tutorial_on() or biome == "" or defeated_bosses.has(biome):
+	if _tutorial_on() or sandbox or biome == "" or defeated_bosses.has(biome):
 		return {}
 	defeated_bosses.append(biome)
 	var rules: Array = _pick_unlocks(true, BOSS_FIRST_RULES, biome)
@@ -588,7 +595,7 @@ func mark_taken(is_rule: bool, id: String) -> void:
 ## [{name, coroas, rule}] do que foi descoberto agora.
 func register_discoveries(rules: Array, cards: Array) -> Array:
 	var found: Array = []
-	if _tutorial_on():
+	if _tutorial_on() or sandbox:
 		return found
 	for r in rules:
 		if r == null or STARTER_RULES.has(r.id) or not unlocked_rules.has(r.id) or won_rules.has(r.id):
@@ -638,6 +645,8 @@ func _snapshot_names(items: Array) -> Array:
 # (não paga duas vezes). `won` = a run terminou com o Chefe derrotado.
 # `ends_run`: false ao ABANDONAR a run (paga o que rendeu, mas não abre o Grimório).
 func settle_run(won: bool = false, ends_run: bool = true) -> int:
+	if sandbox:
+		return 0
 	RunSave.clear()   # a run acabou (ou foi abandonada): não há mais o que continuar
 	var amount := preview_run_coroas()
 	last_summary = {

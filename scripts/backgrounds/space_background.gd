@@ -88,9 +88,9 @@ const BIOME_SKY: Dictionary = {
 		"b": [Color(0.40, 0.28, 0.32, 0.04), Color(0.45, 0.32, 0.36, 0.07), Color(0.55, 0.40, 0.42, 0.10)],
 		"stars": [Color("#efe6cf"), Color("#ffe08a"), Color("#ffa53a"), Color("#f0662a"), Color("#b8aeab")],
 	},
-	# Costa do Farol: fim de tarde (lilás no alto, coral no horizonte).
+	# Costa do Farol: espaço no alto, fim de tarde no horizonte (mar embaixo).
 	"costa": {
-		"top": Color("#1b1a33"), "bottom": Color("#4a2f3f"),
+		"top": Color("#17162e"), "bottom": Color("#f6b88a"),
 		"a": [Color(0.94, 0.55, 0.36, 0.05), Color(0.95, 0.58, 0.38, 0.09), Color(0.98, 0.68, 0.42, 0.13)],
 		"b": [Color(0.45, 0.78, 0.78, 0.03), Color(0.48, 0.80, 0.80, 0.06), Color(0.55, 0.86, 0.84, 0.09)],
 		"stars": [Color("#efe6cf"), Color("#f5d070"), Color("#f0a060"), Color("#bfe6e0"), Color("#b79cf0")],
@@ -132,6 +132,11 @@ func _ready() -> void:
 	var grad = Gradient.new()
 	grad.set_color(0, BIOME_SKY[biome]["top"] if BIOME_SKY.has(biome) else SKY_TOP)
 	grad.set_color(1, BIOME_SKY[biome]["bottom"] if BIOME_SKY.has(biome) else SKY_BOTTOM)
+	if biome == "costa":
+		# Costa: espaço no alto clareando até um horizonte de praia no fim de tarde
+		# (o mar fica lá embaixo, desenhado em _draw_costa_sea)
+		for pt in COSTA_SKY:
+			grad.add_point(pt[0], pt[1])
 	var gtex = GradientTexture2D.new()
 	gtex.gradient = grad
 	gtex.fill_from = Vector2(0, 0)
@@ -154,6 +159,8 @@ func _ready() -> void:
 	neb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	neb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	neb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if biome == "costa":
+		neb.modulate = Color(1, 1, 1, 0.7)
 	add_child(neb)
 
 	# 3. Estrelas.
@@ -169,6 +176,11 @@ func _ready() -> void:
 				"rate": rng.randf_range(0.6, 2.4),
 				"cross": li == 2 and rng.randf() < 0.45,
 			})
+	if biome == "costa":
+		# estrelas só na metade de cima, sumindo conforme o céu clareia
+		_stars = _stars.filter(func(st): return float(st["y"]) < 0.5)
+		for st in _stars:
+			st["fade"] = clampf((0.5 - float(st["y"])) / 0.25, 0.0, 1.0)
 	_canvas = Node2D.new()
 	_canvas.draw.connect(_draw_stars)
 	add_child(_canvas)
@@ -342,7 +354,7 @@ func _draw_stars() -> void:
 		var tw: float = 0.5 + 0.5 * sin(_t * s["rate"] + s["phase"])
 		# Cintilação em degraus (pixel art): 3 níveis de brilho.
 		tw = floor(tw * 3.0) / 3.0
-		var a: float = float(L["alpha"]) * (0.35 + 0.65 * tw)
+		var a: float = float(L["alpha"]) * (0.35 + 0.65 * tw) * float(s.get("fade", 1.0))
 		var c: Color = s["color"]
 		c.a = a
 		var p = Vector2(floor(x), floor(y))
@@ -456,7 +468,7 @@ func _build_floaters(_fixed_rng: RandomNumberGenerator) -> void:
 		spr.modulate = Color(t, t, t, 1.0 * floater_alpha)
 		add_child(spr)
 		_floaters.append({
-			"node": spr, "x": clampf(item.x + rng.randf_range(-0.07, 0.07), 0.02, 0.98) * vp.x, "y": clampf(item.y + rng.randf_range(-0.09, 0.09), 0.04, 0.96) * vp.y,
+			"node": spr, "x": clampf(item.x + rng.randf_range(-0.07, 0.07), 0.02, 0.98) * vp.x, "y": _floater_y(clampf(item.y + rng.randf_range(-0.09, 0.09), 0.04, 0.96)) * vp.y,
 			"vx": float(d["speed"]) * (1.0 if rng.randf() < 0.5 else -1.0),
 			"vy": 0.0, "phase": rng.randf() * TAU, "bob": float(d["bob"]), "flip": false, "island": true,
 		})
@@ -474,11 +486,15 @@ func _build_floaters(_fixed_rng: RandomNumberGenerator) -> void:
 		spr.modulate = Color(t, t, t, 0.9 * floater_alpha)
 		add_child(spr)
 		_floaters.append({
-			"node": spr, "x": rng.randf() * vp.x, "y": rng.randf() * vp.y,
-			"vx": rng.randf_range(-22.0, 22.0), "vy": rng.randf_range(-10.0, 10.0),
+			"node": spr, "x": rng.randf() * vp.x, "y": _floater_y(rng.randf()) * vp.y,
+			"vx": rng.randf_range(-22.0, 22.0), "vy": 0.0 if biome == "costa" else rng.randf_range(-10.0, 10.0),
 			"phase": rng.randf() * TAU, "bob": rng.randf_range(5.0, 12.0),
 			"flip": rng.randf() < 0.4, "island": false, "base_scale": sc,
 		})
+
+# Costa: o que flutua fica no alto (entre 3% e 48% da tela), longe do mar.
+func _floater_y(f: float) -> float:
+	return 0.03 + f * 0.45 if biome == "costa" else f
 
 # Texturas liberadas, separadas por grupo: [[menu...], [floresta...], ...]
 func _available_islands() -> Array:
@@ -680,12 +696,16 @@ func _draw_caldeira_smoke() -> void:
 # (assets/sprites/mapa/fundo/arquivo/): peças paradas + coisas cruzando a tela.
 # ---------------------------------------------------------------------------
 const COSTA_SKY_DIR := "res://assets/sprites/mapa/ceu/costa/"
+const COSTA_SKY: Array = [[0.30, Color("2c2f58")], [0.50, Color("5a6a9c")], [0.64, Color("b98fa6")]]
+const COSTA_HORIZON: float = 0.72    # linha do mar (fração da altura da tela)
+const COSTA_SEA: Array = [Color("f0b48c"), Color("c99a94"), Color("8f8aa0"), Color("5f7a92"), Color("3f6680"), Color("2d4f6a"), Color("233e58")]
 const ARQUIVO_SKY_DIR := "res://assets/sprites/mapa/fundo/arquivo/"
 var _drift_fx: Node2D = null
 var _drift_static: Array = []   # [Texture2D, pos (frações), escala, alpha]
 var _drift_movers: Array = []   # [[Texture2D...frames], y, velocidade (fração/s), atraso, escala, dir, bob, alpha]
 var _drift_gears: Array = []    # [Texture2D, pos (frações), escala, giro rad/s]
 var _drift_dust: Array = []     # [x, y, vel, fase]
+var _costa_sun: bool = false
 
 func _sky_tex(dir: String, n: String) -> Texture2D:
 	var p: String = dir + n + ".png"
@@ -697,10 +717,9 @@ func _build_drift_sky(rng: RandomNumberGenerator) -> void:
 	_drift_fx.draw.connect(_draw_drift_sky)
 	add_child(_drift_fx)
 	if biome == "costa":
-		var sun := _sky_tex(COSTA_SKY_DIR, "sol_baixo")
-		if sun != null:
-			# na lateral direita, fora do tabuleiro (no meio embaixo ficava escondido atrás do mapa)
-			_drift_static.append([sun, Vector2(0.905, 0.66), 6.0, 0.95])
+		# sol inteiro e redondo, longe (não há horizonte entre as ilhas): na lateral
+		# direita, fora do tabuleiro; as ilhas e as nuvens passam na frente dele
+		_costa_sun = true
 		for i in range(6):
 			var c := _sky_tex(COSTA_SKY_DIR, "nuvem_%d" % (i % 3 + 1))
 			if c != null:
@@ -710,7 +729,8 @@ func _build_drift_sky(rng: RandomNumberGenerator) -> void:
 			var a := _sky_tex(COSTA_SKY_DIR, "gaivota_%d_a" % k)
 			var b := _sky_tex(COSTA_SKY_DIR, "gaivota_%d_b" % k)
 			if a != null and b != null:
-				_drift_movers.append([[a, b], rng.randf_range(0.1, 0.6), rng.randf_range(0.03, 0.06), rng.randf() * 30.0, 3.0, -1.0 if i % 2 == 0 else 1.0, 10.0, 0.9])
+				# rente ao mar: um pouco acima da linha d'água e algumas já sobre ela
+				_drift_movers.append([[a, b], rng.randf_range(COSTA_HORIZON - 0.10, COSTA_HORIZON + 0.08), rng.randf_range(0.03, 0.06), rng.randf() * 30.0, 3.0, -1.0 if i % 2 == 0 else 1.0, 8.0, 0.9])
 	else:
 		for i in range(2):
 			var w := _sky_tex(ARQUIVO_SKY_DIR, "janela_%d" % (i + 1))
@@ -727,8 +747,95 @@ func _build_drift_sky(rng: RandomNumberGenerator) -> void:
 		for i in range(60):
 			_drift_dust.append([rng.randf(), rng.randf(), rng.randf_range(4.0, 12.0), rng.randf() * TAU])
 
+# Mar da Costa lá embaixo: faixas cada vez mais altas (perspectiva), cristas de
+# espuma andando, a linha do horizonte dourada e o reflexo do sol tremendo.
+func _draw_costa_sea(vp: Vector2) -> void:
+	var u: float = 4.0
+	var H: float = round(vp.y * COSTA_HORIZON / u) * u
+	var cols: Array = COSTA_SEA
+	var y: float = H
+	var hgt: float = u
+	var i: int = 0
+	while y < vp.y:
+		var c: Color = cols[mini(i, cols.size() - 1)]
+		_drift_fx.draw_rect(Rect2(0, y, vp.x, hgt + 1), c)
+		# cristas: tracinhos de espuma andando devagar
+		var n: int = 14 + i * 3
+		for k in range(n):
+			var sp: float = 6.0 + i * 3.0
+			var x: float = fposmod(k * 137.0 * (1.0 + i * 0.13) + _t * sp * (1.0 if k % 2 == 0 else -0.6), vp.x + 60.0) - 30.0
+			var w: float = round((8.0 + (k * 7 % 5) * 4.0 + i * 3.0) / u) * u
+			var a: float = 0.35 + 0.25 * sin(_t * 1.3 + k)
+			var fc: Color = Color(1.0, 0.86, 0.72, a) if i < 3 else Color(0.95, 0.7, 0.62, a * 0.8)
+			_drift_fx.draw_rect(Rect2(round(x / u) * u, y + round(hgt * 0.3 / u) * u, w, u), fc)
+		y += hgt
+		hgt = round((u + i * i * 0.9) / u) * u
+		i += 1
+	# linha do horizonte
+	_drift_fx.draw_rect(Rect2(0, H, vp.x, u), Color("ffd8a8"))
+	# reflexo do sol: tracos ondulando na coluna embaixo dele
+	var sx: float = round(vp.x * 0.905 / u) * u
+	var yy: float = H + u
+	var j: int = 0
+	while yy < vp.y:
+		var ww: float = round((60.0 + j * 10.0 + sin(_t * 2.0 + j) * 14.0) / u) * u
+		var off: float = round(sin(_t * 1.6 + j * 1.7) * 10.0 / u) * u
+		_drift_fx.draw_rect(Rect2(sx - ww * 0.5 + off, yy, ww, u), Color(1.0, 0.78, 0.42, 0.75 - j * 0.04))
+		_drift_fx.draw_rect(Rect2(sx - ww * 0.25 + off, yy, ww * 0.5, u), Color(1.0, 0.93, 0.66, 0.7 - j * 0.04))
+		yy += u * (3 + j)
+		j += 1
+
+# Sol da Costa (redondo, longe): halo pontilhado respirando, raios curtos piscando,
+# corpo em faixas do amarelo ao coral com pontilhado na troca, borda iluminada no
+# alto à esquerda (a luz das peças) e um brilho.
+func _draw_costa_sun(vp: Vector2) -> void:
+	var u: float = 6.0
+	var c := Vector2(round(vp.x * 0.905 / u) * u, round(vp.y * 0.6 / u) * u)
+	var r: int = 12
+	var br: float = 0.5 + 0.5 * sin(_t * 0.6)
+	# halo pontilhado (xadrez de pixels): denso perto, ralo longe; respira devagar
+	for yy in range(-r - 7, r + 8):
+		for xx in range(-r - 7, r + 8):
+			var d: float = sqrt(float(xx * xx + yy * yy))
+			if d <= r + 0.5 or d > r + 7.5:
+				continue
+			var ring: float = d - r
+			var on: bool = (xx + yy) % 2 == 0 if ring < 3.5 else ((xx % 2 == 0) and (yy % 2 == 0))
+			if not on:
+				continue
+			var al: float = (0.30 if ring < 2.0 else (0.18 if ring < 3.5 else 0.10)) * (0.8 + 0.4 * br)
+			_drift_fx.draw_rect(Rect2(c + Vector2(xx, yy) * u, Vector2(u, u)), Color(0.98, 0.62, 0.36, al))
+	# raios curtos piscando em volta (8 direções)
+	for k in range(8):
+		var ang: float = k * PI / 4.0 + PI / 8.0
+		var ln: int = 2 + int(2.0 * (0.5 + 0.5 * sin(_t * 1.4 + k * 1.9)))
+		for j in range(ln):
+			var q: Vector2 = Vector2(cos(ang), sin(ang)) * (r + 3 + j)
+			_drift_fx.draw_rect(Rect2(c + q.round() * u, Vector2(u, u)), Color(1.0, 0.85, 0.5, 0.45 - j * 0.1))
+	# corpo: faixas de cor de cima (amarelo claro) para baixo (coral), com dither na troca
+	var BANDS := [Color("fff0b8"), Color("fbe08a"), Color("f5c460"), Color("f2a24e"), Color("e8804a")]
+	for yy in range(-r, r + 1):
+		var hw: int = int(floor(sqrt(float(r * r - yy * yy)) + 0.5))
+		var f: float = float(yy + r) / float(2 * r + 1) * BANDS.size()
+		var bi: int = mini(int(f), BANDS.size() - 1)
+		var frac: float = f - bi
+		for xx in range(-hw, hw + 1):
+			var col: Color = BANDS[bi]
+			if frac > 0.72 and bi + 1 < BANDS.size() and (xx + yy) % 2 == 0:
+				col = BANDS[bi + 1]
+			var edge: bool = absi(xx) == hw or sqrt(float(xx * xx + yy * yy)) > r - 0.6
+			if edge:
+				col = Color("fff6d0") if (xx + yy) < 0 else Color("d8663e")
+			_drift_fx.draw_rect(Rect2(c + Vector2(xx, yy) * u, Vector2(u, u)), col)
+	# brilho no alto à esquerda (a luz das peças)
+	for p2 in [Vector2(-6, -7), Vector2(-5, -8), Vector2(-4, -8), Vector2(-7, -6), Vector2(-7, -5), Vector2(-3, -9)]:
+		_drift_fx.draw_rect(Rect2(c + p2 * u, Vector2(u, u)), Color("fffbe8"))
+
 func _draw_drift_sky() -> void:
 	var vp: Vector2 = get_viewport().get_visible_rect().size
+	if _costa_sun:
+		_draw_costa_sun(vp)
+		_draw_costa_sea(vp)
 	for g in _drift_gears:
 		var tex: Texture2D = g[0]
 		var sz: Vector2 = tex.get_size() * float(g[2])

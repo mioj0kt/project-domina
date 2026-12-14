@@ -215,8 +215,8 @@ static func chess_texture(team: int, form: String) -> Texture2D:
 	_chess_cache[key] = tex
 	return tex
 
-# Aparência padrão no mapa: a peça do jogador com a marca dele, o contorno de um losango
-# entalhado no centro (sulco no tom escuro da própria peça), em qualquer cor de peça.
+# Aparência padrão no mapa: a peça do jogador com a marca dele, um losango entalhado no
+# centro (com a mesma luz do sulco do aro), em qualquer cor de peça.
 static var _marked_tex: Texture2D = null
 static var _marked_ver: int = -1
 
@@ -226,6 +226,10 @@ static func player_marked_texture() -> Texture2D:
 		return _marked_texture()
 	return player_texture(false)
 
+## A peça do jogador com o losango (a aparência padrão no mapa).
+static func marked_texture() -> Texture2D:
+	return _marked_texture()
+
 static func _marked_texture() -> Texture2D:
 	var base: Texture2D = player_texture(false)
 	if base == null:
@@ -234,12 +238,25 @@ static func _marked_texture() -> Texture2D:
 		return _marked_tex
 	var img: Image = base.get_image()
 	img.convert(Image.FORMAT_RGBA8)
+	# losango entalhado como o sulco do aro do sprite: um traço escuro de 1 px em volta
+	# e, colado por dentro, um fio de brilho só nas bordas de baixo/esquerda (a luz da
+	# peça vem de cima à direita).
 	var groove: Color = img.get_pixel(15, 5)     # sulco do aro (o tom mais escuro da peça)
-	for y in range(9, 23):
-		for x in range(9, 23):
-			var d: float = absf(float(x) - 15.5) + absf(float(y) - 15.5)
+	var shine: Color = img.get_pixel(15, 15)     # brilho: o tom mais claro da peça
+	for yy in range(img.get_height()):
+		for xx in range(img.get_width()):
+			var c: Color = img.get_pixel(xx, yy)
+			if c.a > 0.9 and c.get_luminance() > shine.get_luminance():
+				shine = c
+	for y in range(8, 24):
+		for x in range(8, 24):
+			var dx: float = float(x) - 15.5
+			var dy: float = float(y) - 15.5
+			var d: float = absf(dx) + absf(dy)
 			if d > 5.0 and d <= 6.0:
-				img.set_pixel(x, y, groove)
+				img.set_pixel(x, y, groove)                     # o sulco, inteiro
+			elif d > 4.0 and d <= 5.0 and dx - dy < -1.0:
+				img.set_pixel(x, y, shine)                      # brilho por dentro, embaixo/esquerda
 	_marked_tex = ImageTexture.create_from_image(img)
 	_marked_ver = version
 	return _marked_tex

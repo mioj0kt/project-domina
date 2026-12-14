@@ -1,16 +1,16 @@
 class_name RuleWeight
 extends RuleCard
 
-# Suas Damas ficam "pesadas": o passo simples vai só até 3 casas, mas em troca
+# Suas Damas ficam "pesadas": o passo simples vai só até 2 casas, mas em troca
 # elas capturam de longe mesmo quando a casa atrás da vítima está ocupada (ou é
 # a borda) — pousam na casa logo antes dela. A mecânica vive em Board
 # (filter_king_range / king_lands_before_victim), consultada via RulePipeline.
-const MAX_STEP_RANGE: int = 3
+const MAX_STEP_RANGE: int = 2
 
 func _init() -> void:
 	id = "weight"
 	name = "Lei do Peso"
-	description = "Suas Damas andam até 3 casas, mas capturam de qualquer distância e pousam na casa antes do alvo."
+	description = "Suas Damas andam até 2 casas, mas capturam de qualquer distância e pousam na casa antes do alvo."
 	category = Category.MOVEMENT
 	scope = Scope.PLAYER_ONLY
 	rarity = Rarity.RARE

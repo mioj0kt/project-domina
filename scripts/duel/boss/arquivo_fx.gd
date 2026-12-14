@@ -133,6 +133,10 @@ static func draw_over(ci: CanvasItem, host, board: Board, off: Vector2, cell: fl
 	if duel == null:
 		return
 	match duel.law_id:
+		DuelBossArquivo.LAW_TIME_DRAIN:
+			_draw_hourglass(ci, duel, board, off, cell)
+		DuelBossArquivo.LAW_SILENCE:
+			_draw_shh(ci, duel, board, off, cell)
 		DuelBossArquivo.LAW_CLOCK:
 			_draw_hands(ci, duel, board, off, cell)
 		DuelBossArquivo.LAW_REWIND:
@@ -193,3 +197,99 @@ static func draw_shelf(ci: CanvasItem, _piece_obj: BoardPiece, center: Vector2, 
 	var k: float = maxf(1.0, floorf(cell * scale_factor / 26.0 + 0.3))
 	var sz: Vector2 = t.get_size() * k
 	ci.draw_texture_rect(t, Rect2((center - sz / 2.0 + Vector2(0, -cell * 0.08)).round(), sz), false)
+
+
+# --- O Tempo Escorre: a ampulheta do Cronista -------------------------------
+# Em pixel, no vão à direita do tabuleiro (entre a moldura e o quadro de Leis
+# do inimigo). A areia de cima desce 1/4 por turno sem captura; embaixo, 4
+# marquinhas mostram quantos quartos já foram. Com 3/4 o vidro pulsa em vermelho.
+const SAND := Color8(232, 190, 104)
+const SAND_DK := Color8(196, 146, 72)
+# Sprite 18x32 (ampulheta_tempo_N.png, N = quartos que já escorreram). O fio de
+# areia cai pelo gargalo (colunas 8-9) até a superfície da areia de baixo.
+const AMP_W := 18
+const AMP_H := 32
+const AMP_NECK_Y := 13
+const AMP_SURF: Array = [27, 25, 24, 23, 21]
+
+static func _draw_hourglass(ci: CanvasItem, duel: DuelBossArquivo, board: Board, off: Vector2, cell: float) -> void:
+	var k: float = maxf(2.0, floorf(cell / 22.0))
+	var cx: float = round(off.x + board.cols * cell + cell * 1.08)
+	var size := Vector2(AMP_W, AMP_H) * k
+	# no meio da altura do tabuleiro (as fichas de vez ficam em cima e embaixo)
+	var top: float = round(off.y + board.rows * cell / 2.0 - size.y / 2.0 - k * 3.0)
+	var o := Vector2(cx - size.x / 2.0, top)
+	var anim: Dictionary = duel.get_meta("sand_anim") if duel.has_meta("sand_anim") else {}
+	var ams: float = float(Time.get_ticks_msec() - int(anim.get("t0", 0))) if not anim.is_empty() else 99999.0
+	if ams > 1200.0 and not anim.is_empty():
+		duel.remove_meta("sand_anim")
+	var lvl: int = clampi(duel.sand, 0, DuelBossArquivo.SAND_STEPS)
+	var danger: bool = lvl >= DuelBossArquivo.SAND_STEPS - 1
+	if anim.get("flip", false) and ams < 600.0:
+		# virando (captura do jogador): achata e vira de ponta-cabeça (em degraus, sem girar o pixel)
+		var fk: float = ams / 600.0
+		var sc: float = snappedf(cos(fk * PI), 0.25)
+		var fi: int = int(anim.get("from", 2)) if sc >= 0.0 else 0
+		var tf: Texture2D = tex(PERIGOS + "ampulheta_tempo/ampulheta_tempo_%d.png" % fi)
+		var h: float = maxf(k, round(size.y * absf(sc)))
+		if tf != null:
+			ci.draw_texture_rect(tf, Rect2(Vector2(o.x, o.y + (size.y - h) / 2.0).round(), Vector2(size.x, h)), false)
+	else:
+		var shown: int = DuelBossArquivo.SAND_STEPS if anim.get("full", false) and ams < 700.0 else lvl
+		var t: Texture2D = tex(PERIGOS + "ampulheta_tempo/ampulheta_tempo_%d.png" % shown)
+		var tint := Color.WHITE
+		if danger and not anim.get("full", false):
+			var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 6.0)
+			tint = Color(1.0, 1.0 - 0.35 * pulse, 1.0 - 0.4 * pulse)
+		if t != null:
+			ci.draw_texture_rect(t, Rect2(o, size), false, tint)
+		# fio de areia caindo pelo gargalo logo depois de um quarto escorrer
+		if not anim.is_empty() and not anim.get("flip", false) and ams < 900.0:
+			var surf: int = int(AMP_SURF[shown])
+			var ph: int = int(Time.get_ticks_msec() / 70) % 2
+			for yy in range(AMP_NECK_Y + 1, surf):
+				var col: Color = SAND if (yy + ph) % 2 == 0 else SAND_DK
+				ci.draw_rect(Rect2(o + Vector2(8, yy) * k, Vector2(1, 1) * k), col)
+			# respingo na superfície
+			if ph == 0:
+				ci.draw_rect(Rect2(o + Vector2(7, surf - 1) * k, Vector2(1, 1) * k), SAND)
+				ci.draw_rect(Rect2(o + Vector2(10, surf - 1) * k, Vector2(1, 1) * k), SAND)
+	# marquinhas dos quartos (4) embaixo
+	var pip: float = k * 2.0
+	var gap: float = k * 1.5
+	var row_w: float = pip * 4.0 + gap * 3.0
+	for i in range(DuelBossArquivo.SAND_STEPS):
+		var px: float = cx - row_w / 2.0 + float(i) * (pip + gap)
+		var col: Color = SAND if i < lvl else Color(0.3, 0.26, 0.3, 0.9)
+		if danger and i < lvl and int(Time.get_ticks_msec() / 300) % 2 == 0:
+			col = Color8(232, 96, 80)
+		ci.draw_rect(Rect2(Vector2(px, top + size.y + k * 2.0).round(), Vector2(pip, pip)), col)
+	# cheia: clarão de areia
+	if anim.get("full", false) and ams < 600.0:
+		var a: float = 1.0 - ams / 600.0
+		ci.draw_rect(Rect2(o - Vector2(k, k), size + Vector2(k, k) * 2.0), Color(1.0, 0.85, 0.5, 0.35 * a))
+
+# --- Silêncio na Biblioteca: o "SHH!" gigante -------------------------------
+const SHH_MS := 1600.0
+const SHH_FONT := preload("res://assets/fonts/domina_serifa.ttf")
+
+static func _draw_shh(ci: CanvasItem, duel: DuelBossArquivo, board: Board, off: Vector2, cell: float) -> void:
+	if not duel.has_meta("shh_anim"):
+		return
+	var ms: float = float(Time.get_ticks_msec() - int(duel.get_meta("shh_anim")["t0"]))
+	if ms > SHH_MS:
+		duel.remove_meta("shh_anim")
+		return
+	var k: float = ms / SHH_MS
+	var a: float = clampf(k / 0.15, 0.0, 1.0) * clampf((1.0 - k) / 0.3, 0.0, 1.0)
+	var area := Rect2(off, Vector2(board.cols, board.rows) * cell)
+	ci.draw_rect(area, Color(0.05, 0.05, 0.12, 0.35 * a))
+	var fs: int = int(cell * 3.0)
+	var txt := "SHH!"
+	var sz: Vector2 = SHH_FONT.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	var p: Vector2 = area.get_center() + Vector2(-sz.x / 2.0, sz.y * 0.3 - cell * 1.4)   # acima do banner do meio
+	# treme de leve no começo
+	if k < 0.25:
+		p += Vector2(round(sin(ms * 0.08) * 3.0), 0)
+	ci.draw_string(SHH_FONT, p + Vector2(6, 6), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.05, 0.03, 0.08, 0.8 * a))
+	ci.draw_string(SHH_FONT, p, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.96, 0.9, 0.75, a))

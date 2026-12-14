@@ -23,8 +23,14 @@ static func exists() -> bool:
 	return FileAccess.file_exists(PATH)
 
 static func clear() -> void:
+	if _sandbox():
+		return   # Mini Run do VERSUS: a run salva da campanha fica intacta
 	if FileAccess.file_exists(PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+static func _sandbox() -> bool:
+	var mp = Engine.get_main_loop().root.get_node_or_null("MetaProgress") if Engine.get_main_loop() != null else null
+	return mp != null and mp.sandbox
 
 static func _tutorial() -> bool:
 	var tm = Engine.get_main_loop().root.get_node_or_null("TutorialManager") if Engine.get_main_loop() != null else null
@@ -34,7 +40,7 @@ static func _tutorial() -> bool:
 # Salvar
 # ---------------------------------------------------------------------------
 static func save(in_node: bool) -> void:
-	if _tutorial():
+	if _tutorial() or _sandbox():
 		return
 	var rm = RunManager
 	if rm.map_data.is_empty():

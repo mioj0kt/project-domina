@@ -8,6 +8,7 @@ var divider: ColorRect
 var desc_label: Label
 
 const TOOLTIP_WIDTH: float = 420.0
+const _LAW_FONT := preload("res://assets/fonts/domina_serifa_grossa.ttf")   # Leis e Cartas: serifa grossa
 
 func _init() -> void:
 	layer = 150
@@ -31,6 +32,7 @@ func _build_ui() -> void:
 
 	title_label = Label.new()
 	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_label.add_theme_font_override("font", _LAW_FONT)
 	title_label.add_theme_font_size_override("font_size", 28)
 	title_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35))
 	title_label.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08, 1.0))
@@ -39,6 +41,7 @@ func _build_ui() -> void:
 
 	category_label = Label.new()
 	category_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	category_label.add_theme_font_override("font", _LAW_FONT)
 	category_label.add_theme_font_size_override("font_size", 20)
 	vbox.add_child(category_label)
 
@@ -51,6 +54,7 @@ func _build_ui() -> void:
 	desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	desc_label.custom_minimum_size = Vector2(TOOLTIP_WIDTH - 36.0, 0)
 	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.add_theme_font_override("font", _LAW_FONT)
 	desc_label.add_theme_font_size_override("font_size", 22)
 	desc_label.add_theme_color_override("font_color", Color(0.9, 0.93, 0.98))
 	desc_label.add_theme_constant_override("line_spacing", 4)

@@ -378,7 +378,7 @@ func _add_costa_arquivo_effects(board: Board, pos: Vector2i, effects: Array) -> 
 	elif IrmaoRotation.mod_of(host, "tide") != null and IrmaoRotation.mod_of(host, "tide").warning_tiles().has(pos):
 		effects.append(_fx("A MARÉ VEM AÍ", "A água chega aqui em %d jogada(s)." % IrmaoRotation.mod_of(host, "tide").plies_to_change(), sea))
 	if board.tide_pools.has(pos):
-		effects.append(_fx("POÇA DE MARÉ", "Quem parar aqui seca a poça. Se for você, ganha ouro.", sea))
+		effects.append(_fx("CARTA NA GARRAFA", "Quem parar aqui pega a garrafa e ganha uma carta aleatória.", sea))
 	var dpiece = board.grid[pos.y][pos.x]
 	if dpiece != Board.EMPTY and dpiece.is_debris:
 		effects.append(_fx("DESTROÇO À DERIVA", "Sobra de naufrágio boiando: bloqueia a casa e acompanha a maré (entra quando ela sobe, sai quando ela desce, e boia ao longo da beira). Pule por cima para quebrar (não é obrigatório).", Color(0.85, 0.75, 0.55)))

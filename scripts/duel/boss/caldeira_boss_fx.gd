@@ -329,12 +329,12 @@ static func _draw_counter(ci: CanvasItem, board: Board, off: Vector2, cell: floa
 	var font: Font = ThemeDB.fallback_font
 	var fs: int = 18
 	var txt: String = "%s %d/%d" % [label, n, total] if not cold else label
-	var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var w: float = font.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var base := Vector2(x - w / 2.0, y0 + total * gap + 8.0)
 	for d in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-		ci.draw_string(font, base + d, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
+		ci.draw_string(font, base + d, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
 	var tc: Color = Color8(228, 217, 188).lerp(C_LAVA_HI, blink)
-	ci.draw_string(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+	ci.draw_string(font, base, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
 
 # Martelada: martelo de pixel pairando sobre a casa marcada, balançando.
 static func _draw_hammer_icon(ci: CanvasItem, pos: Vector2i, off: Vector2, cell: float) -> void:

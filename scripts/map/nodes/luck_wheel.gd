@@ -325,8 +325,8 @@ func _draw() -> void:
 		draw_set_transform(at, mid, Vector2.ONE)
 		var w = R_SEG * PX * 0.78
 		for o in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2), Vector2(2, 2)]:
-			draw_string(font, Vector2(-w / 2.0, 7) + o, seg["label"], HORIZONTAL_ALIGNMENT_CENTER, w, 22, INK)
-		draw_string(font, Vector2(-w / 2.0, 7), seg["label"], HORIZONTAL_ALIGNMENT_CENTER, w, 22, CREAM)
+			draw_string(font, Vector2(-w / 2.0, 7) + o, Loc.t(seg["label"]), HORIZONTAL_ALIGNMENT_CENTER, w, 22, INK)
+		draw_string(font, Vector2(-w / 2.0, 7), Loc.t(seg["label"]), HORIZONTAL_ALIGNMENT_CENTER, w, 22, CREAM)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# Ponteiro: marcador dourado em degraus de pixel (uma seta pra baixo), fixo
@@ -356,8 +356,8 @@ func _draw() -> void:
 		draw_rect(pr.grow(-PX), PLUM_D)
 		draw_rect(Rect2(pr.position + Vector2(PX, PX), Vector2(pr.size.x - PX * 2, PX)), PLUM_M)
 		var cp = Vector2(pr.position.x, pr.position.y + plate_h / 2.0 + 12.0)
-		draw_string(font, cp + Vector2(2, 3), caption, HORIZONTAL_ALIGNMENT_CENTER, plate_w, 34, INK)
-		draw_string(font, cp, caption, HORIZONTAL_ALIGNMENT_CENTER, plate_w, 34, caption_color)
+		draw_string(font, cp + Vector2(2, 3), Loc.t(caption), HORIZONTAL_ALIGNMENT_CENTER, plate_w, 34, INK)
+		draw_string(font, cp, Loc.t(caption), HORIZONTAL_ALIGNMENT_CENTER, plate_w, 34, caption_color)
 
 	# Confete / faíscas (quadradinhos de pixel; alguns viram mini-discos).
 	for p in _particles:

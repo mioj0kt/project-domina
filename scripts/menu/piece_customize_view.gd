@@ -247,7 +247,7 @@ func _refresh() -> void:
 	for i in range(_face_btns.size()):
 		var id: String = _face_ids[i]
 		var lk3: bool = id != "" and not PieceUnlocks.face_unlocked(id)
-		_face_btns[i].icon = PieceSkin.player_texture(false) if id == "" else _face_icon(id)
+		_face_btns[i].icon = PieceSkin.marked_texture() if id == "" else _face_icon(id)   # padrão: com o losango
 		_style(_face_btns[i], id == face_on, lk3)
 		if id != "":
 			total += 1

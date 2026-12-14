@@ -194,14 +194,14 @@ func _draw() -> void:
 		var pos2: Vector2 = pp["pos"] + Vector2(0, -k4 * cs * 0.5)
 		var alpha: float = clampf((1.0 - k4) * 3.0, 0.0, 1.0)
 		var txt: String = pp["text"]
-		var w: float = font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w: float = font.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var iu: float = 4.0
 		var total: float = w + iu * 11.0
 		var base := Vector2(pos2.x - total / 2.0 + iu * 11.0, pos2.y).round()
 		# pepita ao lado do número, para ficar claro o que está sendo contado
 		MineBossFx.draw_nugget_icon(self, Vector2(pos2.x - total / 2.0 + iu * 4.5, pos2.y - fs * 0.32), iu, alpha)
-		draw_string_outline(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(C_OUT, alpha))
-		draw_string(font, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(pp["color"], alpha))
+		draw_string_outline(font, base, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(C_OUT, alpha))
+		draw_string(font, base, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(pp["color"], alpha))
 	_pops = keep
 
 # Três encaixes de pepita por lado, com o "n/3" embaixo. A pepita acende quando
@@ -223,9 +223,9 @@ func _draw_counters(now: int) -> void:
 		var last: Vector2 = counter_anchor(team, 2)
 		var lab: String = "%d/3" % n
 		var fs: int = 20
-		var w: float = font.get_string_size(lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w: float = font.get_string_size(Loc.t(lab), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var ly: float = last.y + (40.0 if team != host.human_team else -26.0)
 		var tc: Color = C_TEXT.lerp(Color8(240, 210, 122), fl)
 		for d in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-			draw_string(font, Vector2(last.x - w / 2.0, ly) + d, lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
-		draw_string(font, Vector2(last.x - w / 2.0, ly), lab, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+			draw_string(font, Vector2(last.x - w / 2.0, ly) + d, Loc.t(lab), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, C_OUT)
+		draw_string(font, Vector2(last.x - w / 2.0, ly), Loc.t(lab), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)

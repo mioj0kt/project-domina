@@ -888,6 +888,7 @@ func build(layers: Array, tile_px: float, sprite_scale: int, min_col: int, max_c
 
 	_place_mountains(rng, node_points)
 	_place_lighthouse(node_points)
+	_place_pyramid(node_points)
 	_place_sea_rocks(rng)
 	if _th.has("landmarks"):
 		_place_mountains(rng, node_points, _th["landmarks"], float(_th.get("landmark_div", 18.0)), 14)
@@ -1136,6 +1137,133 @@ func _place_lighthouse(node_points: Array) -> void:
 	_beam_layer = _LighthouseBeam.new()
 	_beam_layer.setup(lamp, _tile, _board_rect, k)
 	add_child(_beam_layer)
+
+# --- Deserto: a pirâmide do Faraó no fim do mapa, ao lado do chefe ---
+# Arte: tools/gen_piramide_deserto.py (arenito ameixa em degraus, pirâmide-coroa de
+# ouro, portal com lintel xadrez e coroa, duna na base). O ouro do topo cintila e
+# grãozinhos de areia escorrem pelos degraus (_PyramidFx).
+const PYRAMID_TEX := "res://assets/sprites/mapa/piramide_deserto.png"
+const PYRAMID_APEX := Vector2(51, 0)       # ápice no sprite (pixels da arte)
+var _pyramid_fx: Node2D = null
+
+func _place_pyramid(node_points: Array) -> void:
+	if _pyramid_fx != null:
+		_pyramid_fx.queue_free()
+		_pyramid_fx = null
+	if biome != "deserto" or not ResourceLoader.exists(PYRAMID_TEX):
+		return
+	var boss: Vector2 = Vector2.INF
+	for np in node_points:
+		if np[1]:
+			boss = np[0]
+	if boss == Vector2.INF:
+		for np in node_points:
+			if boss == Vector2.INF or (np[0] as Vector2).y < boss.y:
+				boss = np[0]
+	if boss == Vector2.INF:
+		return
+	var t: Texture2D = load(PYRAMID_TEX)
+	var k: float = float(_scale)
+	var sz: Vector2 = t.get_size() * k
+	# do lado com mais espaço; um pouco acima ou na mesma fileira do chefe
+	var side: float = -1.0 if boss.x >= _board_rect.get_center().x else 1.0
+	var offs: Array = []
+	for sgn in [side, -side]:
+		for dy in [0.4, -0.6, 1.4, -1.6, 2.4]:
+			for dx in [3.0, 3.5, 4.0, 4.5]:
+				offs.append(Vector2(dx * sgn, dy))
+	var placed: Vector2 = Vector2.INF
+	for o in offs:
+		var ground: Vector2 = _snap(boss + o * _tile)
+		var rect := Rect2(Vector2(ground.x - sz.x / 2.0, ground.y - sz.y), sz)
+		if not _board_rect.grow(-_tile * 0.05).encloses(rect):
+			continue
+		if _covers_walk_cell(Rect2(rect.position.x + sz.x * 0.12, rect.position.y + sz.y * 0.3, sz.x * 0.76, sz.y * 0.7)):
+			continue
+		placed = ground
+		break
+	if placed == Vector2.INF:
+		return
+	var center: Vector2 = Vector2(placed.x, placed.y - sz.y / 2.0)
+	var py_rect := Rect2(center - sz / 2.0, sz)
+	# nada de monólito/pedra atravessando a pirâmide
+	# (inclui o que fica logo atrás: monólitos altos espetavam por cima do ouro)
+	var clear_rect: Rect2 = py_rect.grow_individual(_tile * 0.2, _tile * 0.9, _tile * 0.2, -_tile * 0.1)
+	_decor = _decor.filter(func(d): return not clear_rect.has_point(d[1] as Vector2))
+	_decor.append([t, center, placed.y, k])
+	_pyramid_fx = _PyramidFx.new()
+	_pyramid_fx.setup(Vector2(placed.x - sz.x / 2.0, placed.y - sz.y), k)
+	add_child(_pyramid_fx)
+
+class _PyramidFx:
+	extends Node2D
+	# Cintilar do ouro no ápice (cruz de luz) e grãos de areia escorrendo dos degraus.
+	const GLINT_PERIOD: float = 4.5
+	const SAND := [Color8(0xe4, 0xd9, 0xbc), Color8(0xcf, 0xc2, 0xa0)]
+	const GOLD_HI := Color8(0xff, 0xf0, 0xb8)
+	var origin: Vector2        # canto de cima-esquerda do sprite (mundo)
+	var px: float              # tamanho de um pixel da arte
+	var t: float = 0.0
+	var grains: Array = []
+
+	func setup(o: Vector2, k: float) -> void:
+		origin = o
+		px = k
+		z_index = 3
+		for i in range(5):
+			grains.append({"wait": randf_range(0.0, 4.0), "y": 0.0, "step": 0})
+
+	func _process(delta: float) -> void:
+		t += delta
+		for g in grains:
+			if g["wait"] > 0.0:
+				g["wait"] -= delta
+				if g["wait"] <= 0.0:
+					# começa num degrau da esquerda (onde a areia acumula)
+					g["step"] = randi_range(1, 10)
+					g["y"] = 0.0
+				continue
+			g["y"] += delta * 18.0
+			if g["y"] > 9.0:
+				g["wait"] = randf_range(1.5, 5.0)
+		queue_redraw()
+
+	func _p(x: float, y: float, c: Color, w: float = 1.0, h: float = 1.0) -> void:
+		draw_rect(Rect2(origin + Vector2(x, y) * px, Vector2(w, h) * px), c)
+
+	func _draw() -> void:
+		# grãos: rolam da quina do degrau k (esquerda) para baixo, beirando a encosta
+		for g in grains:
+			if g["wait"] > 0.0:
+				continue
+			var k: int = int(g["step"])
+			var hw: float = 46.0 - 3.0 * float(k)
+			var y0: float = 68.0 - 4.0 * float(k + 1)
+			var fy: float = float(g["y"])
+			var x: float = 51.0 - hw - 1.0 - floorf(fy * 0.6)
+			_p(x, y0 + floorf(fy), SAND[int(fy) % 2])
+		# cintilar no ápice: cruz que cresce e some
+		var ph: float = fmod(t, GLINT_PERIOD)
+		if ph < 0.6:
+			var a: float = sin(ph / 0.6 * PI)
+			var r: int = 1 + int(a * 2.5)
+			var c := Color(GOLD_HI, a)
+			var ax: float = 51.0
+			var ay: float = 1.0
+			_p(ax, ay, c)
+			for i in range(1, r + 1):
+				var ci := Color(GOLD_HI, a * (1.0 - float(i) / float(r + 1)))
+				_p(ax - i, ay, ci)
+				_p(ax + i, ay, ci)
+				_p(ax, ay - i, ci)
+				_p(ax, ay + i, ci)
+		# um segundo brilho menor descendo pela aresta de ouro
+		var ph2: float = fmod(t + 2.0, GLINT_PERIOD)
+		if ph2 < 0.8:
+			var d: float = ph2 / 0.8
+			var gx: float = 51.0 + floorf(d * 5.0)
+			var gy: float = 2.0 + floorf(d * 10.0)
+			_p(gx, gy, Color(GOLD_HI, sin(d * PI)))
 
 # Mira o farol num nodo (posição no mundo). Vector2.INF = sem alvo (varre devagar).
 func set_beam_target(world_pos: Vector2) -> void:
@@ -1730,7 +1858,7 @@ func _terrace_texture(t: int) -> ImageTexture:
 	_terrace_texs[t] = tex
 	return tex
 
-const _ALT_FONT := preload("res://assets/fonts/m5x7.ttf")
+const _ALT_FONT := preload("res://assets/fonts/domina_serifa.ttf")
 const ALT_BASE_M: int = 2400     # altitude no pé do mapa
 const ALT_TOP_M: int = 6800      # altitude do cume
 
@@ -1751,7 +1879,7 @@ func _draw_altitude_marks() -> void:
 	_alt_plate(Vector2(x_mid, _board_rect.position.y + 0.5 * _tile), "CUME", fs, S, true)
 
 func _alt_plate(c: Vector2, txt: String, fs: int, S: float, top: bool) -> void:
-	var tw: float = _ALT_FONT.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tw: float = _ALT_FONT.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var w: float = ceilf((tw + 6.0 * S) / S) * S
 	var h: float = 13.0 * S
 	var r := Rect2(_snap(c - Vector2(w, h) / 2.0), Vector2(w, h))
@@ -1765,8 +1893,8 @@ func _alt_plate(c: Vector2, txt: String, fs: int, S: float, top: bool) -> void:
 	draw_rect(Rect2(r.position + Vector2(S * 2.0, S), Vector2(r.size.x * 0.4, S)), Color("dfe8ef"))
 	var base_y: float = r.position.y + h / 2.0 + (_ALT_FONT.get_ascent(fs) - _ALT_FONT.get_descent(fs)) / 2.0 + S * 0.5
 	var col: Color = Color("efe6cf") if not top else Color("ffffff")
-	draw_string(_ALT_FONT, Vector2(r.position.x, base_y + S * 0.5), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color("1f161d"))
-	draw_string(_ALT_FONT, Vector2(r.position.x, base_y - S * 0.5), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
+	draw_string(_ALT_FONT, Vector2(r.position.x, base_y + S * 0.5), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color("1f161d"))
+	draw_string(_ALT_FONT, Vector2(r.position.x, base_y - S * 0.5), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
 
 # --- Cume Congelado: neve caindo e rajadas de vento sobre o tabuleiro ----------
 # Ficam numa camada filha (desenhada por cima das casas e enfeites, por baixo dos

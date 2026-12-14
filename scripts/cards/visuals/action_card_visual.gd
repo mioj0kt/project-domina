@@ -165,33 +165,44 @@ func _build_front_view(rarity_slug: String, rar_color: Color) -> Control:
 	title.text = (card.name if card != null else "").to_upper()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	title.add_theme_font_override("font", font)
+	var tfont: Font = SettingsMenu.unscaled_font(_TITLE_FONT_PATH)   # título já se ajusta ao banner: fica fora da escala de texto
+	title.add_theme_font_override("font", tfont)
 	title.add_theme_color_override("font_color", _TITLE_INK)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Encolhe a fonte até caber em largura e altura do banner.
-	var tsize = maxi(7, int(round(13.0 * k)))
-	while tsize > 6 and font != null and (
-			font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x > title_r.size.x - 3.0 * k
-			or tsize * 5.0 / 7.0 > title_r.size.y - 0.6 * k):
+	# Tamanho na grade da fonte (16 px por em: 16, 32, 48 dão 1, 2, 3 px de tela por
+	# pixel da letra; 24 = 1,5). Escala quebrada qualquer embola as letras no banner.
+	var tsize = 0
+	for cand in [64, 48, 32, 24, 16]:
+		if tfont != null and tfont.get_string_size(Loc.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, cand).x <= title_r.size.x - 3.0 * k and cand * SettingsMenu.font_mult(tfont) * (7.0 + (3.0 if _has_accent(title.text) else 0.0)) / 16.0 <= title_r.size.y - 0.6 * k:
+			tsize = cand
+			break
+	if tsize == 0:
+		tsize = maxi(7, int(round(13.0 * k)))
+	while tsize % 8 != 0 and tsize > 6 and tfont != null and (
+			tfont.get_string_size(Loc.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x > title_r.size.x - 3.0 * k
+			or tsize * SettingsMenu.font_mult(tfont) * 5.0 / 7.0 > title_r.size.y - 0.6 * k):
 		tsize -= 1
 	title.add_theme_font_size_override("font_size", tsize)
-	var th = font.get_height(tsize) if font != null else title_r.size.y
+	var th = tfont.get_height(tsize) if tfont != null else title_r.size.y
 	# Centralização manual (largura medida): o alinhamento do Label saía
 	# deslocado nos nomes longos.
-	var tw = font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x if font != null else title_r.size.x
+	var tw = tfont.get_string_size(Loc.t(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x if tfont != null else title_r.size.x
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.size = Vector2(tw, th)
 	var tx: float = floor((title_r.size.x - tw) * 0.5)
-	var ty: float = _caps_center_y(font, tsize, title_r.size.y)
+	# com acento, centraliza o bloco acento + maiúscula (desce meio acento)
+	var ty: float = _caps_center_y(tfont, tsize, title_r.size.y) + (floor(tsize * SettingsMenu.font_mult(tfont) * 1.5 / 16.0) if _has_accent(title.text) else 0.0)
 	title.position = Vector2(tx, ty)
 	# Destaque: tinta mais escura, "negrito" (cópia deslocada 1 px) e leve
 	# sombra dourada embaixo.
 	title.add_theme_color_override("font_color", Color(0.08, 0.05, 0.11))
 	var bold = title.duplicate()
-	bold.position = title.position + Vector2(maxf(1.0, round(k * 0.5)), 0)
+	var off: float = 1.0   # "negrito": 1 px de tela (mais que isso fecha o miolo do M e do N)
+	bold.position = title.position + Vector2(off, 0)
 	var shade = title.duplicate()
 	shade.add_theme_color_override("font_color", Color(0.85, 0.64, 0.25, 0.9))
-	shade.position = title.position + Vector2(maxf(1.0, round(k * 0.5)), maxf(1.0, round(k * 0.6)))
+	shade.position = title.position + Vector2(off, off)
 	title_clip.add_child(shade)
 	title_clip.add_child(bold)
 	title_clip.add_child(title)

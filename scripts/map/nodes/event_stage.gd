@@ -1274,7 +1274,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, vp.y - BAR_H * 0.4, vp.x, BAR_H * 0.4), Color(0.02, 0.02, 0.03))
 	if title != "":
 		var font: Font = ThemeDB.fallback_font
-		draw_string(font, Vector2(500, 46), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1.0, 0.85, 0.35))
+		draw_string(font, Vector2(500, 46), Loc.t(title), HORIZONTAL_ALIGNMENT_LEFT, -1, 36, Color(1.0, 0.85, 0.35))
 
 func _draw_actor(a: Dictionary) -> void:
 	var t: Texture2D = _actor_tex(a)
@@ -1363,7 +1363,7 @@ func _draw_emote(a: Dictionary) -> void:
 	draw_rect(Rect2(c + Vector2(-3.0, 28.0), Vector2(6.0, 3.0)), edge)
 	draw_rect(Rect2(c + Vector2(-3.0, 22.0), Vector2(6.0, 3.0)), fill)
 	var col := Color(1.0, 0.8, 0.32) if txt == "!" else edge
-	draw_string(font, c + Vector2(-w / 2.0, 12.0), txt, HORIZONTAL_ALIGNMENT_CENTER, w, 34, col)
+	draw_string(font, c + Vector2(-w / 2.0, 12.0), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w, 34, col)
 
 # ------------------------------------------------------------- animações ----
 

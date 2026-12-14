@@ -363,6 +363,8 @@ func handle_cell_click(pos: Vector2i) -> void:
 func _end_combo(pos: Vector2i, piece: BoardPiece) -> void:
 	var n: int = _combo_captures
 	_combo_captures = 0
+	if _host.duel_challenge() != null:
+		_host.duel_challenge().on_combo(n)
 	if n < 2 or _host.board.rule_pipeline == null:
 		return
 	_host.board.rule_pipeline.emit_event(&"combo_ended", {"count": n, "pos": pos, "piece": piece, "main": _host}, _host.board)
@@ -439,6 +441,26 @@ func _last_chance_boss_kills(killed: Array) -> void:
 			killed.erase(kv)
 		else:
 			board.grid[pos.y][pos.x] = Board.EMPTY
+
+# Costa (Tempestade): a casa pisca, o raio desce, clarão e trovão.
+func _storm_strike(ev: Dictionary) -> void:
+	var host = _host
+	var pos: Vector2i = ev["pos"]
+	var costa = host.law_duel_of(DuelBossCosta)
+	if pos.x < 0:
+		return
+	if costa != null:
+		costa.set_meta("storm_anim", {"pos": pos, "t0": Time.get_ticks_msec()})
+	Sfx.play("raio_carga")
+	await get_tree().create_timer(CostaFx.STRIKE_WARN_MS / 1000.0).timeout
+	Sfx.play("raio")
+	Juice.shake(host, 7.0, 0.3)
+	if ev.get("hit", false):
+		host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "RAIO! ATORDOADA POR 3 RODADAS", Color(1.0, 0.95, 0.6), "storm")
+	else:
+		host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "O RAIO CAIU NA AREIA", Color(0.8, 0.85, 0.95), "storm")
+	Juice.burst(host, _cell_center(pos), Color(1.0, 0.95, 0.7), 10, 180.0, 0.4, maxf(2.0, host.cell_size / 22.0), -60.0, 160.0, Vector2.UP)
+	await get_tree().create_timer(0.5).timeout
 
 # Costa: a âncora cai do alto e crava ao lado da peça.
 func _anchor_drop(pos: Vector2i) -> void:
@@ -583,22 +605,6 @@ func play_ai_turn() -> void:
 	var last_pos: Vector2i = await _ai_execute_move_chain(ai_move)
 	if board.extra_move_piece != null:
 		last_pos = await _ai_flying_queen_followup(last_pos)
-
-	# Lei do Contra-Ataque: peças perdidas viram movimentos extras com OUTRA peça.
-	var counter_rule = null
-	if board.rule_pipeline != null:
-		counter_rule = board.rule_pipeline.get_rule("counter_attack")
-	if counter_rule != null and last_pos.x >= 0 and not host.is_game_over:
-		var extras: int = counter_rule.consume_charges()
-		for i in range(extras):
-			var extra_move: Dictionary = await _search_ai_move(board, search_depth, host.ai_team, last_pos, profile)
-			if extra_move.is_empty():
-				break
-			host.rule_banner_view.pop_rule_trigger(
-				host.board_offset + Vector2(board.cols * host.cell_size / 2.0, board.rows * host.cell_size / 2.0),
-				"CONTRA-ATAQUE!", Color(0.95, 0.35, 0.3), "counter_attack")
-			await get_tree().create_timer(0.45).timeout
-			last_pos = await _ai_execute_move_chain(extra_move)
 
 	await _process_boss_turn_events()
 	host.is_ai_thinking = false
@@ -1637,20 +1643,13 @@ func _process_bridge_events(br: BridgeMod) -> void:
 		await CardFx.slide(host, moves, 0.5)
 		_crown_relocated(moves)
 
-# Costa do Farol: poças de maré, correnteza e a maré subindo/descendo.
+# Costa do Farol: cartas na garrafa, correnteza e a maré subindo/descendo.
 func _process_tide_events(tm: TideMod, mover: int) -> void:
 	var host = _host
 	for ev in tm.advance(mover):
 		match String(ev["type"]):
 			"pool":
-				var pos: Vector2i = ev["pos"]
-				if int(ev["team"]) == host.human_team:
-					var got: int = RunManager.add_effect_gold(TideMod.POOL_GOLD)
-					host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "POÇA DE MARÉ! +%d" % got if got > 0 else "POÇA DE MARÉ!", Color(0.75, 0.92, 0.88), "tide")
-				else:
-					host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "POÇA SECOU", Color(0.75, 0.92, 0.88), "tide")
-				Sfx.play("agua_respingo")
-				await get_tree().create_timer(0.3).timeout
+				await _bottle_pickup(ev["pos"], int(ev["team"]))
 			"current":
 				var moves: Array = ev["moves"]
 				host.rule_banner_view.pop_rule_trigger(_cell_center(moves[0][0]), "CORRENTEZA!", Color(0.55, 0.85, 0.9), "tide")
@@ -1667,6 +1666,41 @@ func _process_tide_events(tm: TideMod, mover: int) -> void:
 				Sfx.play("mare_sobe" if ev["rising"] else "correnteza")
 				await get_tree().create_timer(0.45).timeout
 	host.queue_redraw()
+
+# Carta na garrafa (Costa): quem pousou na casa ganha uma carta aleatória. Vai
+# para a mão; com a mão cheia, fica no topo da pilha (é a próxima compra).
+# Vale só para este duelo (como uma carta comprada).
+func _bottle_pickup(pos: Vector2i, team: int) -> void:
+	var host = _host
+	var mine: bool = team == host.human_team
+	var card: ActionCard = null
+	if mine:
+		var biome: String = LootTables.current_biome()
+		var pool: Array[ActionCard] = LootTables.get_player_action_cards().filter(func(c: ActionCard): return LootTables.card_fits_biome(c.id, biome))
+		var pick: Array[ActionCard] = LootTables.pick_weighted_actions(pool, 1)
+		if not pick.is_empty():
+			card = pick[0]
+	else:
+		var ai_pick: Array[ActionCard] = LootTables.get_ai_starting_deck(1, 4)
+		if not ai_pick.is_empty():
+			card = ai_pick[0]
+	var mgr: CardDeckManager = host.action_cards.card_deck_mgr if mine else ai_deck_mgr
+	Sfx.play("agua_respingo")
+	if card == null or mgr == null:
+		host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "GARRAFA VAZIA", Color(0.75, 0.92, 0.88), "tide")
+		await get_tree().create_timer(0.3).timeout
+		return
+	if mgr.hand.size() < CardDeckManager.MAX_HAND_SIZE:
+		mgr.hand.append(card)
+	else:
+		mgr.draw_pile.append(card)   # topo da pilha: a próxima compra
+	mgr.hand_updated.emit()
+	if mine:
+		Sfx.play("carta")
+		host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "CARTA NA GARRAFA: %s!" % card.name.to_upper(), Color(0.75, 0.92, 0.88), "tide")
+	else:
+		host.rule_banner_view.pop_rule_trigger(_cell_center(pos), "O INIMIGO PEGOU A GARRAFA", Color(0.75, 0.92, 0.88), "tide")
+	await get_tree().create_timer(0.45).timeout
 
 # Arquivo das Horas: ampulheta, estantes deslizando e a engrenagem dando meia-volta.
 func _process_gear_events(gm: GearMod) -> void:
@@ -1731,12 +1765,24 @@ func _process_sandstorm_events(st: SandstormMod) -> void:
 
 # Eventos das Leis do chefe que não são do Sapo (Noite da Coruja / Floresta
 # Fecha): a lógica vive em DuelBoss.advance_turn(); aqui só se mostra.
+# Casa de um evento de Lei (para o balão do chefe apontar), se ele tiver uma.
+func _ev_cell(ev: Dictionary) -> Vector2i:
+	for k in ["pos", "cell", "at", "target", "to", "center"]:
+		var v = ev.get(k, null)
+		if v is Vector2i:
+			return v
+	for k in ["cells", "area", "positions"]:
+		var arr = ev.get(k, null)
+		if arr is Array and not arr.is_empty() and arr[0] is Vector2i:
+			return arr[arr.size() / 2]
+	return Vector2i(-1, -1)
+
 func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 	var host = _host
 	var center = host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, host.board.rows * host.cell_size / 2.0)
 	for ev in boss_duel.advance_turn():
-		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill", "crabs", "debris", "errata_end", "page_warn", "clock"]):
-			host.boss_say("law_" + str(ev["type"]))
+		if ev["type"] != "fireflies" and not (ev["type"] in ["lava_flow", "foundry_fill", "cauldron_fill", "crabs", "debris", "errata_end", "page_warn", "clock", "sand_drop", "shadow_move"]):
+			host.boss_say("law_" + str(ev["type"]), false, _ev_cell(ev))
 		match ev["type"]:
 			# ---------------- Costa (o Faroleiro) ----------------
 			"debris":
@@ -1762,12 +1808,52 @@ func _process_boss_law_events(boss_duel: DuelBoss) -> void:
 			"crabs":
 				Sfx.play("caranguejo")
 				await CardFx.slide(host, ev["moves"], 0.4)
+			"storm_cloud":
+				Sfx.play("trovao_longe")
+				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["center"]), "O RAIO VAI CAIR AQUI!", Color(0.7, 0.78, 0.95), "storm")
+				await get_tree().create_timer(0.4).timeout
+			"storm_strike":
+				await _storm_strike(ev)
+			"beam_pull":
+				Sfx.play("farol_gira")
+				var rowc: Vector2 = host.board_offset + Vector2(host.board.cols * host.cell_size / 2.0, (float(ev["row"]) + 0.5) * host.cell_size)
+				host.rule_banner_view.pop_rule_trigger(rowc, "O FACHO VEIO ATRÁS DE VOCÊ!", Color(1.0, 0.92, 0.6), "fog_beam")
+				await get_tree().create_timer(0.3).timeout
 			"crab_pinch":
 				Sfx.play("caranguejo_belisca")
 				host.rule_banner_view.pop_rule_trigger(_cell_center(ev["pos"]), "BELISCADA! PERDE A VEZ", Color(1.0, 0.55, 0.4), "crabs")
 				Juice.shake(host, 3.0, 0.15)
 				await get_tree().create_timer(0.35).timeout
 			# ---------------- Arquivo (o Cronista) ----------------
+			"sand_drop":
+				var arq_s = host.law_duel_of(DuelBossArquivo)
+				if arq_s != null:
+					arq_s.set_meta("sand_anim", {"t0": Time.get_ticks_msec()})
+				Sfx.play("areia_escorre")
+				await get_tree().create_timer(0.35).timeout
+			"sand_full":
+				var arq_f = host.law_duel_of(DuelBossArquivo)
+				if arq_f != null:
+					arq_f.set_meta("sand_anim", {"t0": Time.get_ticks_msec(), "full": true})
+				host.extra_turns_by_team[host.ai_team] = int(host.extra_turns_by_team.get(host.ai_team, 0)) + 1
+				Sfx.play("areia_escorre_fim")
+				host.rule_banner_view.pop_rule_trigger(center, "O TEMPO ESCORREU! TURNO EXTRA DO CRONISTA", Color(0.96, 0.82, 0.44), "time_drain", host.ai_team)
+				Juice.shake(host, 3.0, 0.2)
+				await get_tree().create_timer(0.5).timeout
+			"sand_reset":
+				var arq_r = host.law_duel_of(DuelBossArquivo)
+				if arq_r != null:
+					arq_r.set_meta("sand_anim", {"t0": Time.get_ticks_msec(), "flip": true, "from": int(ev.get("from", 2))})
+				Sfx.play("areia_vira")
+				host.rule_banner_view.pop_rule_trigger(center, "AMPULHETA VIRADA!", Color(0.6, 0.95, 0.75), "time_drain")
+				await get_tree().create_timer(0.35).timeout
+			"silence":
+				var arq_q = host.law_duel_of(DuelBossArquivo)
+				if arq_q != null:
+					arq_q.set_meta("shh_anim", {"t0": Time.get_ticks_msec()})
+				Sfx.play("shh")
+				host.rule_banner_view.pop_rule_trigger(center, "SILÊNCIO NA BIBLIOTECA: NINGUÉM JOGA CARTAS", Color(0.8, 0.85, 1.0), "library_silence")
+				await get_tree().create_timer(0.9).timeout
 			"errata":
 				Sfx.play("errata")
 				host.rule_banner_view.pop_rule_trigger(center, "ERRATA: %s RISCADA!" % str(ev["name"]).to_upper(), Color(0.55, 0.65, 0.95), "errata")
@@ -2226,6 +2312,12 @@ func _conclude_turn(team_that_moved: int) -> void:
 		NetSession.get_inst().seed_action()
 	host.board.extra_move_piece = null
 	host.extra_skip_kind = ""
+	# Desafio do Duelo Forte: turnos do jogador e Damas promovidas.
+	var dch: DuelChallenge = host.duel_challenge() if not host.versus else null
+	if dch != null:
+		dch.on_board_checked(host.board, host.human_team)
+		if team_that_moved == host.human_team:
+			dch.on_player_turn_done()
 	host.board.clear_bonus_moves()   # Avanço Heroico/Recuar valem só no turno em que foram usados
 	if team_that_moved == host.human_team:
 		CardRewind.clear(host)   # o jogador já jogou: não dá mais para rebobinar o turno do inimigo
@@ -2545,6 +2637,8 @@ func _show_blockade() -> void:
 	await BlockadeView.play(host, cells, host)
 
 func on_sudden_death_ended(won: bool, _base_msg: String) -> void:
+	if won and _host.duel_challenge() != null:
+		_host.duel_challenge().won_on_points = true
 	if won:
 		var reward = _host.current_duel.calculate_reward_gold()
 		trigger_game_over(true, reward, "VITORIA NO DUELO!")

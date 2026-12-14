@@ -62,7 +62,7 @@ func _scaled_rect(r: Rect2) -> Rect2:
 	var k = _art_scale()
 	return Rect2(r.position * k, r.size * k)
 
-# Fonte em px de tela: múltiplo inteiro de 7 (grade do m5x7) quando a escala
+# Fonte em px de tela: múltiplo inteiro de 7 (grade das fontes Domina, iguais à m5x7) quando a escala
 # permite, senão proporcional.
 func _pixel_font_size(native_px: float) -> int:
 	var k = _art_scale()
@@ -159,30 +159,41 @@ func _add_front_text(parent_view: Control, rule_ref: RuleCard) -> void:
 	name_label.text = rule_ref.name.to_upper()
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	name_label.add_theme_font_override("font", font)
+	var tfont: Font = SettingsMenu.unscaled_font(_TITLE_FONT_PATH)   # título já se ajusta ao banner: fica fora da escala de texto
+	name_label.add_theme_font_override("font", tfont)
 	name_label.add_theme_color_override("font_color", _TITLE_INK)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tsize = maxi(8, int(round(14.0 * k)))
-	while tsize > 6 and font != null and (
-			font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x > title_r.size.x - 4.0 * k
-			or tsize * 5.0 / 7.0 > title_r.size.y - 2.0 * k):
+	# Tamanho na grade da fonte (16 px por em: 16, 32, 48 dão 1, 2, 3 px de tela por
+	# pixel da letra; 24 = 1,5). Escala quebrada qualquer embola as letras no banner.
+	var tsize = 0
+	for cand in [64, 48, 32, 24, 16]:
+		if tfont != null and tfont.get_string_size(Loc.t(name_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, cand).x <= title_r.size.x - 4.0 * k and cand * SettingsMenu.font_mult(tfont) * (7.0 + (3.0 if _has_accent(name_label.text) else 0.0)) / 16.0 <= title_r.size.y - 2.0 * k:
+			tsize = cand
+			break
+	if tsize == 0:
+		tsize = maxi(8, int(round(14.0 * k)))
+	while tsize % 8 != 0 and tsize > 6 and tfont != null and (
+			tfont.get_string_size(Loc.t(name_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x > title_r.size.x - 4.0 * k
+			or tsize * SettingsMenu.font_mult(tfont) * 5.0 / 7.0 > title_r.size.y - 2.0 * k):
 		tsize -= 1
 	name_label.add_theme_font_size_override("font_size", tsize)
-	var th = font.get_height(tsize) if font != null else title_r.size.y
+	var th = tfont.get_height(tsize) if tfont != null else title_r.size.y
 	# Centralização manual (largura medida): o alinhamento do Label saiu
 	# deslocado nos nomes longos.
-	var tw = font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x if font != null else title_r.size.x
+	var tw = tfont.get_string_size(Loc.t(name_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, tsize).x if tfont != null else title_r.size.x
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	name_label.size = Vector2(tw, th)
-	name_label.position = Vector2(floor((title_r.size.x - tw) * 0.5), _caps_center_y(font, tsize, title_r.size.y))
+	# com acento, centraliza o bloco acento + maiúscula (desce meio acento)
+	var acc_dy: float = floor(tsize * SettingsMenu.font_mult(tfont) * 1.5 / 16.0) if _has_accent(name_label.text) else 0.0
+	name_label.position = Vector2(floor((title_r.size.x - tw) * 0.5), _caps_center_y(tfont, tsize, title_r.size.y) + acc_dy)
 	# Destaque: tinta mais escura, "negrito" (cópia deslocada) e sombra dourada.
 	name_label.add_theme_color_override("font_color", Color(0.08, 0.05, 0.11))
-	var off: float = maxf(1.0, round(k * 0.5))
+	var off: float = 1.0   # "negrito": 1 px de tela (mais que isso fecha o miolo do M e do N)
 	var bold = name_label.duplicate()
 	bold.position = name_label.position + Vector2(off, 0)
 	var shade = name_label.duplicate()
 	shade.add_theme_color_override("font_color", Color(0.85, 0.64, 0.25, 0.9))
-	shade.position = name_label.position + Vector2(off, maxf(1.0, round(k * 0.6)))
+	shade.position = name_label.position + Vector2(off, off)
 	title_clip.add_child(shade)
 	title_clip.add_child(bold)
 	title_clip.add_child(name_label)
@@ -203,7 +214,7 @@ func _add_front_text(parent_view: Control, rule_ref: RuleCard) -> void:
 	var cat_fs = maxi(8, int(round(_CAT_FONT_NATIVE * k)))
 	var cat_h = font.get_height(cat_fs) if font != null else cat_r.size.y
 	# Categoria (ex.: TABULEIRO) centralizada na faixa creme de baixo.
-	var cat_w = font.get_string_size(cat_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, cat_fs).x if font != null else cat_r.size.x
+	var cat_w = font.get_string_size(Loc.t(cat_label.text), HORIZONTAL_ALIGNMENT_LEFT, -1, cat_fs).x if font != null else cat_r.size.x
 	cat_label.position = cat_r.position + Vector2(floor((cat_r.size.x - cat_w) * 0.5), _caps_center_y(font, cat_fs, cat_r.size.y))
 	cat_label.size = Vector2(cat_w + 2.0, cat_h)
 	parent_view.add_child(cat_label)
@@ -251,7 +262,7 @@ func _add_front_text(parent_view: Control, rule_ref: RuleCard) -> void:
 	# rola sozinho (scroll automático).
 	if font != null:
 		var dfs: int = maxi(8, int(round(_desc_font_native * k)))
-		var content_h: float = font.get_multiline_string_size(rule_ref.description, HORIZONTAL_ALIGNMENT_CENTER, available_width, dfs).y
+		var content_h: float = font.get_multiline_string_size(Loc.t(rule_ref.description), HORIZONTAL_ALIGNMENT_CENTER, available_width, dfs).y
 		if content_h < available_height:
 			desc_label.position.y = pad.y + floor((available_height - content_h) * 0.5)
 			desc_label.size.y = content_h

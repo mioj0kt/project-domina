@@ -10,7 +10,7 @@ extends CanvasLayer
 #    (MetaProgress.map_drag_seen).
 
 const PX: float = 3.0
-const FONT := preload("res://assets/fonts/m5x7.ttf")
+const FONT := preload("res://assets/fonts/domina_serifa.ttf")
 const C_OUT := Color("1f161d")
 const C_TRACK := Color("31252f")
 const C_TRACK_HI := Color("4a3a46")
@@ -142,7 +142,7 @@ func _draw_chevrons(vs: Vector2, at_top: bool, at_bot: bool) -> void:
 func _draw_hint(vs: Vector2, a: float) -> void:
 	var txt: String = "ARRASTE PARA VER O MAPA"
 	var fs: int = 32
-	var tw: float = FONT.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tw: float = FONT.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var icon_w: float = 11.0 * PX + 14.0 * PX
 	var w: float = ceilf((tw + icon_w + 14.0 * PX) / PX) * PX
 	var h: float = 30.0 * PX
@@ -197,5 +197,5 @@ func _draw_hint(vs: Vector2, a: float) -> void:
 	# texto
 	var base: float = mid + (FONT.get_ascent(fs) - FONT.get_descent(fs)) / 2.0
 	var tx: float = pos.x + icon_w + 6.0 * PX
-	_canvas.draw_string(FONT, Vector2(tx, base + PX), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_OUT, a))
-	_canvas.draw_string(FONT, Vector2(tx, base), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_TXT, a))
+	_canvas.draw_string(FONT, Vector2(tx, base + PX), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_OUT, a))
+	_canvas.draw_string(FONT, Vector2(tx, base), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(C_TXT, a))

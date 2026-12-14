@@ -2,12 +2,12 @@ class_name CompletionSeal
 extends Control
 
 # Selo de "zerado" no canto do menu (só aparece depois de derrotar "ele"):
-# o emblema do THE END do epílogo (a moeda com a coroa), pequeno, com "ZERADO"
+# o emblema do THE END do epílogo (o trio de losangos de casas do logo), com "ZERADO"
 # embaixo. Flutua de leve e solta umas faíscas em pixel de vez em quando.
 # Passando o mouse: "UM SÓ TABULEIRO".
 
 const EMBLEM_PATH := "res://assets/sprites/epilogo/the_end.png"
-const EMBLEM_REGION := Rect2(231, 0, 109, 62)   # a moeda com a coroa, no topo do THE END
+const EMBLEM_REGION := Rect2(227, 0, 130, 62)   # o trio de losangos de casas, no topo do THE END
 const SCALE: float = 1.0
 const GOLD := Color("#f2c14e")
 
@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	_next_spark -= delta
 	if _next_spark <= 0.0:
 		_next_spark = randf_range(0.6, 1.6)
-		# perto da coroa (metade de cima do emblema)
+		# em volta dos losangos (metade de cima do emblema)
 		_sparks.append({"p": Vector2(randf_range(30.0, 80.0), randf_range(-2.0, 30.0)).round(), "t": 0.0})
 	for s in _sparks:
 		s["t"] = float(s["t"]) + delta

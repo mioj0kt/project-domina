@@ -22,8 +22,8 @@ const FOLDERS := {
 	"grimorio": ["maquina_carga", "maquina_revela", "maquina_vortex", "maquina_crack", "maquina_boom", "coroa_conta", "coroa_final"],
 	"interface": ["clique", "hover", "negado", "transicao_in", "transicao_out", "salto"],
 	"caldeira": ["vulcao_ronco", "vulcao_erupcao", "bomba_voo", "bomba_impacto", "lava_mare", "lava_afunda", "lava_ilha", "martelo_bigorna"],
-	"costa": ["agua_respingo", "correnteza", "mare_sobe", "farol_gira", "ancora_cai", "ancora_solta", "caranguejo", "caranguejo_belisca"],
-	"arquivo": ["pagina_vira", "errata", "relogio_tic", "ampulheta", "estante_rodinhas", "engrenagem"],
+	"costa": ["agua_respingo", "correnteza", "mare_sobe", "farol_gira", "ancora_cai", "ancora_solta", "caranguejo", "caranguejo_belisca", "trovao_longe", "raio_carga", "raio"],
+	"arquivo": ["pagina_vira", "errata", "relogio_tic", "ampulheta", "estante_rodinhas", "engrenagem", "shh", "areia_escorre", "areia_escorre_fim", "areia_vira"],
 }
 const GROUPS := {
 	# Costa do Farol
@@ -35,9 +35,16 @@ const GROUPS := {
 	"ancora_solta": {"count": 1, "db": -9.0, "pitch": 0.03},
 	"caranguejo": {"count": 2, "db": -12.0, "pitch": 0.08},
 	"caranguejo_belisca": {"count": 2, "db": -8.0, "pitch": 0.06},
+	"trovao_longe": {"count": 1, "db": -10.0, "pitch": 0.05},
+	"raio_carga": {"count": 1, "db": -12.0, "pitch": 0.03},
+	"raio": {"count": 1, "db": -5.0, "pitch": 0.04},
 	# Arquivo das Horas
 	"pagina_vira": {"count": 3, "db": -9.0, "pitch": 0.06},
 	"errata": {"count": 1, "db": -7.0, "pitch": 0.02},
+	"shh": {"count": 1, "db": -15.0, "pitch": 0.04},
+	"areia_escorre": {"count": 2, "db": -11.0, "pitch": 0.05},
+	"areia_escorre_fim": {"count": 1, "db": -9.0, "pitch": 0.0},
+	"areia_vira": {"count": 1, "db": -9.0, "pitch": 0.03},
 	"relogio_tic": {"count": 2, "db": -11.0, "pitch": 0.03},
 	"ampulheta": {"count": 1, "db": -10.0, "pitch": 0.0},
 	"estante_rodinhas": {"count": 2, "db": -10.0, "pitch": 0.05},

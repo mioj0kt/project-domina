@@ -30,7 +30,7 @@ var _t: float = 0.0           # 0 = escondido, 1 = trancado (anima entre os dois
 var _on: bool = false
 var _rattle: float = 0.0      # 1 -> 0, sacudida do cadeado
 var _turns: int = 0
-var _font: Font = preload("res://assets/fonts/m5x7.ttf")
+var _font: Font = preload("res://assets/fonts/domina_serifa.ttf")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,7 +106,7 @@ func _draw() -> void:
 		var br := Rect2(_px(Vector2(c.x - bw * 0.5, c.y + P * 9.0), P), Vector2(bw, bh))
 		draw_rect(br.grow(P), Color(C_OUT, a))
 		draw_rect(br, Color(0.18, 0.2, 0.32, a))
-		draw_string(_font, Vector2(br.position.x, br.position.y + bh * 0.5 + fs * 0.32), txt,
+		draw_string(_font, Vector2(br.position.x, br.position.y + bh * 0.5 + fs * 0.32), Loc.t(txt),
 				HORIZONTAL_ALIGNMENT_CENTER, bw, fs, Color(C_RUNE, a))
 
 # Corrente: elos alternando de lado (deitado / em pé) ao longo da linha.

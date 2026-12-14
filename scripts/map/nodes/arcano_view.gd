@@ -135,7 +135,7 @@ func _set_text(text: String) -> void:
 	var font: Font = text_label.get_theme_font("font")
 	var font_size := 40
 	var wrapped := _wrap(font, text, width, font_size)
-	while font_size > MIN_TEXT_FONT and font.get_multiline_string_size(wrapped, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y > MAX_TEXT_H:
+	while font_size > MIN_TEXT_FONT and font.get_multiline_string_size(Loc.t(wrapped), HORIZONTAL_ALIGNMENT_CENTER, -1, font_size).y > MAX_TEXT_H:
 		font_size -= 2
 		wrapped = _wrap(font, text, width, font_size)
 	text_label.add_theme_font_size_override("font_size", font_size)
@@ -147,7 +147,7 @@ func _wrap(font: Font, text: String, width: float, font_size: int) -> String:
 		var line := ""
 		for word in para.split(" "):
 			var trial := word if line == "" else line + " " + word
-			if line != "" and font.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
+			if line != "" and font.get_string_size(Loc.t(trial), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > width:
 				out.append(line)
 				line = word
 			else:

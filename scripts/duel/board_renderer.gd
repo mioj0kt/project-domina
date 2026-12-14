@@ -24,6 +24,7 @@ const FX_DIR: String = "res://assets/sprites/fx/"
 const ROOT_GROW_SECS: float = 0.4
 var _fx_cache: Dictionary = {}
 var _root_t0: Dictionary = {}   # instance_id da peça -> ms em que ficou enraizada (visto pela 1ª vez)
+var life := PieceLife.new()     # pegar/pousar, tremidinho dos vizinhos, peça ameaçada
 
 func _fx(tex_name: String) -> Texture2D:
 	if not _fx_cache.has(tex_name):
@@ -40,7 +41,9 @@ func setup(p_host: Node2D) -> void:
 	host = p_host
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if host != null and host.board != null:
+		life.update(delta, host)
 	queue_redraw()
 
 func _draw() -> void:
@@ -91,6 +94,7 @@ func _draw() -> void:
 	CumeBossFx.draw_under(self, host, board, board_offset, cell_size)
 	CaldeiraBossFx.draw_under(self, host, board, board_offset, cell_size)
 	CostaFx.draw_under(self, host, board, board_offset, cell_size)
+	CostaFx.draw_beam(self, host, board, board_offset, cell_size)
 	ArquivoFx.draw_under(self, host, board, board_offset, cell_size)
 	_draw_light_tile_laws(board, board_offset, cell_size)
 
@@ -222,6 +226,9 @@ func _draw() -> void:
 					continue
 				var center = board_offset + Vector2(c * cell_size + cell_size / 2.0, r * cell_size + cell_size / 2.0)
 				var scale_factor = host.piece_spawn_scales.get(pos, 1.0)
+				if not piece_obj.is_tree:
+					center += life.offset_of(pos, cell_size)
+					scale_factor *= life.scale_of(pos)
 				_draw_roots_back(piece_obj, center, cell_size * scale_factor)
 				PixelRenderer.draw_piece(self, piece_obj, center, cell_size, scale_factor)
 				_draw_piece_status(piece_obj, center, cell_size * scale_factor)
@@ -230,6 +237,7 @@ func _draw() -> void:
 	CumeBossFx.draw_over(self, host, board, board_offset, cell_size)
 	CaldeiraBossFx.draw_over(self, host, board, board_offset, cell_size)
 	CostaFx.draw_over(self, host, board, board_offset, cell_size)
+	CostaFx.draw_storm(self, host, board, board_offset, cell_size)
 	ArquivoFx.draw_over(self, host, board, board_offset, cell_size)
 	_draw_gust_preview(board_offset, cell_size)
 	_draw_gust_slide(board, board_offset, cell_size)
@@ -618,8 +626,8 @@ func _draw_caldeira_tile(rect: Rect2, pos: Vector2i, board: Board) -> void:
 	var fs: int = int(rect.size.y * 0.55)
 	var base_y: float = rect.position.y + rect.size.y * 0.5 + fs * 0.32
 	var txt: String = str(turns)
-	draw_string(_BADGE_FONT, Vector2(rect.position.x + 2.0, base_y + 2.0), txt, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, Color(0.12, 0.05, 0.05))
-	draw_string(_BADGE_FONT, Vector2(rect.position.x, base_y), txt, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, Color(1.0, 0.92, 0.6))
+	draw_string(_BADGE_FONT, Vector2(rect.position.x + 2.0, base_y + 2.0), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, Color(0.12, 0.05, 0.05))
+	draw_string(_BADGE_FONT, Vector2(rect.position.x, base_y), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, fs, Color(1.0, 0.92, 0.6))
 
 func _draw_fire_tiles(board: Board, board_offset: Vector2, cell_size: float) -> void:
 	if _fire_tex == null and ResourceLoader.exists(FIRE_SHEET):
@@ -653,8 +661,8 @@ func _draw_piece_status(piece: BoardPiece, center: Vector2, size: float) -> void
 		CumeBossFx.draw_winded(self, center, size)
 	elif piece.rooted_turns > 0 and piece.dazzled:
 		MineBossFx.draw_dazzle(self, center, size)
-	elif piece.rooted_turns > 0 and (piece.pinched or piece.clocked):
-		pass   # Beliscada / Perdeu a hora: o selo próprio vem do CostaFx / ArquivoFx (sem corrente por cima)
+	elif piece.rooted_turns > 0 and (piece.pinched or piece.clocked or piece.stunned):
+		pass   # Beliscada / Perdeu a hora / Atordoada: o selo próprio vem do CostaFx / ArquivoFx (sem corrente por cima)
 	elif piece.rooted_turns > 0 and host.board != null and host.board.hungry_roots_team != 0:
 		_draw_roots_front(piece, center, size)
 	elif piece.rooted_turns > 0:
@@ -679,7 +687,7 @@ func _draw_piece_status(piece: BoardPiece, center: Vector2, size: float) -> void
 		var txt = str(piece.temp_king_turns)
 		var r = size * 0.15
 		var base_y = badge.y + (font.get_ascent(fs) - font.get_descent(fs)) / 2.0
-		draw_string(font, Vector2(badge.x - r, base_y), txt, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1.0, 0.9, 0.5))
+		draw_string(font, Vector2(badge.x - r, base_y), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, fs, Color(1.0, 0.9, 0.5))
 
 # --- Marcas de status em pixel art (mesmo tamanho de pixel das peças) ---------------
 func _pix_unit(size: float) -> float:
@@ -755,16 +763,16 @@ func _draw_shielded(center: Vector2, size: float, turns: int) -> void:
 	var so: Vector2 = (sc - Vector2(11, 12) * u * 0.5).round()
 	_draw_pix_number(so + Vector2(5.5, 5.0) * u, str(turns), maxi(1, int(roundf(u * 0.5))), Color(1, 1, 1), Color("#1b2340"))
 
-# Número em pixel art nítido (fonte m5x7: cada pixel da letra = `k` pixels da tela; o
+# Número em pixel art nítido (fonte Domina Serifa: cada pixel da letra = `k` pixels da tela; o
 # tamanho da fonte tem que ser 16*k, senão os pixels da letra saem tortos), com o
 # desenho dos algarismos (não a caixa da fonte) centrado em `c` e alinhado à grade.
 func _draw_pix_number(c: Vector2, txt: String, k: int, col: Color, shadow: Color) -> void:
 	var fs: int = 16 * k
-	var ink_w: float = _BADGE_FONT.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - float(k)
+	var ink_w: float = _BADGE_FONT.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - float(k)
 	var top_left: Vector2 = (c - Vector2(ink_w, 7.0 * k) * 0.5).round()
 	var base: Vector2 = top_left + Vector2(0, 7.0 * k)    # a tinta vai de base-7k até base
-	draw_string(_BADGE_FONT, base + Vector2(k, k), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, shadow)
-	draw_string(_BADGE_FONT, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	draw_string(_BADGE_FONT, base + Vector2(k, k), Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, shadow)
+	draw_string(_BADGE_FONT, base, Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 # Presa (Emboscada, Mão Sombria...): duas correntes cruzadas por cima da peça e um
 # cadeado embaixo, com os turnos que faltam.
@@ -792,8 +800,8 @@ func _draw_chained(center: Vector2, size: float, turns: int) -> void:
 	if turns > 0 and turns < 99:
 		var tx := str(turns)
 		var by: float = lc.y + u * 1.5 + (_BADGE_FONT.get_ascent(fs) - _BADGE_FONT.get_descent(fs)) / 2.0
-		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0 + u * 0.5, by + u * 0.5), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, dark)
-		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0, by), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
+		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0 + u * 0.5, by + u * 0.5), Loc.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, dark)
+		draw_string(_BADGE_FONT, Vector2(lc.x + u * 4.0, by), Loc.t(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1))
 
 # Contragolpe: coroa de espinhos em PIXEL ART saindo da BORDA da peça (8 espinhos:
 # 4 retos e 4 na diagonal), na mesma grade de pixels da arte da peça (a peça é
@@ -855,7 +863,7 @@ func _draw_spike(origin: Vector2, u: float, anchor_px: Vector2i, rot: int, diag:
 			var b: Vector2 = (origin + (q + Vector2.ONE) * u).round()
 			draw_rect(Rect2(a, b - a), pal[ch])
 
-const _BADGE_FONT := preload("res://assets/fonts/m5x7.ttf")
+const _BADGE_FONT := preload("res://assets/fonts/domina_serifa.ttf")
 
 # Silêncio: plaquinha "CARTAS SILENCIADAS (n)" na borda do tabuleiro do lado do
 # time silenciado (embaixo = jogador, em cima = inimigo).
@@ -873,7 +881,7 @@ func _draw_silence_badges(board: Board, board_offset: Vector2, cell_size: float)
 			continue
 		var txt: String = ("SUAS CARTAS SILENCIADAS (%d)" if mine else "CARTAS DO INIMIGO SILENCIADAS (%d)") % n
 		var fs: int = 32
-		var w: float = _BADGE_FONT.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0
+		var w: float = _BADGE_FONT.get_string_size(Loc.t(txt), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 28.0
 		var h: float = 30.0
 		# no quarto direito da borda, para não cobrir a carta da mão no meio
 		var cx: float = board_offset.x + board.cols * cell_size * 0.72
@@ -882,7 +890,7 @@ func _draw_silence_badges(board: Board, board_offset: Vector2, cell_size: float)
 		draw_rect(rect.grow(3), Color(0.12, 0.09, 0.15, 0.95))
 		draw_rect(rect, Color(0.22, 0.24, 0.36, 0.95))
 		PixelRenderer.draw_pixel_corners(self, rect.grow(3), Color(0.7, 0.8, 1.0), 8.0, 3.0)
-		draw_string(_BADGE_FONT, Vector2(rect.position.x, rect.position.y + h * 0.5 + 9.0), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.82, 0.88, 1.0))
+		draw_string(_BADGE_FONT, Vector2(rect.position.x, rect.position.y + h * 0.5 + 9.0), Loc.t(txt), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.82, 0.88, 1.0))
 
 func _hand_size(mine: bool) -> int:
 	if mine:
@@ -1081,7 +1089,7 @@ func _draw_night_and_status(board: Board, board_offset: Vector2, cell_size: floa
 	var area = Rect2(board_offset, Vector2(board.cols * cell_size, board.rows * cell_size))
 	if dark > 0.0:
 		draw_rect(area, Color(0.04, 0.05, 0.16, dark))
-	if dark > 0.0 or host.current_duel.sandstorm != null:
+	if dark > 0.0 or fd.has_fog():
 		var fcol: Color = fd.fog_color()
 		# Névoa: cobre TODA casa distante das suas peças por igual (vazia ou
 		# não), com bruma que se move — não dá pra deduzir onde há peças.
@@ -1114,8 +1122,8 @@ func _draw_night_and_status(board: Board, board_offset: Vector2, cell_size: floa
 	if status != "":
 		var font = ThemeDB.fallback_font
 		var pos = board_offset + Vector2(0, -12)
-		draw_string(font, pos + Vector2(2, 2), status, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.8))
-		draw_string(font, pos, status, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.82, 1.0) if dark > 0.0 else Color(1.0, 0.9, 0.5))
+		draw_string(font, pos + Vector2(2, 2), Loc.t(status), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0, 0, 0, 0.8))
+		draw_string(font, pos, Loc.t(status), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.85, 0.82, 1.0) if dark > 0.0 else Color(1.0, 0.9, 0.5))
 
 # Bolha de bruma com borda suave (gradiente radial, criado uma vez).
 func _get_mist_tex() -> GradientTexture2D:

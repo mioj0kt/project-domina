@@ -16,12 +16,22 @@ extends DuelBoss
 #  - Ponteiros: dois ponteiros giram em volta do centro do tabuleiro (o grande a
 #    cada turno do chefe, o pequeno a cada 3). No fim do turno do chefe, as peças
 #    suas embaixo de um ponteiro perdem a próxima jogada.
+#  - O Tempo Escorre: uma ampulheta do Cronista ao lado do tabuleiro. A cada turno
+#    seu SEM captura, 1/4 da areia escorre; com 4/4 ele ganha um turno extra e a
+#    ampulheta volta a encher. Capturar vira a ampulheta (zera).
+#  - Silêncio na Biblioteca: a cada SILENCE_EVERY rodadas o Cronista faz "shh!":
+#    por 1 rodada ninguém joga carta (usa Board.silenced_turns, o mesmo da carta
+#    Silêncio). Avisado no status.
 
 const LAW_ERRATA := "errata"
 const LAW_PAGE_TURN := "page_turn"
 const LAW_REWIND := "rewind_page"
 const LAW_CLOCK := "clock_hands"
-const ARQUIVO_LAWS: Array = [LAW_ERRATA, LAW_PAGE_TURN, LAW_REWIND, LAW_CLOCK]
+const LAW_TIME_DRAIN := "time_drain"
+const LAW_SILENCE := "library_silence"
+const ARQUIVO_LAWS: Array = [LAW_ERRATA, LAW_PAGE_TURN, LAW_REWIND, LAW_CLOCK, LAW_TIME_DRAIN, LAW_SILENCE]
+const SAND_STEPS := 4              # quartos da ampulheta até o turno extra
+const SILENCE_EVERY := 3           # rodadas do chefe entre um "shh!" e outro
 
 const ERRATA_INTERVAL_PLIES := 6
 const ERRATA_FIRST_PLY := 4
@@ -47,6 +57,11 @@ var _ai_snapshot: Dictionary = {}   # instance_id -> [peça, casa]
 var big_hand: int = 0
 var small_hand: int = 3
 var _ai_turns: int = 0
+# O Tempo Escorre: quartos de areia que já escorreram (0..SAND_STEPS)
+var sand: int = 0
+var _player_captured: bool = false
+# Silêncio na Biblioteca: rodadas do chefe contadas
+var _silence_rounds: int = 0
 
 func _init() -> void:
 	law_id = LAW_PAGE_TURN
@@ -64,6 +79,9 @@ func setup(p_board: Board, p_human_team: int, p_ai_team: int, p_sudden_death_mgr
 	big_hand = randi() % 8
 	small_hand = (big_hand + 4) % 8
 	_ai_turns = 0
+	sand = 0
+	_player_captured = false
+	_silence_rounds = 0
 	# uma Errata que ficou pendurada de um duelo interrompido não pode sobrar
 	if RunManager != null:
 		for r in RunManager.active_rules:
@@ -82,6 +100,10 @@ func get_enemy_fixed_rules() -> Array[RuleCard]:
 			rules.append(RuleRewindPage.new())
 		LAW_CLOCK:
 			rules.append(RuleClockHands.new())
+		LAW_TIME_DRAIN:
+			rules.append(RuleTimeDrain.new())
+		LAW_SILENCE:
+			rules.append(RuleLibrarySilence.new())
 		_:
 			rules.append(RulePageTurn.new())
 	return rules
@@ -99,6 +121,12 @@ func advance_turn() -> Array:
 		LAW_CLOCK:
 			if mover_team == ai_team:
 				events.append_array(_tick_clock())
+		LAW_TIME_DRAIN:
+			if mover_team == human_team:
+				events.append_array(_tick_sand())
+		LAW_SILENCE:
+			if mover_team == ai_team:
+				events.append_array(_tick_silence())
 	return events
 
 func get_status_text() -> String:
@@ -116,6 +144,11 @@ func get_status_text() -> String:
 				return "VOLTA UMA PÁGINA EM %d RODADA(S)" % _rounds_to(REWIND_INTERVAL_PLIES)
 		LAW_CLOCK:
 			return "PONTEIROS: FUJA DA LINHA DELES"
+		LAW_TIME_DRAIN:
+			return "O TEMPO ESCORRE: %d/%d · CAPTURE PARA VIRAR A AMPULHETA" % [sand, SAND_STEPS]
+		LAW_SILENCE:
+			var left: int = SILENCE_EVERY - (_silence_rounds % SILENCE_EVERY)
+			return "SILÊNCIO NA BIBLIOTECA EM %d RODADA(S)" % left
 	return gears.get_status_text() if gears != null else ""
 
 func _rounds_to(interval: int) -> int:
@@ -306,4 +339,42 @@ func _tick_clock() -> Array:
 			board.grid[last.y][last.x].rooted_turns = 0
 			board.grid[last.y][last.x].clocked = false
 	events.append({"type": "clock", "big": big_hand, "small": small_hand, "hit": hit})
+	return events
+
+
+# --- O Tempo Escorre --------------------------------------------------------
+
+func on_piece_captured(captured_piece: BoardPiece) -> void:
+	super.on_piece_captured(captured_piece)
+	if law_id == LAW_TIME_DRAIN:
+		_player_captured = true
+
+func _tick_sand() -> Array:
+	var events: Array = []
+	if _player_captured:
+		_player_captured = false
+		if sand > 0:
+			events.append({"type": "sand_reset", "from": sand})
+			sand = 0
+		return events
+	sand += 1
+	if sand >= SAND_STEPS:
+		sand = 0
+		events.append({"type": "sand_full"})
+	else:
+		events.append({"type": "sand_drop", "level": sand})
+	return events
+
+# --- Silêncio na Biblioteca -------------------------------------------------
+
+func _tick_silence() -> Array:
+	var events: Array = []
+	_silence_rounds += 1
+	if _silence_rounds % SILENCE_EVERY != 0:
+		return events
+	# o jogador perde o próximo turno de cartas; o chefe, o dele (o 2 é porque o
+	# turno do chefe que acabou agora ainda desconta 1 no fim da rodada)
+	board.silenced_turns[human_team] = maxi(int(board.silenced_turns.get(human_team, 0)), 1)
+	board.silenced_turns[ai_team] = maxi(int(board.silenced_turns.get(ai_team, 0)), 2)
+	events.append({"type": "silence"})
 	return events

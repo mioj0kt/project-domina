@@ -23,7 +23,7 @@ signal message_received(msg: Dictionary)
 
 const NODE_NAME := "NetSession"
 const DEFAULT_PORT: int = 24642
-const PROTOCOL: int = 2
+const PROTOCOL: int = 4          # 4: mouse do adversário (OppCursor)
 const DISCOVERY_PORT: int = 24643     # anúncio de salas na rede local (UDP broadcast)
 const ROOM_TIMEOUT_SEC: float = 3.5
 
@@ -44,6 +44,7 @@ var _closing: bool = false
 var rooms: Dictionary = {}           # "ip:porta" -> {name, ip, port, ver, seen}
 var _adv: PacketPeerUDP = null
 var _adv_name: String = ""
+var _adv_extra: Dictionary = {}     # modo, arena... (aparece na lista de salas)
 var _adv_port: int = DEFAULT_PORT
 var _adv_next_ms: int = 0
 var _browse: PacketPeerUDP = null
@@ -100,6 +101,9 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 
 func close(reason: String = "") -> void:
 	stop_advertising()
+	if _cursor_node != null and is_instance_valid(_cursor_node):
+		_cursor_node.queue_free()
+	_cursor_node = null
 	var was_online := is_online
 	is_online = false
 	_queue.clear()
@@ -172,10 +176,12 @@ func _recv(data: PackedByteArray) -> void:
 			match_seed = int(msg["seed"])
 			is_online = true
 			_send_raw({"t": "hello_ok"})
+			_ensure_cursor()
 			connected.emit()
 			return
 		"hello_ok":
 			is_online = true
+			_ensure_cursor()
 			connected.emit()
 			return
 		"bye":
@@ -183,6 +189,27 @@ func _recv(data: PackedByteArray) -> void:
 			return
 	_queue.append(msg)
 	message_received.emit(msg)
+
+# ---------------------------------------------------------------- mouse do outro
+# Fora da fila de mensagens (o jogo nunca espera por isso) e sem garantia de
+# entrega: se um pacote se perde, o próximo já traz a posição nova.
+
+var _cursor_node: OppCursor = null
+
+func _ensure_cursor() -> void:
+	if _cursor_node == null or not is_instance_valid(_cursor_node):
+		_cursor_node = OppCursor.new()
+		add_child(_cursor_node)
+
+func send_cursor(ctx: String, pos: Vector2, down: bool) -> void:
+	if not is_online or multiplayer.multiplayer_peer == null:
+		return
+	_recv_cursor.rpc(ctx, pos, down)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _recv_cursor(ctx: String, pos: Vector2, down: bool) -> void:
+	if _cursor_node != null and is_instance_valid(_cursor_node):
+		_cursor_node.receive(ctx, pos, down)
 
 func has_message() -> bool:
 	return not _queue.is_empty()
@@ -247,13 +274,11 @@ func flip_col(c: int) -> int:
 # ---------------------------------------------------------------- salas (LAN)
 
 static func default_room_name() -> String:
-	var who: String = OS.get_environment("USERNAME")
-	if who == "":
-		who = OS.get_environment("USER")
-	return ("Sala de " + who) if who != "" else "Sala DOMINA"
+	return "Sala de " + VersusMatch.local_name()
 
-func start_advertising(room_name: String, port: int = DEFAULT_PORT) -> void:
+func start_advertising(room_name: String, port: int = DEFAULT_PORT, extra: Dictionary = {}) -> void:
 	stop_advertising()
+	_adv_extra = extra
 	_adv = PacketPeerUDP.new()
 	_adv.set_broadcast_enabled(true)
 	_adv.set_dest_address("255.255.255.255", DISCOVERY_PORT)

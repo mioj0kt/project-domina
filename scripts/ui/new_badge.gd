@@ -4,7 +4,7 @@ extends Control
 ## jogador nunca levou para uma run (MetaProgress.is_new). Pisca devagar e tem
 ## um brilho que atravessa de tempos em tempos.
 
-const FONT := preload("res://assets/fonts/m5x7.ttf")
+const FONT := preload("res://assets/fonts/domina_serifa.ttf")
 const PIX: float = 2.0
 const FS: int = 32
 const C_OUT := Color("1f161d")
@@ -33,7 +33,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	var tw: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
+	var tw: float = FONT.get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
 	size = Vector2(roundf((tw + PIX * 12.0) / PIX) * PIX, PIX * 15.0)
 	_place()
 	var p := get_parent()
@@ -76,6 +76,6 @@ func _draw() -> void:
 			if xx > u and xx < w - u * 3.0:
 				draw_rect(Rect2(Vector2(xx, yy), Vector2(u * 2.0, u)), Color(1, 1, 1, 0.55))
 	# texto
-	var tw: float = FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
+	var tw: float = FONT.get_string_size(Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, FS).x
 	var ty: float = (h - u * 2.0) * 0.5 + (FONT.get_ascent(FS) - FONT.get_descent(FS)) * 0.5
-	draw_string(FONT, Vector2(roundf((w - tw) * 0.5), roundf(ty)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, FS, C_OUT)
+	draw_string(FONT, Vector2(roundf((w - tw) * 0.5), roundf(ty)), Loc.t(text), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, C_OUT)

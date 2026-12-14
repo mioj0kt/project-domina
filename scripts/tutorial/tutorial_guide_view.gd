@@ -877,16 +877,16 @@ func _draw_overlay() -> void:
 	if caption != "" and big:
 		var bfont = ThemeDB.fallback_font
 		var bfs = 24
-		var btw = bfont.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x
+		var btw = bfont.get_string_size(Loc.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x
 		var bbob = sin(_t * 6.0) * 4.0
 		var bbox = Rect2(rect.get_center().x - btw * 0.5 - 16.0, rect.position.y + 10.0 + bbob, btw + 32.0, 42.0)
 		_overlay.draw_rect(bbox, Color(0.08, 0.09, 0.13, 0.96))
 		_overlay.draw_rect(bbox, Color(1.0, 0.85, 0.3), false, 3.0)
-		_overlay.draw_string(bfont, Vector2(bbox.position.x + 16.0, bbox.position.y + 30.0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color(1.0, 0.92, 0.6))
+		_overlay.draw_string(bfont, Vector2(bbox.position.x + 16.0, bbox.position.y + 30.0), Loc.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color(1.0, 0.92, 0.6))
 	if caption != "" and not big:
 		var font = ThemeDB.fallback_font
 		var fs = 22
-		var tw = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var tw = font.get_string_size(Loc.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var bob = sin(_t * 6.0) * 6.0
 		var below: bool = rect.get_center().y < vp.y * 0.6
 		var cx = clampf(rect.get_center().x, tw * 0.5 + 24.0, vp.x - tw * 0.5 - 24.0)
@@ -903,4 +903,4 @@ func _draw_overlay() -> void:
 		var box = Rect2(cx - tw * 0.5 - 14.0, box_y, tw + 28.0, 38.0)
 		_overlay.draw_rect(box, Color(0.08, 0.09, 0.13, 0.96))
 		_overlay.draw_rect(box, Color(1.0, 0.85, 0.3), false, 3.0)
-		_overlay.draw_string(font, Vector2(box.position.x + 14.0, box.position.y + 27.0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.92, 0.6))
+		_overlay.draw_string(font, Vector2(box.position.x + 14.0, box.position.y + 27.0), Loc.t(caption), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.92, 0.6))

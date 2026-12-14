@@ -37,21 +37,12 @@ static func get_all_rules() -> Array[RuleCard]:
 		RuleInferno.new(),
 		RuleUsury.new(),
 		RuleRetreatBridge.new(),
+		RuleSideStep.new(),
 		RulePressure.new(),
 		RuleFrenzy.new(),
 		RuleRunningAccount.new(),
 		RuleCharge.new(),
 		RuleDomino.new()
-	]
-	return rules
-
-# Leis EXCLUSIVAS de inimigo (nunca vendidas nem sorteadas pro jogador): ficam
-# fora de get_all_rules() de propósito. Um Duelo Forte recebe uma delas.
-static func get_enemy_unique_rules() -> Array[RuleCard]:
-	var rules: Array[RuleCard] = [
-		RuleRoyalGuard.new(),
-		RuleCounterAttack.new(),
-		RulePoison.new()
 	]
 	return rules
 
@@ -137,6 +128,8 @@ static func get_all_action_cards() -> Array[ActionCard]:
 # eventos e apostas; IA, debug e o Grimório seguem usando get_all_*.
 # Tudo o que o jogador já liberou (sem o recorte do acervo da run).
 static func get_unlocked_rules() -> Array[RuleCard]:
+	if VersusRun.active:
+		return VersusRun.rule_pool()   # Mini Run: só o que funciona dos dois lados no duelo final
 	var out: Array[RuleCard] = []
 	var tutorial: bool = TutorialManager != null and TutorialManager.is_active
 	for r in get_all_rules():
@@ -145,6 +138,8 @@ static func get_unlocked_rules() -> Array[RuleCard]:
 	return out
 
 static func get_unlocked_action_cards() -> Array[ActionCard]:
+	if VersusRun.active:
+		return VersusRun.card_pool()
 	var out: Array[ActionCard] = []
 	var tutorial: bool = TutorialManager != null and TutorialManager.is_active
 	for c in get_all_action_cards():
@@ -156,6 +151,8 @@ static func get_unlocked_action_cards() -> Array[ActionCard]:
 # sorteado do que está liberado; ver _build_acervo). Usado por recompensas,
 # loja, altar, arcano, eventos e apostas.
 static func get_player_rules() -> Array[RuleCard]:
+	if VersusRun.active:
+		return VersusRun.rule_pool()
 	var all := get_unlocked_rules()
 	var ids := _acervo(true, all)
 	if ids.is_empty():
@@ -163,6 +160,8 @@ static func get_player_rules() -> Array[RuleCard]:
 	return all.filter(func(r: RuleCard): return ids.has(r.id))
 
 static func get_player_action_cards() -> Array[ActionCard]:
+	if VersusRun.active:
+		return VersusRun.card_pool()
 	var all := get_unlocked_action_cards()
 	var ids := _acervo(false, all)
 	if ids.is_empty():
@@ -262,7 +261,7 @@ static func _typed_cards(a: Array) -> Array[ActionCard]:
 static func get_random_rules(count: int, exclude_ids: Array[String] = []) -> Array[RuleCard]:
 	var pool = get_player_rules().filter(func(r: RuleCard): return not exclude_ids.has(r.id))
 	# acervo esgotado (já tem quase tudo dele): completa com o resto do liberado
-	if pool.size() < count:
+	if pool.size() < count and not VersusRun.active:
 		for r in get_unlocked_rules():
 			if not exclude_ids.has(r.id) and not pool.any(func(x): return x.id == r.id):
 				pool.append(r)
@@ -284,7 +283,7 @@ const AI_ELIGIBLE_RULE_IDS: Array[String] = [
 	"ally_hop", "advance", "shield", "sacred_zone",
 	"ascension_law", "impossible_tie_law",
 	# Escolhem o time pelo hook/pela peça (applies_to_team), então valem para a IA:
-	"mourning", "weight", "retreat_bridge", "pressure", "trail"
+	"mourning", "weight", "retreat_bridge", "pressure", "trail", "side_step"
 ]
 
 static func get_random_ai_rules(count: int) -> Array[RuleCard]:

@@ -253,10 +253,10 @@ func _draw() -> void:
 		var fs: int = int(round((_cell * (0.62 if p.big else 0.34)) * pulse))
 		var alpha: float = clampf((1.0 - k) * 2.0, 0.0, 1.0)
 		var pos: Vector2 = p.pos + Vector2(-_cell * 0.5, rise + fs * 0.35)
-		draw_string(font, pos + Vector2(2, 2), p.text, HORIZONTAL_ALIGNMENT_CENTER, _cell, fs, Color(0.1, 0.06, 0.12, alpha))
+		draw_string(font, pos + Vector2(2, 2), Loc.t(p.text), HORIZONTAL_ALIGNMENT_CENTER, _cell, fs, Color(0.1, 0.06, 0.12, alpha))
 		var c: Color = p.color
 		c.a = alpha
-		draw_string(font, pos, p.text, HORIZONTAL_ALIGNMENT_CENTER, _cell, fs, c)
+		draw_string(font, pos, Loc.t(p.text), HORIZONTAL_ALIGNMENT_CENTER, _cell, fs, c)
 
 func _draw_scores(c: CanvasItem) -> void:
 	var font: Font = ThemeDB.fallback_font
@@ -277,7 +277,7 @@ func _draw_scores(c: CanvasItem) -> void:
 		border = border.lerp(Color(1.0, 0.95, 0.6), 0.5 + 0.5 * sin(_result_t * 8.0))
 	c.draw_rect(rect, border, false, 3.0)
 	PixelRenderer.draw_pixel_corners(c, rect, border.lightened(0.2), 9.0, 3.0)
-	c.draw_string(font, Vector2(rect.position.x, mid), "x", HORIZONTAL_ALIGNMENT_CENTER, w, 24, Color(0.8, 0.7, 0.6))
+	c.draw_string(font, Vector2(rect.position.x, mid), Loc.t("x"), HORIZONTAL_ALIGNMENT_CENTER, w, 24, Color(0.8, 0.7, 0.6))
 
 	var hs_base: float = 34.0
 	var hs: int = int(round(hs_base * (1.0 + 0.3 * _human_bump)))
@@ -296,5 +296,5 @@ func _draw_scores(c: CanvasItem) -> void:
 			hcol = hcol.darkened(0.45)
 	var hn: int = int(round(_h_disp))
 	var an: int = int(round(_a_disp))
-	c.draw_string(font, Vector2(rect.position.x, mid + 4), "VOCÊ  %d" % hn, HORIZONTAL_ALIGNMENT_CENTER, w * 0.46, hs, hcol)
-	c.draw_string(font, Vector2(rect.position.x + w * 0.54, mid + 4), "%d  INIMIGO" % an, HORIZONTAL_ALIGNMENT_CENTER, w * 0.46, as_, acol)
+	c.draw_string(font, Vector2(rect.position.x, mid + 4), Loc.t("VOCÊ  %d" % hn), HORIZONTAL_ALIGNMENT_CENTER, w * 0.46, hs, hcol)
+	c.draw_string(font, Vector2(rect.position.x + w * 0.54, mid + 4), Loc.t("%d  INIMIGO" % an), HORIZONTAL_ALIGNMENT_CENTER, w * 0.46, as_, acol)
